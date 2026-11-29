@@ -282,10 +282,10 @@
                                             </StackPanel>
                                             <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Top"
                                                         Visibility="{Binding HasValue, Converter={StaticResource BoolToVis}}">
-                                                <TextBox Width="40" Text="{Binding MinText, UpdateSourceTrigger=PropertyChanged}"
+                                                <TextBox MinWidth="40" Text="{Binding MinText, UpdateSourceTrigger=PropertyChanged}"
                                                          IsEnabled="{Binding Enabled}" ToolTip="최소값 (비우면 제한 없음)" />
                                                 <TextBlock Text="~" Margin="4,0" VerticalAlignment="Center" Foreground="{StaticResource TextFaint}" />
-                                                <TextBox Width="40" Text="{Binding MaxText, UpdateSourceTrigger=PropertyChanged}"
+                                                <TextBox MinWidth="40" Text="{Binding MaxText, UpdateSourceTrigger=PropertyChanged}"
                                                          IsEnabled="{Binding Enabled}" ToolTip="최대값 (비우면 제한 없음)" />
                                             </StackPanel>
                                         </Grid>

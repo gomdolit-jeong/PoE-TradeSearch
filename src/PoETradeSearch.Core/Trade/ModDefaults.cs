@@ -39,7 +39,11 @@ public static class ModDefaults
     public static bool IsChoiceStat(StatDefinition stat) => stat.Id.Contains('|');
 
     public static bool IsVariantStat(StatDefinition stat) =>
-        IsChoiceStat(stat) || VariantStatNumbers.Contains(StatNumber(stat.Id));
+        IsChoiceStat(stat) || IsTimelessSeed(stat) || VariantStatNumbers.Contains(StatNumber(stat.Id));
+
+    /// <summary>A timeless jewel's leader and seed: the seed decides every passive in its radius.</summary>
+    public static bool IsTimelessSeed(StatDefinition stat) =>
+        stat.Id.StartsWith(StatMatcher.TimelessStatPrefix, StringComparison.Ordinal);
 
     public static bool EnabledByDefault(ParsedItem item, MatchedMod match)
     {
@@ -78,7 +82,7 @@ public static class ModDefaults
 
     /// <summary>Variant counts are searched exactly (3 sockets, not "3 or more").</summary>
     public static bool UseExactValue(MatchedMod match) =>
-        match.Stat is not null && VariantStatNumbers.Contains(StatNumber(match.Stat.Id));
+        match.Stat is not null && (IsTimelessSeed(match.Stat) || VariantStatNumbers.Contains(StatNumber(match.Stat.Id)));
 
     private static string StatNumber(string id)
     {

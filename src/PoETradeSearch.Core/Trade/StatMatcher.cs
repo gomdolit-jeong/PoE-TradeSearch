@@ -84,6 +84,57 @@ public sealed partial class StatMatcher
             list.Add(new Candidate(stat));
             StatCount++;
         }
+        _timeless = TimelessLeaders(_byShape.Values.SelectMany(l => l).Select(c => c.Stat));
+    }
+
+    // ---------------- Timeless jewels ----------------
+
+    /// <summary>Trade site's seed stats for timeless jewels (one per leader): "explicit.pseudo_timeless_jewel_caspiro".</summary>
+    public const string TimelessStatPrefix = "explicit.pseudo_timeless_jewel_";
+
+    private readonly IReadOnlyList<(string Leader, StatDefinition Stat)> _timeless;
+
+    // Korean particles after a name in the trade text: "카디로를", "지바쿠아의", "도미누스가".
+    private static readonly char[] KoreanParticles = ['를', '을', '의', '가', '이', '은', '는'];
+
+    /// <summary>
+    /// The leader's name in each timeless stat: the one word no other timeless stat has
+    /// ("카스피로를 기념하기 위해 제작한 주화 #개" → "카스피로", "Commissioned # coins to commemorate Caspiro" → "Caspiro").
+    /// </summary>
+    private static List<(string, StatDefinition)> TimelessLeaders(IEnumerable<StatDefinition> stats)
+    {
+        var timeless = stats.Where(s => s.Id.StartsWith(TimelessStatPrefix, StringComparison.Ordinal)).ToList();
+        var words = timeless.ToDictionary(s => s, s => s.Text.Split(' ', StringSplitOptions.RemoveEmptyEntries));
+        var result = new List<(string, StatDefinition)>();
+        foreach (var stat in timeless)
+        {
+            var unique = words[stat].FirstOrDefault(w => w != "#" && timeless.Count(o => words[o].Contains(w)) == 1);
+            if (unique is null)
+                continue;
+            if (unique.Length > 2 && KoreanParticles.Contains(unique[^1]))
+                unique = unique[..^1];
+            result.Add((unique, stat));
+        }
+        return result;
+    }
+
+    /// <summary>
+    /// The game words the seed line differently from the trade site in Korean
+    /// ("카스피로(...)의 기념 주화로 제작한 주화 36360개" vs "카스피로를 기념하기 위해 제작한 주화 #개"),
+    /// so a line with a number that names a leader is matched to that leader's stat, the number being the seed.
+    /// </summary>
+    private MatchedMod? TryMatchTimeless(ItemMod mod)
+    {
+        if (mod.Type != ModType.Explicit || mod.Values.Count != 1)
+            return null;
+        foreach (var (leader, stat) in _timeless)
+        {
+            if (!Regex.IsMatch(mod.Text, $@"(^|\s){Regex.Escape(leader)}(\W|[가-힣]|$)"))
+                continue;
+            // The seed is searched exactly; its "(2000-160000)" range from the advanced copy isn't kept.
+            return new MatchedMod([mod], stat, [], mod.Values, mod.Values[0]);
+        }
+        return null;
     }
 
     public IReadOnlyList<MatchedMod> Match(ParsedItem item)
@@ -114,7 +165,7 @@ public sealed partial class StatMatcher
 
             results.Add(TryMatch(mod.Text, mod.Type, preferLocal) is { } one
                 ? WithRange(one with { Source = [mod] })
-                : new MatchedMod([mod], null, [], mod.Values, null));
+                : TryMatchTimeless(mod) ?? new MatchedMod([mod], null, [], mod.Values, null));
         }
 
         return results;
