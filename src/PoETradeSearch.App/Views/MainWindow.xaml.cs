@@ -1,6 +1,9 @@
 using System.ComponentModel;
+using System.Diagnostics;
 using System.Windows;
 using System.Windows.Input;
+using System.Windows.Threading;
+using PoETradeSearch.App.Native;
 using PoETradeSearch.App.Services;
 using PoETradeSearch.App.ViewModels;
 
@@ -39,7 +42,9 @@ public partial class MainWindow : Window
         SourceInitialized += (_, _) =>
         {
             RegisterHotkey();
-            UpdateOverlay();
+            _foregroundTimer.Tick += (_, _) => CheckForeground();
+            _foregroundTimer.Start();
+            CheckForeground();
         };
         Loaded += async (_, _) =>
         {
@@ -51,6 +56,7 @@ public partial class MainWindow : Window
         Closed += (_, _) =>
         {
             _vm.Stop();
+            _foregroundTimer.Stop();
             _hotkey?.Dispose();
             Application.Current.Shutdown();
         };
@@ -71,10 +77,49 @@ public partial class MainWindow : Window
 
     private void UpdateOverlay()
     {
-        if (_vm.ShowOverlay)
-            _overlay.ShowBadge();
+        // Only over PoE (or this app's own windows, e.g. while moving the badge); hidden during other games.
+        if (_vm.ShowOverlay && _overlayContextInFront)
+        {
+            if (!_overlay.IsVisible)
+                _overlay.ShowBadge();
+        }
         else
+        {
             _overlay.Hide();
+        }
+    }
+
+    // ---------------- Which window is in front ----------------
+
+    private readonly DispatcherTimer _foregroundTimer = new() { Interval = TimeSpan.FromMilliseconds(400) };
+    private IntPtr _lastForeground;
+    private bool _overlayContextInFront;
+
+    /// <summary>Checks the foreground window a few times a second; only a change of window costs a process lookup.</summary>
+    private void CheckForeground()
+    {
+        var hwnd = NativeMethods.GetForegroundWindow();
+        if (hwnd == _lastForeground)
+            return;
+        _lastForeground = hwnd;
+
+        NativeMethods.GetWindowThreadProcessId(hwnd, out var pid);
+        bool inFront;
+        if (pid == Environment.ProcessId)
+        {
+            inFront = true;
+        }
+        else
+        {
+            string? name = null;
+            try { using var p = Process.GetProcessById((int)pid); name = p.ProcessName; } catch { }
+            inFront = new ForegroundInfo(NativeMethods.GetForegroundWindowTitle(), pid, name, null).IsGame;
+        }
+
+        if (inFront == _overlayContextInFront)
+            return;
+        _overlayContextInFront = inFront;
+        UpdateOverlay();
     }
 
     private void MoveOverlayButton_Click(object sender, RoutedEventArgs e) => _overlay.BeginMove();

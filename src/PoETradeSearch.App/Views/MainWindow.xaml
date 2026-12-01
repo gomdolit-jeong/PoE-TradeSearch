@@ -131,7 +131,8 @@
                     <CheckBox Content="PoE 창이 앞에 있을 때만 단축키 동작" IsChecked="{Binding OnlyInGame}" />
                     <CheckBox Content="게임을 종료하면 이 프로그램도 같이 종료" Margin="0,8,0,0" IsChecked="{Binding ExitWithGame}" />
                     <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
-                        <CheckBox Content="화면에 실행 중 표시" IsChecked="{Binding ShowOverlay}" VerticalAlignment="Center" />
+                        <CheckBox Content="게임 화면에 실행 중 표시" IsChecked="{Binding ShowOverlay}" VerticalAlignment="Center"
+                                  ToolTip="PoE 창이 앞에 있을 때만 화면 위에 작게 표시합니다. 다른 게임이나 프로그램을 쓸 때는 숨깁니다." />
                         <!-- Move mode: the badge can be dragged once, then it is click-through again -->
                         <Button Content="위치 옮기기" Margin="12,0,0,0" Padding="8,2" FontSize="12.5" Click="MoveOverlayButton_Click"
                                 ToolTip="누른 뒤 표시를 끌어서 원하는 곳에 놓으세요"
