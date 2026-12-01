@@ -122,6 +122,22 @@ public sealed partial class SearchViewModel : ObservableObject
     public string ItemInfo { get; }
     public string? NameTooltip { get; }
 
+    /// <summary>"파우스트 시세: …" for stackable items poe.ninja tracks; filled in after the window opens.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasExchangePrice))]
+    private string _exchangePriceText = "";
+
+    public bool HasExchangePrice => ExchangePriceText.Length > 0;
+
+    /// <summary>
+    /// The trade site's static id of this item if it is something Faustus trades (currency, fragments,
+    /// essences, cards...). Equipment, gems and uniques are never looked up.
+    /// </summary>
+    public string? ExchangeItemId =>
+        Item.Rarity is ItemRarity.Rare or ItemRarity.Magic or ItemRarity.Unique or ItemRarity.Gem
+            ? null
+            : (_currencies.FindByName(Item.BaseType) ?? _currencies.FindByName(Item.Name))?.Id;
+
     // ---------------- Conditions ----------------
 
     public string BaseTypeLabel { get; }

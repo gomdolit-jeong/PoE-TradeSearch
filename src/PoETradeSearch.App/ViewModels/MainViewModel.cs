@@ -30,6 +30,7 @@ public sealed partial class MainViewModel : ObservableObject
     private readonly Dictionary<string, ServerContext> _servers =
         TradeServer.All.ToDictionary(s => s.Id, s => new ServerContext(Http, s));
     private readonly System.Collections.Concurrent.ConcurrentDictionary<string, CurrencyCatalog> _currencies = new();
+    private readonly ExchangePriceService _exchangePrices = new(Http);
     private readonly DispatcherTimer _gameWatcher = new() { Interval = TimeSpan.FromSeconds(3) };
     private bool _loading = true;
     private bool _busy;
@@ -345,11 +346,29 @@ public sealed partial class MainViewModel : ObservableObject
             var search = new SearchViewModel(item, matches, ctx.Api, CurrenciesFor(ctx.Server), await ctx.GetGemsAsync(),
                                              league.Id, league.Text);
             SearchRequested?.Invoke(search);
+            _ = FillExchangePriceAsync(search, league.Id); // don't hold up the next hotkey press
         }
         catch (Exception ex)
         {
             Log.Error("아이템 처리 실패. 원본:\n" + text, ex);
             StatusText = "아이템을 읽지 못했습니다: " + ex.Message;
+        }
+    }
+
+    /// <summary>Shows the Faustus price for currency-like items; anything going wrong just leaves it empty.</summary>
+    private async Task FillExchangePriceAsync(SearchViewModel search, string league)
+    {
+        if (search.ExchangeItemId is not { } id)
+            return;
+        try
+        {
+            var prices = await _exchangePrices.GetAsync(league);
+            if (prices.Describe(id) is { } text)
+                search.ExchangePriceText = "파우스트 시세: " + text;
+        }
+        catch (Exception ex)
+        {
+            Log.Warn("파우스트 시세 표시 실패: " + ex.Message);
         }
     }
 

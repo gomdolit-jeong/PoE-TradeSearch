@@ -11,12 +11,23 @@ public sealed class CurrencyCatalog
     private const string ImageHost = "https://web.poecdn.com";
 
     private readonly Dictionary<string, CurrencyInfo> _byId;
+    private readonly Dictionary<string, CurrencyInfo> _byName;
 
     public static CurrencyCatalog Empty { get; } = new([]);
 
-    private CurrencyCatalog(Dictionary<string, CurrencyInfo> byId) => _byId = byId;
+    private CurrencyCatalog(Dictionary<string, CurrencyInfo> byId)
+    {
+        _byId = byId;
+        _byName = new Dictionary<string, CurrencyInfo>(StringComparer.OrdinalIgnoreCase);
+        foreach (var c in byId.Values)
+            _byName.TryAdd(c.Name, c);
+    }
 
     public CurrencyInfo? Find(string? id) => id is not null && _byId.TryGetValue(id, out var c) ? c : null;
+
+    /// <summary>The entry whose name (in the server's language) is exactly this, e.g. "카오스 오브" → chaos.</summary>
+    public CurrencyInfo? FindByName(string? name) =>
+        name is not null && _byName.TryGetValue(name.Trim(), out var c) ? c : null;
 
     public static CurrencyCatalog Parse(string json)
     {

@@ -50,6 +50,10 @@
                         </StackPanel>
                         <TextBlock Text="{Binding ItemInfo}" Foreground="{StaticResource TextMuted}" FontSize="11" Margin="0,1,0,0"
                                    TextTrimming="CharacterEllipsis" ToolTip="{Binding ItemInfo}" />
+                        <!-- Faustus (Currency Exchange) price from poe.ninja: those orders are not on the trade site -->
+                        <TextBlock Text="{Binding ExchangePriceText}" Foreground="{StaticResource GoldBright}" FontSize="12" Margin="0,3,0,0"
+                                   TextWrapping="Wrap" Visibility="{Binding HasExchangePrice, Converter={StaticResource BoolToVis}}"
+                                   ToolTip="poe.ninja가 모은 화폐 거래소(파우스트) 거래 시세입니다. 지금 걸린 주문이 아니라 최근 거래 기준이라 실제 비율과 조금 다를 수 있습니다. 파우스트 주문은 아래 거래소 결과에 나오지 않습니다." />
                     </StackPanel>
                 </DockPanel>
             </Border>
