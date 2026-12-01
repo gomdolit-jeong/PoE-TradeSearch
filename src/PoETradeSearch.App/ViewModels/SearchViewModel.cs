@@ -23,16 +23,29 @@ public sealed partial class SearchViewModel : ObservableObject
     private readonly CurrencyCatalog _currencies;
     private readonly string _league;
     private readonly GemCatalog.GemType? _transfiguredGem;
+    private readonly Task<ExchangePrices>? _rates;
     private TradeSearchResult? _lastSearch;
     private CancellationTokenSource? _cts;
 
     public SearchViewModel(ParsedItem item, IReadOnlyList<MatchedMod> matches, ITradeSearchApi api,
-                           CurrencyCatalog currencies, GemCatalog? gems, string league, string leagueText)
+                           CurrencyCatalog currencies, GemCatalog? gems, string league, string leagueText,
+                           ExchangePrices? exchangePrices = null, Task<ExchangePrices>? rates = null)
     {
         Item = item;
         _api = api;
         _currencies = currencies;
         _league = league;
+        _rates = rates;
+
+        if (exchangePrices is not null && ExchangeItemIdFor(item, currencies) is { } exchangeId
+            && exchangePrices.DescribeValue(exchangeId) is { } price)
+        {
+            IsExchangeItem = true;
+            ExchangePriceText = price;
+            ExchangeChangeText = exchangePrices.Change7DaysText(exchangeId) is { } change ? $"7일 변화 {change}" : "";
+            if (exchangePrices.DivineChaos is { } div && exchangeId != "divine") // the divine's own price already says it
+                ExchangeDivineText = $"기준: 1 디바인 = 약 {div:0} 카오스";
+        }
 
         var defaults = TradeQueryOptions.DefaultsFor(item, gems);
         _transfiguredGem = defaults.TransfiguredGem;
@@ -122,21 +135,27 @@ public sealed partial class SearchViewModel : ObservableObject
     public string ItemInfo { get; }
     public string? NameTooltip { get; }
 
-    /// <summary>"파우스트 시세: …" for stackable items poe.ninja tracks; filled in after the window opens.</summary>
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(HasExchangePrice))]
-    private string _exchangePriceText = "";
-
-    public bool HasExchangePrice => ExchangePriceText.Length > 0;
+    // ---------------- Faustus (Currency Exchange) ----------------
 
     /// <summary>
-    /// The trade site's static id of this item if it is something Faustus trades (currency, fragments,
+    /// True when Faustus trades this item and poe.ninja has its price: the window then shows that price
+    /// instead of searching the trade site, whose few stash listings for such items are mostly odd prices.
+    /// </summary>
+    public bool IsExchangeItem { get; }
+    public bool ShowTradeSearch => !IsExchangeItem;
+    public string ExchangePriceText { get; } = "";
+    public string ExchangeChangeText { get; } = "";
+    public bool HasExchangeChange => ExchangeChangeText.Length > 0;
+    public string ExchangeDivineText { get; } = "";
+
+    /// <summary>
+    /// The trade site's static id of the item if it may be something Faustus trades (currency, fragments,
     /// essences, cards...). Equipment, gems and uniques are never looked up.
     /// </summary>
-    public string? ExchangeItemId =>
-        Item.Rarity is ItemRarity.Rare or ItemRarity.Magic or ItemRarity.Unique or ItemRarity.Gem
+    public static string? ExchangeItemIdFor(ParsedItem item, CurrencyCatalog currencies) =>
+        item.Rarity is ItemRarity.Rare or ItemRarity.Magic or ItemRarity.Unique or ItemRarity.Gem
             ? null
-            : (_currencies.FindByName(Item.BaseType) ?? _currencies.FindByName(Item.Name))?.Id;
+            : (currencies.FindByName(item.BaseType) ?? currencies.FindByName(item.Name))?.Id;
 
     // ---------------- Conditions ----------------
 
@@ -176,7 +195,7 @@ public sealed partial class SearchViewModel : ObservableObject
     [ObservableProperty] private string _linksText = "";
 
     public ObservableCollection<ModFilterRow> Mods { get; } = [];
-    public bool HasMods => Mods.Count > 0;
+    public bool HasMods => Mods.Count > 0 && !IsExchangeItem;
 
     // ---------------- Results ----------------
 
@@ -267,6 +286,8 @@ public sealed partial class SearchViewModel : ObservableObject
     [RelayCommand(CanExecute = nameof(CanSearch))]
     public async Task SearchAsync()
     {
+        if (IsExchangeItem)
+            return; // Faustus item: the price is shown instead of trade listings
         _cts?.Cancel();
         _cts = new CancellationTokenSource();
         var ct = _cts.Token;
@@ -338,10 +359,36 @@ public sealed partial class SearchViewModel : ObservableObject
         Status = "결과 불러오는 중...";
         var next = _lastSearch.ResultIds.Skip(Results.Count).Take(TradeApiClient.FetchBatchSize).ToList();
         var listings = await _api.FetchAsync(next, _lastSearch.QueryId, ct);
-        foreach (var l in listings)
-            Results.Add(new ListingView { Listing = l, Rank = Results.Count + 1, Currencies = _currencies });
+        var rates = await RatesAsync();
+
+        // Cheapest first: re-sort everything loaded so far by its value at Faustus rates (chaos prices above
+        // the divine ratio go after the cheaper divine ones), then number the rows again.
+        IReadOnlyList<TradeListing> all = Results.Select(r => r.Listing).Concat(listings).ToList();
+        if (rates is not null && !NewestFirst)
+            all = ExchangePrices.SortByValue(all, l => rates.ChaosValueOf(l.PriceAmount, l.PriceCurrency));
+        Results.Clear();
+        foreach (var l in all)
+            Results.Add(new ListingView { Listing = l, Rank = Results.Count + 1, Currencies = _currencies, Rates = rates });
         HasMore = Results.Count < _lastSearch.ResultIds.Count;
         Status = $"{_lastSearch.Total:N0}개 중 {Results.Count}개";
+    }
+
+    /// <summary>Faustus rates if they arrive within a few seconds (they load while the trade site is searched).</summary>
+    private async Task<ExchangePrices?> RatesAsync()
+    {
+        if (_rates is null)
+            return null;
+        try
+        {
+            if (await Task.WhenAny(_rates, Task.Delay(TimeSpan.FromSeconds(3))) != _rates)
+                return null;
+            var rates = await _rates;
+            return rates.Count > 0 ? rates : null;
+        }
+        catch
+        {
+            return null;
+        }
     }
 
     private bool CanOpenWeb() => HasSearch;

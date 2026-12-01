@@ -12,7 +12,7 @@ namespace PoETradeSearch.App.Views;
 public partial class SearchWindow : Window
 {
     // Window size at 100% (matches the XAML).
-    private const double BaseWidth = 480, BaseHeight = 740, BaseMinWidth = 440, BaseMinHeight = 400;
+    private const double BaseWidth = 480, BaseHeight = 740, BaseMinWidth = 440, BaseMinHeight = 400, ExchangeHeight = 290;
     private bool _closing;
 
     public SearchWindow(SearchViewModel viewModel)
@@ -38,9 +38,12 @@ public partial class SearchWindow : Window
         RootBorder.LayoutTransform = scale == 1.0 ? Transform.Identity : new ScaleTransform(scale, scale);
         var area = SystemParameters.WorkArea;
         MinWidth = Math.Min(BaseMinWidth * scale, area.Width);
-        MinHeight = Math.Min(BaseMinHeight * scale, area.Height);
+        // A Faustus item only shows its price, so the window doesn't need room for results.
+        double baseHeight = ViewModel.IsExchangeItem ? ExchangeHeight : BaseHeight;
+        double baseMinHeight = Math.Min(BaseMinHeight, baseHeight);
+        MinHeight = Math.Min(baseMinHeight * scale, area.Height);
         Width = Math.Min(BaseWidth * scale, area.Width);
-        Height = Math.Min(BaseHeight * scale, area.Height);
+        Height = Math.Min(baseHeight * scale, area.Height);
     }
 
     /// <summary>Puts the window next to the mouse cursor, kept inside the screen's work area.</summary>

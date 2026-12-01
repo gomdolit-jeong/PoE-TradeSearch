@@ -191,6 +191,10 @@ public sealed partial class MainViewModel : ObservableObject
         UpdateStatus = "새 버전을 받는 중... 0%";
         try
         {
+            // The check ran at startup; a release that came out since then should win, not one in between.
+            if (await Updater.CheckAsync() is { } latest && latest.Version > release.Version)
+                AvailableUpdate = release = latest;
+
             var progress = new Progress<double>(p => UpdateStatus = $"새 버전을 받는 중... {p * 100:0}%");
             await Updater.InstallAsync(release, progress);
             UpdateStatus = "새 버전으로 다시 시작합니다";
@@ -343,10 +347,12 @@ public sealed partial class MainViewModel : ObservableObject
             }
 
             StatusText = $"검색: {item.Name ?? item.BaseType}";
-            var search = new SearchViewModel(item, matches, ctx.Api, CurrenciesFor(ctx.Server), await ctx.GetGemsAsync(),
-                                             league.Id, league.Text);
+            var currencies = CurrenciesFor(ctx.Server);
+            var exchange = SearchViewModel.ExchangeItemIdFor(item, currencies) is null ? null : await GetExchangePricesAsync(league.Id);
+            // Every search gets the Faustus rates too, to convert and re-sort its results (loaded meanwhile).
+            var search = new SearchViewModel(item, matches, ctx.Api, currencies, await ctx.GetGemsAsync(),
+                                             league.Id, league.Text, exchange, _exchangePrices.GetAsync(league.Id));
             SearchRequested?.Invoke(search);
-            _ = FillExchangePriceAsync(search, league.Id); // don't hold up the next hotkey press
         }
         catch (Exception ex)
         {
@@ -355,20 +361,26 @@ public sealed partial class MainViewModel : ObservableObject
         }
     }
 
-    /// <summary>Shows the Faustus price for currency-like items; anything going wrong just leaves it empty.</summary>
-    private async Task FillExchangePriceAsync(SearchViewModel search, string league)
+    /// <summary>
+    /// Faustus prices for a currency-like item. Waits a few seconds at most (only the first load per league
+    /// takes that long); without them the item is searched on the trade site as before.
+    /// </summary>
+    private async Task<ExchangePrices?> GetExchangePricesAsync(string league)
     {
-        if (search.ExchangeItemId is not { } id)
-            return;
         try
         {
-            var prices = await _exchangePrices.GetAsync(league);
-            if (prices.Describe(id) is { } text)
-                search.ExchangePriceText = "파우스트 시세: " + text;
+            var task = _exchangePrices.GetAsync(league);
+            if (await Task.WhenAny(task, Task.Delay(TimeSpan.FromSeconds(6))) != task)
+            {
+                Log.Warn("파우스트 시세가 늦어 거래소 검색으로 진행");
+                return null;
+            }
+            return await task;
         }
         catch (Exception ex)
         {
-            Log.Warn("파우스트 시세 표시 실패: " + ex.Message);
+            Log.Warn("파우스트 시세 실패: " + ex.Message);
+            return null;
         }
     }
 

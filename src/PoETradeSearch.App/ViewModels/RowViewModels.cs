@@ -164,7 +164,23 @@ public sealed class ListingView
     public required int Rank { get; init; }
     public required CurrencyCatalog Currencies { get; init; }
 
+    /// <summary>Faustus rates for <see cref="DivineHint"/>; null when they couldn't be loaded.</summary>
+    public ExchangePrices? Rates { get; init; }
+
     public string PriceAmount => Listing.PriceAmount is { } a ? ModFilterRow.Format(a) : "—";
+
+    /// <summary>Value in chaos at Faustus rates, used to re-sort results.</summary>
+    public double? ChaosValue => Rates?.ChaosValueOf(Listing.PriceAmount, Listing.PriceCurrency);
+
+    /// <summary>
+    /// "(≈1.16 디바인)" for a non-divine price worth at least one divine, e.g. "199 카오스" when a divine is
+    /// 171: such listings look cheap next to divine prices but aren't.
+    /// </summary>
+    public string DivineHint =>
+        Rates?.DivineChaos is { } div && ChaosValue is { } c && c >= div
+        && !string.Equals(Listing.PriceCurrency, "divine", StringComparison.OrdinalIgnoreCase)
+            ? $" (≈{(c / div).ToString(c / div >= 10 ? "0.#" : "0.##", System.Globalization.CultureInfo.InvariantCulture)} 디바인)"
+            : "";
 
     // Short community names first ("카오스", game-data.json "currencyNames"), then the server's own name.
     public string PriceCurrency => Listing.PriceCurrency is not { } c

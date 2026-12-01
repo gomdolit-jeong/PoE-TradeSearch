@@ -59,40 +59,137 @@ public class ExchangePriceTests
         ]}
         """);
 
-    private static SearchViewModel Create(string text) =>
-        new(ItemTextParser.Parse(text), [], new NoApi(), KoreanStatic, null, "Covens", "마녀단");
+    private static SearchViewModel Create(string text, ExchangePrices? prices = null) =>
+        new(ItemTextParser.Parse(text), [], new NoApi(), KoreanStatic, null, "Covens", "마녀단", prices);
+
+    private static string? IdOf(string text) => SearchViewModel.ExchangeItemIdFor(ItemTextParser.Parse(text), KoreanStatic);
+
+    private const string DivineOrb = """
+        아이템 종류: 스택 가능 화폐
+        아이템 희귀도: 화폐
+        신성한 오브
+        --------
+        중첩 개수: 3/20
+        """;
+
+    [Fact]
+    public void Faustus_item_shows_its_price_instead_of_searching_the_trade_site()
+    {
+        var vm = Create(DivineOrb, Prices);
+        Assert.True(vm.IsExchangeItem);
+        Assert.False(vm.ShowTradeSearch);
+        Assert.Equal("약 171 카오스", vm.ExchangePriceText);
+        Assert.Equal("7일 변화 -3%", vm.ExchangeChangeText);
+        Assert.Equal("", vm.ExchangeDivineText); // would only repeat the price
+        vm.SearchAsync().GetAwaiter().GetResult(); // NoApi would throw if it searched
+        Assert.Empty(vm.Results);
+    }
+
+    [Fact]
+    public void Without_a_Faustus_price_the_trade_site_is_searched_as_before()
+    {
+        Assert.False(Create(DivineOrb).IsExchangeItem);              // prices didn't load
+        Assert.False(Create(DivineOrb, ExchangePrices.Empty).IsExchangeItem); // poe.ninja doesn't know it
+    }
 
     [Fact]
     public void Currency_and_fragments_are_looked_up_by_their_Korean_name()
     {
-        Assert.Equal("divine", Create("""
+        Assert.Equal("divine", IdOf("""
             아이템 종류: 스택 가능 화폐
             아이템 희귀도: 화폐
             신성한 오브
             --------
             중첩 개수: 3/20
-            """).ExchangeItemId);
-        Assert.Equal("simulacrum", Create("""
+            """));
+        Assert.Equal("simulacrum", IdOf("""
             아이템 종류: 지도 조각
             아이템 희귀도: 일반
             시뮬라크럼
             --------
             중첩 개수: 1/300
-            """).ExchangeItemId);
+            """));
     }
 
     [Fact]
     public void Equipment_is_never_looked_up()
     {
         // A rare whose name happens to match an exchange item still isn't one.
-        Assert.Null(Create("""
+        Assert.Null(IdOf("""
             아이템 종류: 반지
             아이템 희귀도: 희귀
             신성한 오브
             자수정 반지
             --------
             아이템 레벨: 80
-            """).ExchangeItemId);
+            """));
+    }
+
+    [Fact]
+    public void Trade_prices_convert_to_chaos_at_Faustus_rates()
+    {
+        Assert.Equal(199, Prices.ChaosValueOf(199, "chaos"));
+        Assert.Equal(171.3 * 1.5, Prices.ChaosValueOf(1.5, "divine")!.Value, 3);
+        Assert.Equal(970 * 0.125, Prices.ChaosValueOf(970, "alt")!.Value, 3);
+        Assert.Null(Prices.ChaosValueOf(5, "no-such-currency"));
+        Assert.Null(Prices.ChaosValueOf(null, "chaos"));
+    }
+
+    [Fact]
+    public void Sort_by_value_keeps_unknown_prices_in_place()
+    {
+        // (label, value): "x" has an unknown currency and stays third.
+        var items = new (string, double?)[] { ("199c", 199), ("1div", 171.3), ("x", null), ("150c", 150), ("1div-b", 171.3) };
+        var sorted = ExchangePrices.SortByValue(items, i => i.Item2).Select(i => i.Item1);
+        Assert.Equal(["150c", "1div", "x", "1div-b", "199c"], sorted);
+    }
+
+    private sealed class ListingApi(params (double Amount, string Currency)[] prices) : ITradeSearchApi
+    {
+        public TradeServer Server => TradeServer.Kakao;
+        public Task<TradeSearchResult> SearchAsync(string league, System.Text.Json.Nodes.JsonObject body, CancellationToken ct = default) =>
+            Task.FromResult(new TradeSearchResult("q", prices.Select((_, i) => i.ToString()).ToList(), prices.Length));
+        public Task<IReadOnlyList<TradeListing>> FetchAsync(IEnumerable<string> resultIds, string queryId, CancellationToken ct = default) =>
+            Task.FromResult<IReadOnlyList<TradeListing>>(resultIds.Select(id => new TradeListing
+            {
+                Id = id, PriceAmount = prices[int.Parse(id)].Amount, PriceCurrency = prices[int.Parse(id)].Currency,
+            }).ToList());
+        public string WebSearchUrl(string league, string queryId) => "";
+    }
+
+    private const string Gem = """
+        아이템 종류: 보조 젬
+        아이템 희귀도: 젬
+        각성한 강화 보조
+        --------
+        레벨: 5
+        """;
+
+    [Fact]
+    public async Task Results_are_resorted_by_Faustus_value_and_show_the_divine_equivalent()
+    {
+        // Trade site order (its own rate): 199 chaos first, then a divine.
+        var api = new ListingApi((199, "chaos"), (1, "divine"), (150, "chaos"));
+        var vm = new SearchViewModel(ItemTextParser.Parse(Gem), [], api, KoreanStatic, null, "Covens", "마녀단",
+                                     rates: Task.FromResult(Prices));
+        await vm.SearchAsync();
+
+        Assert.Equal(["150 chaos", "1 divine", "199 chaos"], vm.Results.Select(r => $"{r.Listing.PriceAmount} {r.Listing.PriceCurrency}"));
+        Assert.Equal([1, 2, 3], vm.Results.Select(r => r.Rank));
+        Assert.Equal("", vm.Results[0].DivineHint);
+        Assert.Equal("", vm.Results[1].DivineHint);               // already in divines
+        Assert.Equal(" (≈1.16 디바인)", vm.Results[2].DivineHint); // 199 / 171.3
+    }
+
+    [Fact]
+    public async Task Newest_first_keeps_the_trade_site_order()
+    {
+        var api = new ListingApi((199, "chaos"), (1, "divine"), (150, "chaos"));
+        var vm = new SearchViewModel(ItemTextParser.Parse(Gem), [], api, KoreanStatic, null, "Covens", "마녀단",
+                                     rates: Task.FromResult(Prices));
+        vm.NewestFirst = true;
+        await vm.SearchAsync();
+        Assert.Equal([199d, 1d, 150d], vm.Results.Select(r => r.Listing.PriceAmount!.Value));
     }
 
     private sealed class NoApi : ITradeSearchApi
