@@ -13,6 +13,7 @@ public partial class SearchWindow : Window
 {
     // Window size at 100% (matches the XAML).
     private const double BaseWidth = 480, BaseHeight = 740, BaseMinWidth = 440, BaseMinHeight = 400;
+    private bool _closing;
 
     public SearchWindow(SearchViewModel viewModel)
     {
@@ -21,6 +22,10 @@ public partial class SearchWindow : Window
         DataContext = viewModel;
 
         KeyDown += (_, e) => { if (e.Key == Key.Escape) Close(); };
+        // Clicking anywhere outside (back into the game, another window) closes it, like Esc.
+        // Drop-downs and tooltips are popups of this window, so they don't count as leaving it.
+        Deactivated += (_, _) => { if (!_closing) Close(); };
+        Closing += (_, _) => _closing = true;
         Closed += (_, _) => viewModel.Cancel();
         Loaded += async (_, _) => await viewModel.SearchAsync();
     }
