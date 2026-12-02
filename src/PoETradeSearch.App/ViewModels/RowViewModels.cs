@@ -148,7 +148,7 @@ public sealed partial class ModFilterRow : ObservableObject
 /// </summary>
 public sealed partial class ChipViewModel : ObservableObject
 {
-    public enum ChipKind { Flag, Influence, Foulborn }
+    public enum ChipKind { Flag, Influence, Foulborn, MapReward }
 
     public required ChipKind Kind { get; init; }
 
@@ -195,6 +195,9 @@ public sealed class ListingView
     public string? PriceIcon => Currencies.Find(Listing.PriceCurrency)?.ImageUrl;
 
     public string Title => string.Join(" ", new[] { Listing.Name, Listing.TypeLine }.Where(s => !string.IsNullOrEmpty(s)));
+
+    /// <summary>게임처럼 희귀도마다 다른 이름 색(마법 파랑, 희귀 노랑, 고유 주황, ...). 모르면 금색.</summary>
+    public Brush TitleColor => Listing.Rarity == ItemRarity.Unknown ? Palette.Gold : Palette.Rarity(Listing.Rarity);
 
     public string Details
     {
@@ -264,6 +267,7 @@ public sealed record ModLineView(string Text, Brush Color, string? Tag)
 public static class Palette
 {
     public static readonly Brush ModBlue = Frozen("#8888FF");
+    public static readonly Brush Gold = Frozen("#E8C77A");
     public static readonly Brush ModCrafted = Frozen("#B4B4FF");
     public static readonly Brush ModFractured = Frozen("#A29162");
     public static readonly Brush Online = Frozen("#5FBF6A");

@@ -24,11 +24,12 @@
     { "id": "warlord", "text": ["Warlord Item", "전쟁군주 아이템"], "label": "전쟁군주" }
   ],
 
-  "_namePrefixes": "이름 앞에 붙는 말. foulborn = 삿된 고유(거래소 '삿된 아이템' 필터), synthesised = 결합된 베이스, superior = 품질이 붙은 일반 아이템(거래소 베이스에는 없음)",
+  "_namePrefixes": "이름 앞에 붙는 말. foulborn = 삿된 고유(거래소 '삿된 아이템' 필터), synthesised = 결합된 베이스, superior = 품질이 붙은 일반 아이템(거래소 베이스에는 없음), foil = 발도 지도 보상 이름 앞말(성유물 버전)",
   "namePrefixes": {
     "foulborn": ["Foulborn ", "삿된 "],
     "synthesised": ["Synthesised ", "결합된 "],
-    "superior": ["Superior ", "상급 "]
+    "superior": ["Superior ", "상급 "],
+    "foil": ["Foil ", "반짝이 "]
   },
 
   "_modHeaders": "상세 복사(Ctrl+Alt+C)의 { ... } 줄에서 찾는 말",
@@ -58,7 +59,7 @@
   "itemClassRules": [
     { "itemClass": ["Viscera", "살덩이"], "basePrefixes": ["Greater ", "Lesser ", "상위 ", "하위 "], "rarity": "Normal",
       "checkImplicits": true, "modsAreImplicit": true, "maxModSections": 1 },
-    { "itemClass": ["Maps", "지도"], "checkImplicits": true, "rareBaseTypes": ["Shaper Guardian Map", "쉐이퍼 수호자 지도"] }
+    { "itemClass": ["Maps", "지도"], "checkImplicits": true, "rareBaseTypes": ["Shaper Guardian Map", "쉐이퍼 수호자 지도", "Valdo Map", "발도 지도"] }
   ],
 
   "_usageHints": "아이템 사용 안내 문장의 시작. 이 문장이 있는 구역은 옵션이 아니라고 보고 건너뜁니다",

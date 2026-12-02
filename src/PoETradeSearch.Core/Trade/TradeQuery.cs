@@ -47,6 +47,9 @@ public sealed class TradeQueryOptions
     /// <summary>이 베이스(예: "Amethyst Ring")만 검색한다. 고유 아이템은 늘 이름 + 베이스를 쓴다.</summary>
     public bool UseBaseType { get; set; }
 
+    /// <summary>마법 아이템 이름에서 찾은 베이스("기민한 자수정 반지 - 학자" → "자수정 반지"). 못 찾으면 null.</summary>
+    public string? MagicBaseType { get; set; }
+
     public int? ItemLevelMin { get; set; }
     /// <summary>어떤 매물을 볼지: 상인 탭 즉시 구매(골드 비용), 직접 거래, 또는 둘 다.</summary>
     public TradeMode Mode { get; set; } = TradeMode.InstantAndInPerson;
@@ -76,6 +79,9 @@ public sealed class TradeQueryOptions
     /// 없어서 두 버전의 가격이 따로 매겨진다.
     /// </summary>
     public bool? Foulborn { get; set; }
+
+    /// <summary>발도 지도 완료 보상(고유 아이템 이름). map_filters.map_completion_reward로 보낸다.</summary>
+    public string? MapReward { get; set; }
 
     /// <summary>꼭 있어야 하는 영향력("shaper", "elder", ...). 매물에 모두 있어야 한다.</summary>
     public List<string> Influences { get; } = [];
@@ -116,6 +122,7 @@ public sealed class TradeQueryOptions
             SocketColours = item.SocketsOfColour('W') > 0 ? new SocketColours(null, null, null, item.SocketsOfColour('W')) : default,
             Corrupted = item.Rarity is ItemRarity.Unique or ItemRarity.Gem ? item.Corrupted : null,
             Foulborn = item.Rarity == ItemRarity.Unique && !item.Unidentified ? item.Foulborn : null,
+            MapReward = item.MapReward,
             ItemLevelMin = ModDefaults.ClusterItemLevelMin(item),
             GemLevelMin = gem ? item.GemLevel : null,
             QualityMin = gem && item.Quality > 0 ? item.Quality : null,
@@ -163,7 +170,10 @@ public static class TradeQueryBuilder
                 break;
 
             case ItemRarity.Magic:
-                // 마법 아이템 이름에는 접두/접미 말이 들어 있어서 베이스로 쓸 수 없다.
+                // 마법 아이템 이름에는 접두/접미 말이 들어 있어서 그대로는 베이스로 쓸 수 없다.
+                // 아이템 데이터에서 이름 안의 베이스를 찾았을 때만 그것으로 검색한다.
+                if (options.UseBaseType && options.MagicBaseType is { } magicBase)
+                    query["type"] = magicBase;
                 break;
 
             case ItemRarity.Gem when options.TransfiguredGem is { } transfigured:
@@ -204,6 +214,12 @@ public static class TradeQueryBuilder
         if (options.Foulborn is { } foulborn) miscFilters["mutated"] = Option(foulborn);
         if (miscFilters.Count > 0)
             filters["misc_filters"] = new JsonObject { ["filters"] = miscFilters };
+
+        if (options.MapReward is { } reward)
+            filters["map_filters"] = new JsonObject
+            {
+                ["filters"] = new JsonObject { ["map_completion_reward"] = new JsonObject { ["option"] = reward } },
+            };
 
         var socketFilters = new JsonObject();
         if (options.SocketsMin is not null || options.SocketColours.Any)

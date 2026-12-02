@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text.Json;
+using PoETradeSearch.Core.Parsing;
 
 namespace PoETradeSearch.Core.Trade;
 
@@ -23,6 +24,10 @@ public sealed class TradeListing
     public string? TypeLine { get; init; }
     public int? ItemLevel { get; init; }
     public bool Corrupted { get; init; }
+
+    /// <summary>매물 아이템의 희귀도(API "frameType"). 모르면 Unknown.</summary>
+    public ItemRarity Rarity { get; init; }
+
     public List<ListingMod> Mods { get; } = [];
 
     /// <summary>매물 속성의 젬 레벨과 퀄리티("Level" / "레벨", "Quality" / "퀄리티").</summary>
@@ -50,6 +55,19 @@ public sealed class TradeListing
             else if (QualityNames.Contains(name)) Quality = number;
         }
     }
+
+    // frameType: 0 일반, 1 마법, 2 희귀, 3 고유, 4 젬, 5 화폐, 6 점술 카드, 9 성유물(고유의 다른 모양).
+    private static ItemRarity RarityOf(int frameType) => frameType switch
+    {
+        0 => ItemRarity.Normal,
+        1 => ItemRarity.Magic,
+        2 => ItemRarity.Rare,
+        3 or 9 => ItemRarity.Unique,
+        4 => ItemRarity.Gem,
+        5 => ItemRarity.Currency,
+        6 => ItemRarity.DivinationCard,
+        _ => ItemRarity.Unknown,
+    };
 
     /// <summary>fetch 응답의 "result" 배열을 읽는다. 데이터가 빠진 아이템은 건너뛴다.</summary>
     public static List<TradeListing> ParseFetchResponse(string json)
@@ -84,6 +102,8 @@ public sealed class TradeListing
                 TypeLine = Str(item, "typeLine"),
                 ItemLevel = item.TryGetProperty("ilvl", out var ilvl) && ilvl.ValueKind == JsonValueKind.Number ? ilvl.GetInt32() : null,
                 Corrupted = item.TryGetProperty("corrupted", out var c) && c.ValueKind == JsonValueKind.True,
+                Rarity = item.TryGetProperty("frameType", out var frame) && frame.ValueKind == JsonValueKind.Number
+                    ? RarityOf(frame.GetInt32()) : ItemRarity.Unknown,
             };
 
             result.ReadProperties(item);

@@ -14,11 +14,14 @@ public sealed record ExchangePrice(string Id, double ChaosValue, double? Change7
 /// </summary>
 public sealed class ExchangePrices
 {
-    /// <summary>poe.ninja 거래소 분류. id만으로는 분류를 알 수 없어서 모두 받는다.</summary>
+    /// <summary>
+    /// poe.ninja 거래소 분류. id만으로는 분류를 알 수 없어서 모두 받는다.
+    /// 기폭제와 수확 생기 결정은 Currency, 군단 상징·파편은 Fragment, 실낱(3.30)은 Thread에 있다.
+    /// </summary>
     public static readonly string[] Types =
     [
         "Currency", "Fragment", "Essence", "Fossil", "Resonator", "Oil", "DeliriumOrb", "Omen", "Tattoo",
-        "DivinationCard", "AllflameEmber", "Artifact", "Runegraft",
+        "DivinationCard", "AllflameEmber", "Artifact", "Runegraft", "Thread",
     ];
 
     public static string OverviewUrl(string league, string type) =>

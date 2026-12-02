@@ -169,6 +169,61 @@ public class MapTests
         Assert.All(any["filters"]!.AsArray(), f => Assert.Equal(9, (double)f!["value"]!["min"]!));
     }
 
+    private const string ValdoMap = """
+        아이템 종류: 지도
+        아이템 희귀도: 희귀
+        메마른 비밀
+        발도 지도
+        --------
+        지도 지역: 용암 호수
+        보상: 반짝이 거대한 파멸
+        아틀라스 획득물: +88% (augmented)
+        --------
+        아이템 레벨: 100
+        --------
+        몬스터 레벨: 84
+        --------
+        { 고유 속성 부여 }
+        지역에 방대한 탈주 유배자 3명 등장
+        """;
+
+    [Fact]
+    public void Valdo_map_is_searched_by_its_base_and_completion_reward()
+    {
+        var item = ItemTextParser.Parse(ValdoMap);
+        Assert.Equal("거대한 파멸", item.MapReward); // "반짝이"는 뗀다
+
+        var options = TradeQueryOptions.DefaultsFor(item);
+        Assert.True(options.UseBaseType);
+        var query = TradeQueryBuilder.Build(options)["query"]!;
+        Assert.Equal("발도 지도", (string?)query["type"]);
+        Assert.Equal("거대한 파멸", (string?)query["filters"]!["map_filters"]!["filters"]!["map_completion_reward"]!["option"]);
+    }
+
+    [Fact]
+    public void English_valdo_reward_drops_the_foil_prefix()
+    {
+        var item = ItemTextParser.Parse("""
+            Item Class: Maps
+            Rarity: Rare
+            Dry Secret
+            Valdo Map
+            --------
+            Reward: Foil Mageblood
+            --------
+            Item Level: 100
+            """);
+        Assert.Equal("Mageblood", item.MapReward);
+        Assert.True(TradeQueryOptions.DefaultsFor(item).UseBaseType);
+    }
+
+    [Fact]
+    public void Ordinary_map_has_no_reward_filter()
+    {
+        var options = TradeQueryOptions.DefaultsFor(ItemTextParser.Parse(RareMap));
+        Assert.Null(TradeQueryBuilder.Build(options)["query"]!["filters"]!["map_filters"]);
+    }
+
     [Fact]
     public void English_monster_level_is_a_property_too()
     {

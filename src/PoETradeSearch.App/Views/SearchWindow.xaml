@@ -370,7 +370,7 @@
                                                      BorderThickness="1" Padding="12,10" MaxWidth="420">
                                                 <StackPanel>
                                                     <TextBlock Text="{Binding Title}" FontWeight="SemiBold" FontSize="13"
-                                                               Foreground="{StaticResource GoldBright}" TextWrapping="Wrap" />
+                                                               Foreground="{Binding TitleColor}" TextWrapping="Wrap" />
                                                     <TextBlock Text="{Binding Details}" Foreground="{StaticResource TextMuted}" FontSize="11" Margin="0,2,0,0" />
                                                     <ItemsControl ItemsSource="{Binding TopMods}" Margin="0,8,0,0"
                                                                   Visibility="{Binding HasTopMods, Converter={StaticResource BoolToVis}}">

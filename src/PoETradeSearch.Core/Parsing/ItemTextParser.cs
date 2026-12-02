@@ -333,6 +333,12 @@ public static partial class ItemTextParser
             item.StackSize = FirstInt(value);
         else if (key == strings.GemLevel && item.Rarity == ItemRarity.Gem && item.GemLevel is null)
             item.GemLevel = FirstInt(value);
+        else if (key == strings.Reward && value.Length > 0)
+        {
+            // 발도 지도: "보상: 반짝이 거대한 파멸" → "거대한 파멸". 속성 목록에도 그대로 남긴다.
+            item.MapReward = GameData.StripPrefix(value, GameData.Current.NamePrefixes.Foil) ?? value;
+            item.Properties.TryAdd(key, value);
+        }
         else if (value.Length > 0) // "요구 사항:" 같은 머리 줄은 값이 없다
             item.Properties.TryAdd(key, value);
     }

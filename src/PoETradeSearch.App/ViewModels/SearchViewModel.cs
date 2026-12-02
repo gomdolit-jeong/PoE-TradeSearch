@@ -23,6 +23,7 @@ public sealed partial class SearchViewModel : ObservableObject
     private readonly CurrencyCatalog _currencies;
     private readonly string _league;
     private readonly GemCatalog.GemType? _transfiguredGem;
+    private readonly string? _magicBaseType;
     private readonly Task<ExchangePrices>? _rates;
     private TradeSearchResult? _lastSearch;
     private CancellationTokenSource? _cts;
@@ -49,6 +50,7 @@ public sealed partial class SearchViewModel : ObservableObject
 
         var defaults = TradeQueryOptions.DefaultsFor(item, gems);
         _transfiguredGem = defaults.TransfiguredGem;
+        _magicBaseType = item.Rarity == ItemRarity.Magic ? gems?.FindBaseIn(item.BaseType) : null;
 
         // 머리 부분
         ItemName = (item.Foulborn ? "삿된 " : "") + (item.Name ?? item.DisplayBaseType ?? "알 수 없는 아이템");
@@ -60,10 +62,14 @@ public sealed partial class SearchViewModel : ObservableObject
             : null;
 
         // 아이템 줄
-        BaseTypeLabel = item.Rarity == ItemRarity.Magic ? "베이스 일치 (마법 아이템 미지원)" : $"베이스 일치: {item.BaseType}";
+        // 마법 아이템은 이름 안에서 찾은 베이스로만 칩을 쓸 수 있다.
+        BaseTypeLabel = item.Rarity != ItemRarity.Magic ? $"베이스 일치: {item.BaseType}"
+            : _magicBaseType is { } magicBase ? $"베이스 일치: {magicBase}"
+            : "베이스 일치 (베이스를 찾지 못함)";
         UseBaseType = defaults.UseBaseType;
         // 고유, 젬, 화폐는 늘 이름/베이스로 검색하므로 칩이 하는 일이 없다.
-        CanChangeBaseType = item.Rarity is ItemRarity.Rare or ItemRarity.Normal;
+        CanChangeBaseType = item.Rarity is ItemRarity.Rare or ItemRarity.Normal
+                            || (item.Rarity == ItemRarity.Magic && _magicBaseType is not null);
         foreach (var flag in GameData.Current.SearchableFlags.Where(f => item.HasFlag(f.Id)))
             AddChip(new ChipViewModel
             {
@@ -85,6 +91,13 @@ public sealed partial class SearchViewModel : ObservableObject
                 Tooltip = item.Foulborn
                     ? "끄면 일반 버전도 같이 찾습니다"
                     : "삿된 버전은 옵션 하나가 다른 옵션으로 바뀌어 있어 따로 뺍니다. 끄면 같이 찾습니다",
+                IsChecked = true,
+            });
+        if (defaults.MapReward is { } reward)
+            AddChip(new ChipViewModel
+            {
+                Kind = ChipViewModel.ChipKind.MapReward, Id = "map_reward", Label = $"보상: {reward}",
+                Tooltip = "이 고유 아이템을 완료 보상으로 주는 지도만 찾습니다 (반짝이 버전 여부는 구분하지 않음)",
                 IsChecked = true,
             });
 
@@ -262,6 +275,7 @@ public sealed partial class SearchViewModel : ObservableObject
         {
             Item = Item,
             UseBaseType = UseBaseType,
+            MagicBaseType = _magicBaseType,
             Mode = Mode,
             Corrupted = Corrupted switch { TriState.Yes => true, TriState.No => false, _ => null },
             ItemLevelMin = ShowItemLevel && ItemLevelOn ? ParseInt(ItemLevelText) : null,
@@ -284,6 +298,7 @@ public sealed partial class SearchViewModel : ObservableObject
                 case ChipViewModel.ChipKind.Flag: options.RequiredFlags.Add(chip.Id); break;
                 case ChipViewModel.ChipKind.Influence: options.Influences.Add(chip.Id); break;
                 case ChipViewModel.ChipKind.Foulborn: options.Foulborn = Item.Foulborn; break;
+                case ChipViewModel.ChipKind.MapReward: options.MapReward = Item.MapReward; break;
             }
         }
         foreach (var row in Mods)

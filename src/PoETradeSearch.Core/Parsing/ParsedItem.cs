@@ -99,6 +99,9 @@ public sealed class ParsedItem
         else Flags.Remove(id);
     }
 
+    /// <summary>발도 지도 완료 보상인 고유 아이템 이름("거대한 파멸"). "반짝이"/"Foil" 앞말은 뗐다.</summary>
+    public string? MapReward { get; set; }
+
     /// <summary>삿된 고유 아이템: 옵션 하나가 변이된 옵션으로 바뀌었다. <see cref="Name"/>에서는 앞말을 뗀다.</summary>
     public bool Foulborn { get; set; }
 
