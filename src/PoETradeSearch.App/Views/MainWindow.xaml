@@ -120,7 +120,7 @@
                                TextWrapping="Wrap" />
                 </StackPanel>
 
-                <!-- 크거나 해상도가 높은 화면용 글자/창 배율 -->
+                <!-- 검색 창 글자/창 배율: 큰 화면은 키우고 작은 화면은 줄인다 -->
                 <TextBlock Grid.Row="4" Text="화면 크기" Style="{StaticResource SettingLabel}" />
                 <StackPanel Grid.Row="4" Grid.Column="1" Orientation="Horizontal" Margin="0,0,0,10">
                     <ComboBox Width="100" ItemsSource="{Binding ScaleOptions}" SelectedItem="{Binding SelectedScale}" />

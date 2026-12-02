@@ -25,6 +25,14 @@ public enum ModType
     Crucible,
 }
 
+/// <summary>옵션이 붙은 자리. 상세 복사의 머리 줄("접두어 속성 부여")에서만 알 수 있다.</summary>
+public enum ModAffix
+{
+    Unknown,
+    Prefix,
+    Suffix,
+}
+
 /// <summary>
 /// 아이템 글자의 옵션 한 줄.
 /// </summary>
@@ -45,6 +53,9 @@ public sealed record ItemMod(string Text, string Template, IReadOnlyList<double>
 
     /// <summary>타락(바알 오브)으로 붙은 내재 옵션(상세 복사의 머리 줄이 그렇다고 할 때).</summary>
     public bool FromCorruption { get; init; }
+
+    /// <summary>접두어/접미어. 일반 복사(Ctrl+C)와 고유 옵션은 알 수 없다(Unknown).</summary>
+    public ModAffix Affix { get; init; }
 }
 
 public readonly record struct ValueRange(double Min, double Max);

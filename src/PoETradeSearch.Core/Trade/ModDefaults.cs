@@ -76,8 +76,10 @@ public static class ModDefaults
         if (item.Rarity == ItemRarity.Unique)
             return IsVariantStat(match.Stat) || !match.Stat.Text.Contains('#') || match.Source.Any(m => m.Mutated);
 
-        // 희귀/마법: 아이템이 굴린 옵션. 제작 옵션은 끈다(사는 사람이 작업대로 붙일 수 있음).
-        return type is ModType.Explicit or ModType.Fractured;
+        // 희귀/마법/일반: 아이템이 굴린 옵션과 베이스 고정 옵션. 고정 옵션은 베이스마다 달라서
+        // (톱니바퀴 반지처럼) 분류로 검색할 때 빠지면 엉뚱하게 싼 매물과 비교된다.
+        // 제작 옵션은 끈다(사는 사람이 작업대로 붙일 수 있음).
+        return type is ModType.Explicit or ModType.Fractured or ModType.Implicit;
     }
 
     /// <summary>변종 개수는 정확한 값으로 검색한다("3 이상"이 아니라 홈 3개).</summary>

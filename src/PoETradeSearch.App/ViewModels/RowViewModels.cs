@@ -52,6 +52,9 @@ public sealed partial class ModFilterRow : ObservableObject
     /// <summary>고정 옵션(인챈트, 내재)이 먼저 오고, 아이템 자체 옵션은 따로 묶인다.</summary>
     public bool IsFixedMod => Match.Source[0].Type is ModType.Implicit or ModType.Enchant;
 
+    /// <summary>접두어/접미어(상세 복사에서만 알 수 있다). 옵션 머리의 묶음 체크박스가 쓴다.</summary>
+    public ModAffix Affix => IsFixedMod ? ModAffix.Unknown : Match.Source[0].Affix;
+
     /// <summary>여기서 묶음이 바뀌므로 이 줄 위에 선을 긋는다(검색 뷰모델이 정한다).</summary>
     public bool StartsNewGroup { get; set; }
 

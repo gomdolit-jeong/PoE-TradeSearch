@@ -61,10 +61,9 @@ public class SearchViewModelTests
     {
         var vm = Create(FracturedBoots, BootsMatcher);
 
-        Assert.Equal(["분열된 아이템만", "작열의 총주교", "십자군"], vm.Chips.Select(c => c.Label));
-        // 분열 옵션이 있으면 그 옵션을 분열 옵션으로 찾으므로 "분열된 아이템만"은 꺼진 채로 시작한다.
-        Assert.False(vm.Chips.Single(c => c.Id == "fractured").IsChecked);
-        Assert.All(vm.Chips.Where(c => c.Id != "fractured"), c => Assert.True(c.IsChecked));
+        // 분열 옵션을 분열 옵션으로 찾으므로 "분열된 아이템만" 칩은 없다.
+        Assert.Equal(["작열의 총주교", "십자군"], vm.Chips.Select(c => c.Label));
+        Assert.All(vm.Chips, c => Assert.True(c.IsChecked));
 
         var options = vm.BuildOptions();
         Assert.False(options.FracturedItem);
@@ -83,15 +82,20 @@ public class SearchViewModelTests
         Assert.False(options.FracturedItem);
         Assert.Contains(options.Stats, s => s.StatId == "fractured.stat_2250533757" && s.Enabled);
 
-        // 칩을 켰다 꺼도 줄의 "분열" 토글은 그대로다.
-        var chip = vm.Chips.Single(c => c.Id == "fractured");
-        chip.IsChecked = true;
-        chip.IsChecked = false;
-        Assert.True(fracturedRow.SearchAsFractured);
-
         // 줄 토글을 끄면 같은 옵션이 붙은 일반 아이템도 찾는다.
         fracturedRow.SearchAsFractured = false;
         Assert.Contains(vm.BuildOptions().Stats, s => s.StatId == "explicit.stat_2250533757" && s.Enabled);
+    }
+
+    [Fact]
+    public void Fractured_item_chip_stays_when_the_fractured_mod_cannot_be_searched()
+    {
+        // 분열 옵션을 거래소 옵션과 맞추지 못하면 "분열된 아이템만" 칩으로 좁힌다(기본으로 켬).
+        var vm = Create(FracturedBoots, new StatMatcher([new("explicit.stat_3299347043", "생명력 최대치 +#", "explicit")]));
+        var chip = vm.Chips.Single(c => c.Id == "fractured");
+        Assert.Equal("분열된 아이템만", chip.Label);
+        Assert.True(chip.IsChecked);
+        Assert.True(vm.BuildOptions().FracturedItem);
     }
 
     [Fact]

@@ -30,10 +30,10 @@ public sealed class AppSettings
     public double? OverlayLeft { get; set; }
     public double? OverlayTop { get; set; }
 
-    /// <summary>창과 글자 배율: 1.0 = 100%. 크거나 해상도가 높은 화면용(예: 가로 2560).</summary>
+    /// <summary>창과 글자 배율: 1.0 = 100%. 크거나 해상도가 높은 화면은 키우고(예: 가로 2560), 작은 화면은 줄인다.</summary>
     public double UiScale { get; set; } = 1.0;
 
-    public static readonly double[] UiScales = [1.0, 1.15, 1.3, 1.5, 1.75, 2.0];
+    public static readonly double[] UiScales = [0.75, 0.85, 0.9, 1.0, 1.15, 1.3, 1.5, 1.75, 2.0];
 
     private static string FilePath => Path.Combine(TradeDataCache.CacheDirectory, "settings.json");
 

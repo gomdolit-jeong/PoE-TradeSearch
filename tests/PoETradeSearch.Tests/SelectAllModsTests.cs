@@ -72,6 +72,94 @@ public class SelectAllModsTests
         Assert.Null(vm.AllModsEnabled);
     }
 
+    [Fact]
+    public void Fixed_and_item_boxes_toggle_only_their_own_rows()
+    {
+        var vm = Create();
+        Assert.True(vm.HasSearchableFixedMods);
+        Assert.True(vm.HasSearchableOtherMods);
+        var fixedRows = vm.Mods.Where(r => r.IsMatched && r.IsFixedMod).ToList();
+        var itemRows = vm.Mods.Where(r => r.IsMatched && !r.IsFixedMod).ToList();
+        Assert.Single(fixedRows);
+        Assert.Equal(2, itemRows.Count);
+
+        vm.AllModsEnabled = true;
+        vm.FixedModsEnabled = false;
+        Assert.All(fixedRows, r => Assert.False(r.Enabled));
+        Assert.All(itemRows, r => Assert.True(r.Enabled));
+        Assert.False(vm.FixedModsEnabled);
+        Assert.True(vm.OtherModsEnabled);
+        Assert.Null(vm.AllModsEnabled);
+
+        vm.OtherModsEnabled = false;
+        Assert.All(itemRows, r => Assert.False(r.Enabled));
+        Assert.False(vm.AllModsEnabled);
+
+        // 한 줄만 켜면 그 묶음만 가운데 상태가 된다.
+        itemRows[0].Enabled = true;
+        Assert.Null(vm.OtherModsEnabled);
+        Assert.False(vm.FixedModsEnabled);
+    }
+
+    [Fact]
+    public void Prefix_and_suffix_boxes_follow_the_advanced_copy_headers()
+    {
+        var item = ItemTextParser.Parse("""
+            아이템 종류: 반지
+            아이템 희귀도: 희귀
+            아마겟돈의 매듭
+            자수정 반지
+            --------
+            아이템 레벨: 85
+            --------
+            { 고정 속성 부여 — 카오스, 저항 }
+            카오스 저항 +23(17-23)%
+            --------
+            { 접두어 속성 부여 "방출된" (등급: 2) — 피해, 원소, 공격 }
+            공격 스킬의 원소 피해 33(31-36)% 증가
+            { 대가의 제작 접두어 속성 부여 "개량된" — 마나 }
+            마나 최대치 +40(36-40)
+            { 분열된 접미어 속성 부여 "- 거장" (등급: 2) — 능력치 }
+            지능 +50(43-50)
+            { 접미어 속성 부여 "- 거신" (등급: 2) — 능력치 }
+            힘 +50(43-50)
+            """);
+        Assert.Equal([ModAffix.Unknown, ModAffix.Prefix, ModAffix.Prefix, ModAffix.Suffix, ModAffix.Suffix],
+                     item.Mods.Select(m => m.Affix));
+
+        var matcher = new StatMatcher(
+        [
+            new("implicit.stat_2923486259", "카오스 저항 +#%", "implicit"),
+            new("explicit.stat_387439868", "공격 스킬의 원소 피해 #% 증가", "explicit"),
+            new("explicit.stat_1050105434", "마나 최대치 +#", "explicit"),
+            new("explicit.stat_328541901", "지능 +#", "explicit"),
+            new("explicit.stat_4080418644", "힘 +#", "explicit"),
+        ]);
+        var vm = new SearchViewModel(item, matcher.Match(item), new NoApi(), CurrencyCatalog.Empty, null, "Covens", "마녀단");
+        Assert.True(vm.HasSearchablePrefixMods);
+        Assert.True(vm.HasSearchableSuffixMods);
+        Assert.False(vm.HasSearchableOtherMods);
+
+        vm.AllModsEnabled = true;
+        vm.SuffixModsEnabled = false;
+        Assert.Equal([true, true, true, false, false], vm.Mods.Select(r => r.Enabled));
+        Assert.True(vm.PrefixModsEnabled);
+        Assert.True(vm.FixedModsEnabled);
+
+        vm.PrefixModsEnabled = false;
+        Assert.Equal([true, false, false, false, false], vm.Mods.Select(r => r.Enabled));
+    }
+
+    [Theory]
+    [InlineData("희귀", "접두·접미")]
+    [InlineData("고유", "기타")]
+    public void Unknown_affix_group_is_named_by_rarity(string rarity, string label)
+    {
+        var item = ItemTextParser.Parse(Map.Replace("아이템 희귀도: 희귀", "아이템 희귀도: " + rarity));
+        var vm = new SearchViewModel(item, [], new NoApi(), CurrencyCatalog.Empty, null, "Covens", "마녀단");
+        Assert.Equal(label, vm.OtherModsLabel);
+    }
+
     private sealed class NoApi : ITradeSearchApi
     {
         public TradeServer Server => TradeServer.Kakao;

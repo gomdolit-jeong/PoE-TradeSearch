@@ -70,12 +70,20 @@ public sealed partial class SearchViewModel : ObservableObject
         // 고유, 젬, 화폐는 늘 이름/베이스로 검색하므로 칩이 하는 일이 없다.
         CanChangeBaseType = item.Rarity is ItemRarity.Rare or ItemRarity.Normal
                             || (item.Rarity == ItemRarity.Magic && _magicBaseType is not null);
+        // 분열 옵션을 거래소 분열 옵션으로 찾을 수 있으면 그 줄의 "분열" 토글이 같은 일을 하므로
+        // "분열된 아이템만" 칩은 보이지 않는다. 분열 옵션을 못 맞췄을 때만 칩으로 좁힌다.
+        bool fracturedModSearchable = matches.Any(m => m.IsMatched && m.Source[0].Type == ModType.Fractured);
         foreach (var flag in GameData.Current.SearchableFlags.Where(f => item.HasFlag(f.Id)))
+        {
+            if (flag.Id == FlagIds.Fractured && fracturedModSearchable)
+                continue;
             AddChip(new ChipViewModel
             {
                 Kind = ChipViewModel.ChipKind.Flag, Id = flag.Id, Label = flag.Label ?? flag.Id, Tooltip = flag.Tooltip,
-                IsChecked = defaults.RequiredFlags.Contains(flag.Id),
+                // 여기까지 온 분열 칩은 분열 옵션으로 좁힐 수 없는 경우라 켜 둔다.
+                IsChecked = defaults.RequiredFlags.Contains(flag.Id) || flag.Id == FlagIds.Fractured,
             });
+        }
         foreach (var influence in item.Influences)
             AddChip(new ChipViewModel
             {
@@ -137,7 +145,13 @@ public sealed partial class SearchViewModel : ObservableObject
             row.PropertyChanged += (_, e) =>
             {
                 if (e.PropertyName == nameof(ModFilterRow.Enabled))
+                {
                     OnPropertyChanged(nameof(AllModsEnabled));
+                    OnPropertyChanged(nameof(FixedModsEnabled));
+                    OnPropertyChanged(nameof(PrefixModsEnabled));
+                    OnPropertyChanged(nameof(SuffixModsEnabled));
+                    OnPropertyChanged(nameof(OtherModsEnabled));
+                }
             };
             Mods.Add(row);
         }
@@ -216,25 +230,73 @@ public sealed partial class SearchViewModel : ObservableObject
     public bool HasMods => Mods.Count > 0 && !IsExchangeItem;
     public bool HasSearchableMods => Mods.Any(r => r.IsMatched);
 
+    public bool HasSearchableFixedMods => Mods.Any(r => r.IsMatched && IsFixed(r));
+    public bool HasSearchablePrefixMods => Mods.Any(r => r.IsMatched && IsPrefix(r));
+    public bool HasSearchableSuffixMods => Mods.Any(r => r.IsMatched && IsSuffix(r));
+    public bool HasSearchableOtherMods => Mods.Any(r => r.IsMatched && IsOther(r));
+
+    /// <summary>
+    /// 접두/접미를 알 수 없는 옵션 묶음의 이름. 희귀/마법을 일반 복사(Ctrl+C)하면 자리를 알 수 없어
+    /// 한 묶음("접두·접미")으로, 그 밖(고유 옵션, 스컬지 등)은 "기타"로 보인다.
+    /// </summary>
+    public string OtherModsLabel => Item.Rarity is ItemRarity.Rare or ItemRarity.Magic ? "접두·접미" : "기타";
+
+    private static bool IsFixed(ModFilterRow r) => r.IsFixedMod;
+    private static bool IsPrefix(ModFilterRow r) => !r.IsFixedMod && r.Affix == ModAffix.Prefix;
+    private static bool IsSuffix(ModFilterRow r) => !r.IsFixedMod && r.Affix == ModAffix.Suffix;
+    private static bool IsOther(ModFilterRow r) => !r.IsFixedMod && r.Affix == ModAffix.Unknown;
+
     /// <summary>
     /// 옵션 머리의 "전체" 체크박스: 검색할 수 있는(거래소 옵션과 맞춰진) 옵션이 모두 켜져 있으면 true,
     /// 모두 꺼져 있으면 false, 일부만 켜져 있으면 null. 값을 넣으면 그 옵션들을 한꺼번에 켜거나 끈다.
     /// </summary>
     public bool? AllModsEnabled
     {
-        get
-        {
-            var rows = Mods.Where(r => r.IsMatched).ToList();
-            int on = rows.Count(r => r.Enabled);
-            return on == 0 ? false : on == rows.Count ? true : null;
-        }
-        set
-        {
-            // 일부만 켜진 상태에서 누르면 WPF가 true를 준다: 모두 켠다.
-            bool enable = value ?? true;
-            foreach (var row in Mods.Where(r => r.IsMatched))
-                row.Enabled = enable;
-        }
+        get => GroupState(_ => true);
+        set => SetGroup(_ => true, value);
+    }
+
+    /// <summary>"고정" 체크박스: 고정 옵션(내재, 인챈트)만 한꺼번에 켜고 끈다.</summary>
+    public bool? FixedModsEnabled
+    {
+        get => GroupState(IsFixed);
+        set => SetGroup(IsFixed, value);
+    }
+
+    /// <summary>"접두" 체크박스: 접두어 옵션(분열, 제작 포함)만 켜고 끈다.</summary>
+    public bool? PrefixModsEnabled
+    {
+        get => GroupState(IsPrefix);
+        set => SetGroup(IsPrefix, value);
+    }
+
+    /// <summary>"접미" 체크박스: 접미어 옵션(분열, 제작 포함)만 켜고 끈다.</summary>
+    public bool? SuffixModsEnabled
+    {
+        get => GroupState(IsSuffix);
+        set => SetGroup(IsSuffix, value);
+    }
+
+    /// <summary>접두/접미를 알 수 없는 나머지 옵션 묶음(<see cref="OtherModsLabel"/>).</summary>
+    public bool? OtherModsEnabled
+    {
+        get => GroupState(IsOther);
+        set => SetGroup(IsOther, value);
+    }
+
+    private bool? GroupState(Func<ModFilterRow, bool> inGroup)
+    {
+        var rows = Mods.Where(r => r.IsMatched && inGroup(r)).ToList();
+        int on = rows.Count(r => r.Enabled);
+        return on == 0 ? false : on == rows.Count ? true : null;
+    }
+
+    private void SetGroup(Func<ModFilterRow, bool> inGroup, bool? value)
+    {
+        // 일부만 켜진 상태에서 누르면 WPF가 true를 준다: 모두 켠다.
+        bool enable = value ?? true;
+        foreach (var row in Mods.Where(r => r.IsMatched && inGroup(r)))
+            row.Enabled = enable;
     }
 
     // ---------------- 결과 ----------------

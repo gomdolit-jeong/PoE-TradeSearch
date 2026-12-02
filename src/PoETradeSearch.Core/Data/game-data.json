@@ -38,7 +38,9 @@
     "corrupted": ["Corrupted", "타락"],
     "mutated": ["Foulborn", "Mutated", "삿된", "변이"],
     "fractured": ["Fractured", "분열된"],
-    "crafted": ["Crafted", "제작"]
+    "crafted": ["Crafted", "제작"],
+    "prefix": ["Prefix Modifier", "접두어"],
+    "suffix": ["Suffix Modifier", "접미어"]
   },
 
   "_variantStats": "정확한 값으로 검색하는 변종 개수 옵션(스킬 군 주얼 패시브 수, 목소리 홈 수 등)",

@@ -30,13 +30,20 @@ public sealed class GameData
     }
 
     public sealed record ModHeaderWords(IReadOnlyList<string> Implicit, IReadOnlyList<string> Corrupted, IReadOnlyList<string> Mutated,
-                                        IReadOnlyList<string>? Fractured = null, IReadOnlyList<string>? Crafted = null)
+                                        IReadOnlyList<string>? Fractured = null, IReadOnlyList<string>? Crafted = null,
+                                        IReadOnlyList<string>? Prefix = null, IReadOnlyList<string>? Suffix = null)
     {
         /// <summary>분열된 옵션의 머리 줄. 한글 상세 복사는 옵션 줄에 "(fractured)"를 붙이지 않는다.</summary>
         public IReadOnlyList<string> Fractured { get; init; } = Fractured ?? [];
 
         /// <summary>제작 옵션의 머리 줄("대가의 제작 접두어 속성 부여"). 옵션 줄에 "(crafted)"가 없다.</summary>
         public IReadOnlyList<string> Crafted { get; init; } = Crafted ?? [];
+
+        /// <summary>접두어 옵션의 머리 줄("접두어 속성 부여", "Prefix Modifier").</summary>
+        public IReadOnlyList<string> Prefix { get; init; } = Prefix ?? [];
+
+        /// <summary>접미어 옵션의 머리 줄("접미어 속성 부여", "Suffix Modifier").</summary>
+        public IReadOnlyList<string> Suffix { get; init; } = Suffix ?? [];
     }
 
     /// <summary>

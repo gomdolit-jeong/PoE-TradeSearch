@@ -254,6 +254,38 @@ public class AdvancedCopyTests
         Assert.False(ModDefaults.EnabledByDefault(item, matches[1]));
     }
 
+    [Theory]
+    [InlineData("희귀", true)]
+    [InlineData("마법", true)]
+    [InlineData("일반", true)]
+    [InlineData("고유", false)] // 고유 아이템은 이름으로 찾고, 베이스 고정 옵션은 모든 매물에 같다
+    public void Base_implicit_is_ticked_except_on_uniques(string rarity, bool expected)
+    {
+        var item = ItemTextParser.Parse($$"""
+            아이템 종류: 반지
+            아이템 희귀도: {{rarity}}
+            아마겟돈의 매듭
+            자수정 반지
+            --------
+            아이템 레벨: 85
+            --------
+            { 고정 속성 부여 — 카오스, 저항 }
+            카오스 저항 +23(17-23)%
+            --------
+            { 접미어 속성 부여 "- 거신" (등급: 2) — 능력치 }
+            힘 +50(43-50)
+            """);
+
+        var matcher = new StatMatcher(
+        [
+            new("implicit.stat_2923486259", "카오스 저항 +#%", "implicit"),
+            new("explicit.stat_4080418644", "힘 +#", "explicit"),
+        ]);
+        var matches = matcher.Match(item);
+        Assert.Equal(ModType.Implicit, matches[0].Source[0].Type);
+        Assert.Equal(expected, ModDefaults.EnabledByDefault(item, matches[0]));
+    }
+
     [Fact]
     public void Full_kakao_stats_give_ranges_for_the_axe()
     {

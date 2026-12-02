@@ -99,6 +99,7 @@ public static partial class ItemTextParser
                 bool corruptedHeader = false;
                 bool fracturedHeader = false;
                 bool craftedHeader = false;
+                var affix = ModAffix.Unknown;
                 foreach (var line in section)
                 {
                     // 상세 복사의 머리 줄은 그 아래 줄(들)을 설명한다. 내재 옵션 줄은 거기서
@@ -114,6 +115,9 @@ public static partial class ItemTextParser
                         var headerName = line.Split('"', '—')[0];
                         fracturedHeader = GameData.ContainsAny(headerName, headers.Fractured);
                         craftedHeader = GameData.ContainsAny(headerName, headers.Crafted);
+                        affix = GameData.ContainsAny(headerName, headers.Prefix) ? ModAffix.Prefix
+                              : GameData.ContainsAny(headerName, headers.Suffix) ? ModAffix.Suffix
+                              : ModAffix.Unknown;
                         continue;
                     }
                     // 옵션 아래의 도움말: ("능력치"는 힘, 민첩, 지능입니다), (Attributes are Strength, ...)
@@ -133,6 +137,8 @@ public static partial class ItemTextParser
                         mod = mod with { Type = ModType.Crafted };
                     if (mutatedHeader)
                         mod = mod with { Mutated = true };
+                    if (affix != ModAffix.Unknown && mod.Type is not (ModType.Implicit or ModType.Enchant))
+                        mod = mod with { Affix = affix };
                     item.Mods.Add(mod);
                     hasExplicit |= mod.Type is not (ModType.Implicit or ModType.Enchant);
                 }
