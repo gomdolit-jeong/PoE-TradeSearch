@@ -26,9 +26,29 @@ public partial class App : Application
             args.SetObserved();
         };
 
-        // 업데이트 직후: 이전 exe가 끝나기를 기다렸다가 지운다.
+        // 하나만 실행한다: 이미 켜져 있으면 기존 프로그램을 끄고 이쪽이 이어서 실행된다.
+        // 개발용 스냅샷(--snapshot)은 쓰고 있는 프로그램을 끄지 않도록 빼 둔다.
+        if (!e.Args.Contains("--snapshot") && !SingleInstance.Acquire(TimeSpan.FromSeconds(15)))
+        {
+            MessageBox.Show("PoE Trade Search가 이미 실행 중인데 종료하지 못했습니다.\n\n" +
+                            "트레이 아이콘이나 작업 관리자에서 기존 프로그램을 끈 뒤 다시 실행해 주세요.",
+                            "PoE Trade Search", MessageBoxButton.OK, MessageBoxImage.Information);
+            Environment.Exit(0);
+            return;
+        }
+        SingleInstance.ListenForCloseRequest(() =>
+            Dispatcher.BeginInvoke(() => (MainWindow ?? Windows.OfType<Window>().FirstOrDefault())?.Close()));
+
+        // 업데이트 직후: 이전 exe가 끝나기를 기다렸다가 지운다. 기존 프로그램이 위에서 끝났으므로
+        // 그 프로그램이 쥐고 있던 .old 파일도 여기서 지워진다.
         JustUpdated = Updater.FinishPendingUpdate(e.Args);
 
         base.OnStartup(e);
+    }
+
+    protected override void OnExit(ExitEventArgs e)
+    {
+        SingleInstance.Release();
+        base.OnExit(e);
     }
 }
