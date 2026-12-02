@@ -26,6 +26,13 @@ public enum TradeMode
 public sealed class StatFilter
 {
     public required string StatId { get; init; }
+
+    /// <summary>
+    /// 글자가 똑같은 다른 거래소 옵션들. 예: 고정 "아이템 희귀도 +#%"는 장비용과 지도용이 따로 있다.
+    /// 있으면 이 중 하나라도 맞는 매물을 찾는다(count 묶음).
+    /// </summary>
+    public IReadOnlyList<string> AlternativeIds { get; init; } = [];
+
     public bool Enabled { get; set; }
     public double? Min { get; set; }
     public double? Max { get; set; }
@@ -214,19 +221,27 @@ public static class TradeQueryBuilder
             query["filters"] = filters;
 
         var statFilters = new JsonArray();
+        var anyOfGroups = new List<JsonObject>();
         foreach (var stat in options.Stats.Where(s => s.Enabled))
         {
-            var filter = new JsonObject { ["id"] = stat.StatId };
-            var value = new JsonObject();
-            if (stat.Min is { } min) value["min"] = min;
-            if (stat.Max is { } max) value["max"] = max;
-            if (value.Count > 0) filter["value"] = value;
-            statFilters.Add(filter);
+            if (stat.AlternativeIds.Count == 0)
+            {
+                statFilters.Add(StatFilterJson(stat.StatId, stat));
+                continue;
+            }
+            // 같은 글자의 옵션이 여럿이면 어느 것이 이 아이템 것인지 모르므로 "하나 이상"으로 찾는다.
+            var any = new JsonArray();
+            foreach (var id in stat.AlternativeIds.Prepend(stat.StatId))
+                any.Add(StatFilterJson(id, stat));
+            anyOfGroups.Add(new JsonObject { ["type"] = "count", ["value"] = new JsonObject { ["min"] = 1 }, ["filters"] = any });
         }
         // 영향력은 값 없는 pseudo stat으로 검색한다.
         foreach (var influence in options.Influences)
             statFilters.Add(new JsonObject { ["id"] = $"pseudo.pseudo_has_{influence}_influence" });
-        query["stats"] = new JsonArray(new JsonObject { ["type"] = "and", ["filters"] = statFilters });
+        var stats = new JsonArray(new JsonObject { ["type"] = "and", ["filters"] = statFilters });
+        foreach (var group in anyOfGroups)
+            stats.Add(group);
+        query["stats"] = stats;
 
         return new JsonObject
         {
@@ -235,6 +250,16 @@ public static class TradeQueryBuilder
                 ? new JsonObject { ["indexed"] = "desc" }
                 : new JsonObject { ["price"] = "asc" },
         };
+    }
+
+    private static JsonObject StatFilterJson(string id, StatFilter stat)
+    {
+        var filter = new JsonObject { ["id"] = id };
+        var value = new JsonObject();
+        if (stat.Min is { } min) value["min"] = min;
+        if (stat.Max is { } max) value["max"] = max;
+        if (value.Count > 0) filter["value"] = value;
+        return filter;
     }
 
     private static JsonObject Option(bool value) => new() { ["option"] = value ? "true" : "false" };

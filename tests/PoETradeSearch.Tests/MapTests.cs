@@ -116,6 +116,60 @@ public class MapTests
     }
 
     [Fact]
+    public void Map_implicits_are_checked_by_default()
+    {
+        // 시타델, 정복자, 쉐이퍼/엘더 같은 지도 고정 옵션은 지도가 무엇인지 정해서 기본으로 켠다.
+        var item = ItemTextParser.Parse(RareMap);
+        var matcher = new StatMatcher([new("implicit.stat_2563183002|4", "지도에 드록스의 시타델 등장", "implicit")]);
+        var citadel = Assert.Single(matcher.Match(item), m => m.IsMatched);
+        Assert.True(ModDefaults.EnabledByDefault(item, citadel));
+    }
+
+    private const string CorruptedRarityMap = """
+        아이템 종류: 지도
+        아이템 희귀도: 희귀
+        운명의 항해
+        지도 (16등급)
+        --------
+        아이템 레벨: 85
+        --------
+        몬스터 레벨: 83
+        --------
+        { 고정 속성 부여 }
+        지역이 태초자의 기억의 영향을 받음 — 변경이 불가능한 값
+        { 타락 고정 속성 부여 }
+        아이템 희귀도 +9(10-20)%
+        --------
+        타락
+        """;
+
+    [Fact]
+    public void Same_text_stats_are_searched_as_any_of()
+    {
+        // 고정 "아이템 희귀도 +#%"는 장비용(3917489142)과 지도용(190932737)이 따로 있다.
+        var item = ItemTextParser.Parse(CorruptedRarityMap);
+        var matcher = new StatMatcher(
+        [
+            new("implicit.stat_3917489142", "아이템 희귀도 +#%", "implicit"),
+            new("implicit.stat_190932737", "아이템 희귀도 +#%", "implicit"),
+        ]);
+        var row = PoETradeSearch.App.ViewModels.ModFilterRow.Create(Assert.Single(matcher.Match(item), m => m.IsMatched), item);
+        // 수치 9가 티어 범위 10~20보다 낮아도 최솟값은 자기 수치를 넘지 않는다.
+        Assert.Equal("9", row.MinText);
+
+        var options = TradeQueryOptions.DefaultsFor(item);
+        options.Stats.Add(row.ToFilter()!);
+        var stats = TradeQueryBuilder.Build(options)["query"]!["stats"]!.AsArray();
+        Assert.Empty(stats[0]!["filters"]!.AsArray());
+        var any = stats[1]!;
+        Assert.Equal("count", (string?)any["type"]);
+        Assert.Equal(1, (int)any["value"]!["min"]!);
+        Assert.Equal(["implicit.stat_3917489142", "implicit.stat_190932737"],
+            any["filters"]!.AsArray().Select(f => (string?)f!["id"]));
+        Assert.All(any["filters"]!.AsArray(), f => Assert.Equal(9, (double)f!["value"]!["min"]!));
+    }
+
+    [Fact]
     public void English_monster_level_is_a_property_too()
     {
         var item = ItemTextParser.Parse("""

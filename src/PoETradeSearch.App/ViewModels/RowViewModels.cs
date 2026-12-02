@@ -99,7 +99,9 @@ public sealed partial class ModFilterRow : ObservableObject
         else if (match.SearchRange is { } range)
         {
             // 상세 복사: 이 티어의 최솟값부터. 예: "97(85-109)%"면 85~.
-            min = Format(range.Min);
+            // 수치가 티어 범위보다 낮을 수 있다(타락 지도 "아이템 희귀도 +9(10-20)%"). 그때도 이 아이템
+            // 자체가 결과에서 빠지지 않도록 자기 수치보다 높게 잡지 않는다.
+            min = Format(match.SearchValue is { } current ? Math.Min(range.Min, current) : range.Min);
         }
         // 그 밖에는 최소 = 아이템 자체 수치. 최대는 비워 둔다: 더 좋은 수치(또는 높은 티어)가
         // 더 쌀 수도 있어서 잘라내면 안 된다. 위의 변종 개수만 정확한 값으로 찾는다.
@@ -117,9 +119,11 @@ public sealed partial class ModFilterRow : ObservableObject
     {
         if (Match.Stat is null)
             return null;
+        bool asExplicit = IsFracturedMod && !SearchAsFractured;
         return new StatFilter
         {
-            StatId = IsFracturedMod && !SearchAsFractured ? TradeQueryBuilder.AsExplicit(Match.Stat.Id) : Match.Stat.Id,
+            StatId = asExplicit ? TradeQueryBuilder.AsExplicit(Match.Stat.Id) : Match.Stat.Id,
+            AlternativeIds = Match.AlternativeIds.Select(id => asExplicit ? TradeQueryBuilder.AsExplicit(id) : id).ToList(),
             Enabled = Enabled,
             Min = ParseNumber(MinText),
             Max = ParseNumber(MaxText),

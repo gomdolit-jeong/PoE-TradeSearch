@@ -121,6 +121,11 @@ public sealed partial class SearchViewModel : ObservableObject
         {
             var row = ModFilterRow.Create(m, item);
             row.StartsNewGroup = Mods.Count > 0 && Mods[^1].IsFixedMod && !row.IsFixedMod;
+            row.PropertyChanged += (_, e) =>
+            {
+                if (e.PropertyName == nameof(ModFilterRow.Enabled))
+                    OnPropertyChanged(nameof(AllModsEnabled));
+            };
             Mods.Add(row);
         }
     }
@@ -196,6 +201,28 @@ public sealed partial class SearchViewModel : ObservableObject
 
     public ObservableCollection<ModFilterRow> Mods { get; } = [];
     public bool HasMods => Mods.Count > 0 && !IsExchangeItem;
+    public bool HasSearchableMods => Mods.Any(r => r.IsMatched);
+
+    /// <summary>
+    /// 옵션 머리의 "전체" 체크박스: 검색할 수 있는(거래소 옵션과 맞춰진) 옵션이 모두 켜져 있으면 true,
+    /// 모두 꺼져 있으면 false, 일부만 켜져 있으면 null. 값을 넣으면 그 옵션들을 한꺼번에 켜거나 끈다.
+    /// </summary>
+    public bool? AllModsEnabled
+    {
+        get
+        {
+            var rows = Mods.Where(r => r.IsMatched).ToList();
+            int on = rows.Count(r => r.Enabled);
+            return on == 0 ? false : on == rows.Count ? true : null;
+        }
+        set
+        {
+            // 일부만 켜진 상태에서 누르면 WPF가 true를 준다: 모두 켠다.
+            bool enable = value ?? true;
+            foreach (var row in Mods.Where(r => r.IsMatched))
+                row.Enabled = enable;
+        }
+    }
 
     // ---------------- 결과 ----------------
 

@@ -247,6 +247,11 @@
                     <TextBlock DockPanel.Dock="Right" Text="최소  ~  최대" Foreground="{StaticResource TextFaint}"
                                FontSize="11" Margin="0,0,14,0" />
                     <TextBlock Text="옵션" Style="{StaticResource Caption}" Margin="0" />
+                    <!-- 검색할 수 있는 옵션을 한꺼번에 켜고 끈다. 일부만 켜져 있으면 가운데 상태로 보인다. -->
+                    <CheckBox Margin="12,0,0,0" Content="전체" FontSize="11" Foreground="{StaticResource TextMuted}"
+                              IsThreeState="False" IsChecked="{Binding AllModsEnabled}"
+                              IsEnabled="{Binding HasSearchableMods}" HorizontalAlignment="Left"
+                              ToolTip="검색할 수 있는 옵션을 모두 켜거나 끕니다" />
                 </DockPanel>
                 <Border CornerRadius="8" Background="{StaticResource Panel}" BorderBrush="{StaticResource Border}" BorderThickness="1">
                     <ScrollViewer VerticalScrollBarVisibility="Auto" Margin="0,3" MaxHeight="170">

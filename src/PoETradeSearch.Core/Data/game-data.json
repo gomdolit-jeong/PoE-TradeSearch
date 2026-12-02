@@ -56,7 +56,7 @@
   "itemClassRules": [
     { "itemClass": ["Viscera", "살덩이"], "basePrefixes": ["Greater ", "Lesser ", "상위 ", "하위 "], "rarity": "Normal",
       "checkImplicits": true, "modsAreImplicit": true, "maxModSections": 1 },
-    { "itemClass": ["Maps", "지도"], "rareBaseTypes": ["Shaper Guardian Map", "쉐이퍼 수호자 지도"] }
+    { "itemClass": ["Maps", "지도"], "checkImplicits": true, "rareBaseTypes": ["Shaper Guardian Map", "쉐이퍼 수호자 지도"] }
   ],
 
   "_usageHints": "아이템 사용 안내 문장의 시작. 이 문장이 있는 구역은 옵션이 아니라고 보고 건너뜁니다",

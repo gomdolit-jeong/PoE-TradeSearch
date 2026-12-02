@@ -65,9 +65,15 @@
                         <Border x:Name="Box" Width="16" Height="16" CornerRadius="4" BorderThickness="1"
                                 BorderBrush="{StaticResource BorderStrong}" Background="{StaticResource Bg}"
                                 VerticalAlignment="Center">
+                            <Grid>
                             <Path x:Name="Check" Data="M 3,8 L 6.5,11.5 L 13,4.5" Stroke="{StaticResource Bg}"
                                   StrokeThickness="2.2" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
                                   StrokeLineJoin="Round" Visibility="Collapsed" />
+                            <!-- 일부만 켜짐(세 상태 체크박스) -->
+                            <Path x:Name="Dash" Data="M 4,7.5 L 11,7.5" Stroke="{StaticResource Gold}"
+                                  StrokeThickness="2.2" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
+                                  Visibility="Collapsed" />
+                            </Grid>
                         </Border>
                         <ContentPresenter Margin="7,0,0,0" VerticalAlignment="Center" RecognizesAccessKey="True" />
                     </StackPanel>
@@ -76,6 +82,10 @@
                             <Setter TargetName="Box" Property="Background" Value="{StaticResource Gold}" />
                             <Setter TargetName="Box" Property="BorderBrush" Value="{StaticResource Gold}" />
                             <Setter TargetName="Check" Property="Visibility" Value="Visible" />
+                        </Trigger>
+                        <Trigger Property="IsChecked" Value="{x:Null}">
+                            <Setter TargetName="Box" Property="BorderBrush" Value="{StaticResource Gold}" />
+                            <Setter TargetName="Dash" Property="Visibility" Value="Visible" />
                         </Trigger>
                         <Trigger Property="IsMouseOver" Value="True">
                             <Setter TargetName="Box" Property="BorderBrush" Value="{StaticResource GoldBright}" />
