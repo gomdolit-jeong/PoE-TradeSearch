@@ -24,10 +24,11 @@
     { "id": "warlord", "text": ["Warlord Item", "전쟁군주 아이템"], "label": "전쟁군주" }
   ],
 
-  "_namePrefixes": "이름 앞에 붙는 말. foulborn = 삿된 고유(거래소 '삿된 아이템' 필터), synthesised = 결합된 베이스",
+  "_namePrefixes": "이름 앞에 붙는 말. foulborn = 삿된 고유(거래소 '삿된 아이템' 필터), synthesised = 결합된 베이스, superior = 품질이 붙은 일반 아이템(거래소 베이스에는 없음)",
   "namePrefixes": {
     "foulborn": ["Foulborn ", "삿된 "],
-    "synthesised": ["Synthesised ", "결합된 "]
+    "synthesised": ["Synthesised ", "결합된 "],
+    "superior": ["Superior ", "상급 "]
   },
 
   "_modHeaders": "상세 복사(Ctrl+Alt+C)의 { ... } 줄에서 찾는 말",
@@ -51,16 +52,17 @@
     "mirror": "미러"
   },
 
-  "_itemClassRules": "아이템 종류별 규칙. basePrefixes = 거래소에 없는 이름 앞말(검색할 때 뗌), rarity = 희귀도 줄이 없을 때 쓸 값, checkImplicits = 고정 옵션을 기본으로 체크, modsAreImplicit = 표시가 없어도 옵션을 고정 옵션으로 읽음, maxModSections = 아이템 레벨 뒤 옵션 구역 수(그 뒤는 설명 글)",
+  "_itemClassRules": "아이템 종류별 규칙. basePrefixes = 거래소에 없는 이름 앞말(검색할 때 뗌), rarity = 희귀도 줄이 없을 때 쓸 값, checkImplicits = 고정 옵션을 기본으로 체크, modsAreImplicit = 표시가 없어도 옵션을 고정 옵션으로 읽음, maxModSections = 아이템 레벨 뒤 옵션 구역 수(그 뒤는 설명 글), rareBaseTypes = 희귀 아이템도 베이스로 검색할 베이스(보통 희귀 아이템은 분류로만 검색)",
   "itemClassRules": [
     { "itemClass": ["Viscera", "살덩이"], "basePrefixes": ["Greater ", "Lesser ", "상위 ", "하위 "], "rarity": "Normal",
-      "checkImplicits": true, "modsAreImplicit": true, "maxModSections": 1 }
+      "checkImplicits": true, "modsAreImplicit": true, "maxModSections": 1 },
+    { "itemClass": ["Maps", "지도"], "rareBaseTypes": ["Shaper Guardian Map", "쉐이퍼 수호자 지도"] }
   ],
 
   "_usageHints": "아이템 사용 안내 문장의 시작. 이 문장이 있는 구역은 옵션이 아니라고 보고 건너뜁니다",
   "usageHints": [
-    "Place into", "Right click", "Bring to", "Take this",
-    "아이템 홈에 장착하여", "우클릭", "마을이나 은신처에"
+    "Place into", "Right click", "Bring to", "Take this", "Travel to this",
+    "아이템 홈에 장착하여", "우클릭", "마을이나 은신처에", "전용 지도 장치에서"
   ],
 
   "_itemCategories": "아이템 종류 줄 → 거래소 분류",

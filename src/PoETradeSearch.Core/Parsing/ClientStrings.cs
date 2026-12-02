@@ -24,6 +24,8 @@ public sealed class ClientStrings
     public required string StackSize { get; init; }
     public required string GemLevel { get; init; }
     public required string Note { get; init; }
+    /// <summary>지도의 "몬스터 레벨: 83" 줄. 아이템 레벨 뒤에 따로 있지만 옵션이 아니다.</summary>
+    public required string MonsterLevel { get; init; }
     public required IReadOnlyDictionary<string, ItemRarity> Rarities { get; init; }
 
     public static readonly ClientStrings English = new()
@@ -37,6 +39,7 @@ public sealed class ClientStrings
         StackSize = "Stack Size",
         GemLevel = "Level",
         Note = "Note:",
+        MonsterLevel = "Monster Level",
         Rarities = new Dictionary<string, ItemRarity>
         {
             ["Normal"] = ItemRarity.Normal,
@@ -60,6 +63,7 @@ public sealed class ClientStrings
         StackSize = "중첩 개수",
         GemLevel = "레벨",
         Note = "메모:",
+        MonsterLevel = "몬스터 레벨",
         Rarities = new Dictionary<string, ItemRarity>
         {
             ["일반"] = ItemRarity.Normal,

@@ -78,6 +78,15 @@ public static partial class ItemTextParser
                 continue;
             }
 
+            // 지도의 "몬스터 레벨: 83"은 속성이다. 옵션으로 읽으면 같은 글자의 거래소 옵션
+            // (일부 특수 지도에만 있음)으로 검색해서 결과가 0개가 된다.
+            if (section.All(l => IsKeyValue(l, strings.MonsterLevel)))
+            {
+                foreach (var line in section)
+                    ParseKeyValue(line, item, strings, ref pastItemLevel);
+                continue;
+            }
+
             if (rule?.MaxModSections is { } max && modSections >= max)
                 continue; // 예: "마녀단 여왕의 왕관"의 설명 문구
 
@@ -128,11 +137,21 @@ public static partial class ItemTextParser
         return item;
     }
 
+    private static readonly string[] UnscalableTails = ["— 변경이 불가능한 값", "— Unscalable Value"];
+
     public static ItemMod? ParseModLine(string line)
     {
         line = line.Trim();
         if (line.Length == 0 || line.StartsWith('{'))
             return null;
+
+        // 상세 복사는 품질 등으로 바뀌지 않는 옵션 뒤에 이 표시를 붙인다. 거래소 옵션 글자에는 없다.
+        foreach (var tail in UnscalableTails)
+            if (line.EndsWith(tail, StringComparison.Ordinal))
+                line = line[..^tail.Length].TrimEnd();
+        // 한글 상세 복사는 이름 뒤에 "(...)"를 끼운다: "지도에 드록스의 시타델(...) 등장".
+        // 거래소 글자는 "지도에 드록스의 시타델 등장"이다.
+        line = line.Replace("(...)", "", StringComparison.Ordinal);
 
         var type = ModType.Explicit;
         var match = ModSuffixRegex().Match(line);
@@ -224,6 +243,11 @@ public static partial class ItemTextParser
             item.BaseType = nameLines[0];
         }
 
+        // "상급 매복자" / "Superior Ambusher": 품질이 붙은 일반 아이템의 이름이다. 거래소 베이스는 "매복자".
+        if (item.Rarity == ItemRarity.Normal && item.BaseType is { } superior
+            && GameData.StripPrefix(superior, GameData.Current.NamePrefixes.Superior) is { } plainSuperior)
+            item.BaseType = plainSuperior;
+
         // "결합된 철제 반지" / "Synthesised Iron Ring": 거래소는 베이스를 "철제 반지"로 알고
         // 결합된 아이템은 별도 필터로 검색한다.
         if (item.BaseType is { } baseType && GameData.StripPrefix(baseType, GameData.Current.NamePrefixes.Synthesised) is { } plainBase)
@@ -263,6 +287,12 @@ public static partial class ItemTextParser
                 item.Flags.Add(data.FlagByText(line)!.Id);
         }
         return true;
+    }
+
+    private static bool IsKeyValue(string line, string key)
+    {
+        var m = KeyValueRegex().Match(line);
+        return m.Success && m.Groups["key"].Value.Trim() == key && !ModSuffixRegex().IsMatch(line);
     }
 
     private static bool IsKeyValueSection(List<string> section)

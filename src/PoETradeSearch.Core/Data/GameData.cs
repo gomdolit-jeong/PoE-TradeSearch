@@ -22,13 +22,14 @@ public sealed class GameData
 
     public sealed record InfluenceDefinition(string Id, IReadOnlyList<string> Text, string Label);
 
-    public sealed record PrefixDefinitions(IReadOnlyList<string> Foulborn, IReadOnlyList<string> Synthesised);
+    public sealed record PrefixDefinitions(IReadOnlyList<string> Foulborn, IReadOnlyList<string> Synthesised, IReadOnlyList<string> Superior);
 
     public sealed record ModHeaderWords(IReadOnlyList<string> Implicit, IReadOnlyList<string> Corrupted, IReadOnlyList<string> Mutated);
 
     /// <summary>
     /// 아이템 종류별 특별 처리("살덩이" / "Viscera", ...): 거래소에 없는 베이스 이름 앞말
-    /// ("상위 " / "Greater "), 희귀도 줄이 없을 때의 희귀도, 내재 옵션을 체크할지.
+    /// ("상위 " / "Greater "), 희귀도 줄이 없을 때의 희귀도, 내재 옵션을 체크할지,
+    /// 희귀 아이템이어도 베이스로 검색할 베이스("쉐이퍼 수호자 지도").
     /// </summary>
     public sealed record ItemClassRule(
         IReadOnlyList<string> ItemClass,
@@ -36,14 +37,16 @@ public sealed class GameData
         string? Rarity = null,
         bool CheckImplicits = false,
         bool ModsAreImplicit = false,
-        int? MaxModSections = null)
+        int? MaxModSections = null,
+        IReadOnlyList<string>? RareBaseTypes = null)
     {
         public IReadOnlyList<string> BasePrefixes { get; init; } = BasePrefixes ?? [];
+        public IReadOnlyList<string> RareBaseTypes { get; init; } = RareBaseTypes ?? [];
     }
 
     public IReadOnlyList<ItemFlagDefinition> ItemFlags { get; init; } = [];
     public IReadOnlyList<InfluenceDefinition> Influences { get; init; } = [];
-    public PrefixDefinitions NamePrefixes { get; init; } = new([], []);
+    public PrefixDefinitions NamePrefixes { get; init; } = new([], [], []);
     public ModHeaderWords ModHeaders { get; init; } = new([], [], []);
     public IReadOnlyList<string> VariantStats { get; init; } = [];
     public IReadOnlyList<int> ClusterItemLevelSteps { get; init; } = [];

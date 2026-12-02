@@ -103,7 +103,7 @@ public sealed class TradeQueryOptions
         var options = new TradeQueryOptions
         {
             Item = item,
-            UseBaseType = item.Rarity is not (ItemRarity.Rare or ItemRarity.Magic),
+            UseBaseType = item.Rarity is not (ItemRarity.Rare or ItemRarity.Magic) || IsRareSearchedByBase(item),
             LinksMin = item.MaxLinks >= 5 ? item.MaxLinks : null,
             // 흰 홈은 드물고 비싸서(예: 디알라의 악의) 기본으로 유지한다.
             SocketColours = item.SocketsOfColour('W') > 0 ? new SocketColours(null, null, null, item.SocketsOfColour('W')) : default,
@@ -121,6 +121,11 @@ public sealed class TradeQueryOptions
                 options.RequiredFlags.Add(flag.Id);
         return options;
     }
+
+    // 희귀 지도는 보통 "지도" 분류로만 찾지만 "쉐이퍼 수호자 지도"는 거래소에서 따로 된 베이스다.
+    private static bool IsRareSearchedByBase(ParsedItem item) =>
+        item.Rarity == ItemRarity.Rare && item.BaseType is { } baseType
+        && GameData.Current.ClassRule(item.ItemClass)?.RareBaseTypes.Contains(baseType) == true;
 }
 
 public static class TradeQueryBuilder
