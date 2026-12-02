@@ -113,7 +113,8 @@ public class ItemConditionTests
     {
         var defaults = TradeQueryOptions.DefaultsFor(FracturedShaperArmour());
 
-        Assert.True(defaults.FracturedItem);
+        // 분열 옵션이 있으면 "분열된 아이템만" 대신 그 옵션을 분열 옵션으로 찾는다.
+        Assert.False(defaults.FracturedItem);
         Assert.Equal(["shaper"], defaults.Influences);
         Assert.Equal(5, defaults.LinksMin);
         Assert.Null(defaults.Corrupted); // 희귀: 기본으로 타락 여부는 상관없음
@@ -125,6 +126,7 @@ public class ItemConditionTests
     {
         var options = TradeQueryOptions.DefaultsFor(FracturedShaperArmour());
         options.Corrupted = false;
+        options.FracturedItem = true;
         var query = TradeQueryBuilder.Build(options)["query"]!;
         var filters = query["filters"]!;
 
@@ -147,6 +149,7 @@ public class ItemConditionTests
     public void Fractured_item_filter_follows_the_option()
     {
         var options = TradeQueryOptions.DefaultsFor(FracturedShaperArmour());
+        options.FracturedItem = true;
         Assert.NotNull(TradeQueryBuilder.Build(options)["query"]!["filters"]!["misc_filters"]?["filters"]?["fractured_item"]);
 
         options.FracturedItem = false;

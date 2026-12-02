@@ -8,7 +8,7 @@
     { "id": "mirrored", "text": ["Mirrored", "복제"] },
     { "id": "split", "text": ["Split", "분할됨"] },
     { "id": "fractured", "text": ["Fractured Item", "분열된 아이템"], "tradeFilter": "fractured_item", "label": "분열된 아이템만",
-      "tooltip": "켜면 분열 아이템만, 끄면 같은 옵션이 붙은 일반 아이템도 찾습니다" },
+      "tooltip": "켜면 분열된 아이템만 찾습니다. 분열된 옵션은 옵션 줄의 '분열' 토글로 따로 정합니다" },
     { "id": "synthesised", "text": ["Synthesised Item", "결합된 아이템"], "tradeFilter": "synthesised_item", "label": "결합된 아이템" },
     { "id": "searing", "text": ["Searing Exarch Item", "작열의 총주교 아이템"], "tradeFilter": "searing_item", "label": "작열의 총주교" },
     { "id": "tangled", "text": ["Eater of Worlds Item", "세계 포식자 아이템"], "tradeFilter": "tangled_item", "label": "세계 포식자" }
@@ -35,7 +35,9 @@
   "modHeaders": {
     "implicit": ["Implicit Modifier", "고정 속성"],
     "corrupted": ["Corrupted", "타락"],
-    "mutated": ["Foulborn", "Mutated", "삿된", "변이"]
+    "mutated": ["Foulborn", "Mutated", "삿된", "변이"],
+    "fractured": ["Fractured", "분열된"],
+    "crafted": ["Crafted", "제작"]
   },
 
   "_variantStats": "정확한 값으로 검색하는 변종 개수 옵션(스킬 군 주얼 패시브 수, 목소리 홈 수 등)",

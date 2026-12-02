@@ -97,6 +97,8 @@ public static partial class ItemTextParser
                 bool mutatedHeader = false;
                 bool implicitHeader = false;
                 bool corruptedHeader = false;
+                bool fracturedHeader = false;
+                bool craftedHeader = false;
                 foreach (var line in section)
                 {
                     // 상세 복사의 머리 줄은 그 아래 줄(들)을 설명한다. 내재 옵션 줄은 거기서
@@ -108,6 +110,10 @@ public static partial class ItemTextParser
                         mutatedHeader = GameData.ContainsAny(line, headers.Mutated);
                         implicitHeader = GameData.ContainsAny(line, headers.Implicit);
                         corruptedHeader = implicitHeader && GameData.ContainsAny(line, headers.Corrupted);
+                        // "{ 분열된 접미어 속성 부여 "- 바메스" (등급: 1) — 카오스, 저항 }": 옵션 이름과 태그는 빼고 본다.
+                        var headerName = line.Split('"', '—')[0];
+                        fracturedHeader = GameData.ContainsAny(headerName, headers.Fractured);
+                        craftedHeader = GameData.ContainsAny(headerName, headers.Crafted);
                         continue;
                     }
                     // 옵션 아래의 도움말: ("능력치"는 힘, 민첩, 지능입니다), (Attributes are Strength, ...)
@@ -121,6 +127,10 @@ public static partial class ItemTextParser
                         mod = mod with { Type = ModType.Implicit };
                     if (corruptedHeader)
                         mod = mod with { FromCorruption = true };
+                    if (fracturedHeader && mod.Type == ModType.Explicit)
+                        mod = mod with { Type = ModType.Fractured };
+                    else if (craftedHeader && mod.Type == ModType.Explicit)
+                        mod = mod with { Type = ModType.Crafted };
                     if (mutatedHeader)
                         mod = mod with { Mutated = true };
                     item.Mods.Add(mod);

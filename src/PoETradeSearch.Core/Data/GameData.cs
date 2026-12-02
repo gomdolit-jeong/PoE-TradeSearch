@@ -24,7 +24,15 @@ public sealed class GameData
 
     public sealed record PrefixDefinitions(IReadOnlyList<string> Foulborn, IReadOnlyList<string> Synthesised, IReadOnlyList<string> Superior);
 
-    public sealed record ModHeaderWords(IReadOnlyList<string> Implicit, IReadOnlyList<string> Corrupted, IReadOnlyList<string> Mutated);
+    public sealed record ModHeaderWords(IReadOnlyList<string> Implicit, IReadOnlyList<string> Corrupted, IReadOnlyList<string> Mutated,
+                                        IReadOnlyList<string>? Fractured = null, IReadOnlyList<string>? Crafted = null)
+    {
+        /// <summary>분열된 옵션의 머리 줄. 한글 상세 복사는 옵션 줄에 "(fractured)"를 붙이지 않는다.</summary>
+        public IReadOnlyList<string> Fractured { get; init; } = Fractured ?? [];
+
+        /// <summary>제작 옵션의 머리 줄("대가의 제작 접두어 속성 부여"). 옵션 줄에 "(crafted)"가 없다.</summary>
+        public IReadOnlyList<string> Crafted { get; init; } = Crafted ?? [];
+    }
 
     /// <summary>
     /// 아이템 종류별 특별 처리("살덩이" / "Viscera", ...): 거래소에 없는 베이스 이름 앞말

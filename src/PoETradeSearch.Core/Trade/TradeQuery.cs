@@ -124,10 +124,14 @@ public sealed class TradeQueryOptions
         options.Influences.AddRange(item.Influences);
         // 거래소 필터가 있는 표시(분열, 결합, 총주교, 포식자, 새 시즌 표시)는 모두 기본으로 유지한다.
         foreach (var flag in GameData.Current.SearchableFlags)
-            if (item.HasFlag(flag.Id))
+            if (item.HasFlag(flag.Id) && !(flag.Id == FlagIds.Fractured && HasFracturedMod(item)))
                 options.RequiredFlags.Add(flag.Id);
         return options;
     }
+
+    // 분열된 옵션이 있으면 그 옵션을 분열 옵션(fractured.stat_...)으로 따로 찾는다.
+    // 그것만으로 분열된 아이템으로 좁혀지므로 "분열된 아이템만"은 기본으로 켜지 않는다.
+    private static bool HasFracturedMod(ParsedItem item) => item.Mods.Any(m => m.Type == ModType.Fractured);
 
     // 희귀 지도는 보통 "지도" 분류로만 찾지만 "쉐이퍼 수호자 지도"는 거래소에서 따로 된 베이스다.
     private static bool IsRareSearchedByBase(ParsedItem item) =>

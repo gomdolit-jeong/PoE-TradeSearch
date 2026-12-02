@@ -243,23 +243,9 @@ public sealed partial class SearchViewModel : ObservableObject
     public Action<string> OpenUrl { get; set; } = url =>
         System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(url) { UseShellExecute = true });
 
-    private void AddChip(ChipViewModel chip)
-    {
-        chip.PropertyChanged += Chip_PropertyChanged;
-        Chips.Add(chip);
-    }
-
-    /// <summary>
-    /// "분열된 아이템만"을 끄면 분열된 옵션 줄의 "분열" 토글도 모두 끈다(일반 아이템을 찾는다는 뜻이므로).
-    /// 각 줄은 따로 다시 켤 수 있다.
-    /// </summary>
-    private void Chip_PropertyChanged(object? sender, PropertyChangedEventArgs e)
-    {
-        if (sender is ChipViewModel { Kind: ChipViewModel.ChipKind.Flag, Id: FlagIds.Fractured, IsChecked: false }
-            && e.PropertyName == nameof(ChipViewModel.IsChecked))
-            foreach (var row in Mods.Where(r => r.IsFracturedMod))
-                row.SearchAsFractured = false;
-    }
+    // "분열된 아이템만" 칩과 분열 옵션 줄의 "분열" 토글은 서로 건드리지 않는다:
+    // 분열 옵션은 줄마다 따로 분열 옵션으로 검색한다.
+    private void AddChip(ChipViewModel chip) => Chips.Add(chip);
 
     async partial void OnNewestFirstChanged(bool value)
     {
