@@ -155,6 +155,45 @@ public class ItemTextParserTests
         Assert.Equal([52.0], item.Mods[1].Values);
     }
 
+    // 3.30 지도 머리 줄: "Item Quantity"가 "Atlas Drops"로 바뀌고 "More Threads"가 새로 생겼다.
+    private const string RareMap330 = """
+        Item Class: Maps
+        Rarity: Rare
+        Thorn Haven
+        Cemetery Map
+        --------
+        Map Tier: 16
+        Atlas Drops: +86% (augmented)
+        Item Rarity: +45% (augmented)
+        Monster Pack Size: +28% (augmented)
+        More Threads: +20% (augmented)
+        Quality: +20% (augmented)
+        --------
+        Item Level: 83
+        --------
+        Monsters deal 102% extra Physical Damage as Fire
+        Players are Cursed with Vulnerability
+        --------
+        Corrupted
+        """;
+
+    [Fact]
+    public void Parses_330_map_header_without_mixing_it_into_mods()
+    {
+        var item = ItemTextParser.Parse(RareMap330);
+
+        Assert.Equal("Maps", item.ItemClass);
+        Assert.Equal("Cemetery Map", item.BaseType);
+        Assert.Equal(83, item.ItemLevel);
+        Assert.Equal(20, item.Quality);
+        Assert.Equal("+86% (augmented)", item.Properties["Atlas Drops"]);
+        Assert.Equal("+20% (augmented)", item.Properties["More Threads"]);
+        Assert.Equal(
+            ["Monsters deal #% extra Physical Damage as Fire", "Players are Cursed with Vulnerability"],
+            item.Mods.Select(m => m.Template));
+        Assert.Contains("corrupted", item.Flags);
+    }
+
     [Theory]
     [InlineData("")]
     [InlineData("hello world")]
