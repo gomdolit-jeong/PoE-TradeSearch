@@ -3,7 +3,7 @@ using PoETradeSearch.Core.Trade;
 
 namespace PoETradeSearch.Tests;
 
-/// <summary>Timeless jewels are searched by leader and seed; the game words the seed line unlike the trade site.</summary>
+/// <summary>무궁한 주얼은 지도자와 시드로 검색한다. 게임의 시드 줄 표현은 거래소와 다르다.</summary>
 public class TimelessJewelTests
 {
     private static readonly StatMatcher Matcher = new(

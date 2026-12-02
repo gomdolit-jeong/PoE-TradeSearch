@@ -3,7 +3,7 @@ using PoETradeSearch.Core.Trade;
 
 namespace PoETradeSearch.Tests;
 
-/// <summary>Viscera (살덩이), added in the Covens league. The text is a real Kakao advanced copy.</summary>
+/// <summary>살덩이(마녀단 리그에 추가). 글자는 실제 카카오 상세 복사.</summary>
 public class VisceraTests
 {
     private const string GreaterCharredLeg = """
@@ -25,8 +25,8 @@ public class VisceraTests
     {
         var item = ItemTextParser.Parse(GreaterCharredLeg);
 
-        Assert.Equal("그을린 다리", item.BaseType); // the trade site's base; "상위" is a tier of it
-        Assert.Equal(ItemRarity.Normal, item.Rarity); // no rarity line in the copy
+        Assert.Equal("그을린 다리", item.BaseType); // 거래소의 베이스. "상위"는 그 등급이다
+        Assert.Equal(ItemRarity.Normal, item.Rarity); // 복사 글자에 희귀도 줄이 없음
         var mod = Assert.Single(item.Mods);
         Assert.Equal(ModType.Implicit, mod.Type);
         Assert.Equal(new ValueRange(8, 12), mod.Ranges![0]);
@@ -51,7 +51,7 @@ public class VisceraTests
     [Fact]
     public void Normal_copy_mods_are_implicits_and_flavour_text_is_skipped()
     {
-        // Real listing text of "마녀단 여왕의 왕관": no "(implicit)" marker, flavour text after the mods.
+        // "마녀단 여왕의 왕관"의 실제 매물 글자: "(implicit)" 표시가 없고 옵션 뒤에 설명 문구가 있다.
         var item = ItemTextParser.Parse("""
             아이템 종류: 살덩이
             마녀단 여왕의 왕관

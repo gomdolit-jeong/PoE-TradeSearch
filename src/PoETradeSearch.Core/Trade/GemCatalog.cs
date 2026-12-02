@@ -3,8 +3,8 @@ using System.Text.Json;
 namespace PoETradeSearch.Core.Trade;
 
 /// <summary>
-/// Transfigured gems from /api/trade/data/items: the copied name ("Arc of Surging", "뇌동의 연쇄 번개") must be
-/// searched as its base gem plus a discriminator: {"type": {"option": "Arc", "discriminator": "alt_x"}}.
+/// /api/trade/data/items의 변형 젬: 복사된 이름("Arc of Surging", "뇌동의 연쇄 번개")은
+/// 기본 젬과 구분자로 검색해야 한다: {"type": {"option": "Arc", "discriminator": "alt_x"}}.
 /// </summary>
 public sealed class GemCatalog
 {

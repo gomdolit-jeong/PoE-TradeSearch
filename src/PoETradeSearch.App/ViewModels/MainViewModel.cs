@@ -20,8 +20,8 @@ public sealed record ScaleOption(double Value, string Text)
 }
 
 /// <summary>
-/// The settings window and the app's background work: trade data, the hotkey → copy → search flow,
-/// and watching the game process. Windows are opened by the view through <see cref="SearchRequested"/>.
+/// 설정 창과 앱의 백그라운드 작업: 거래소 데이터, 단축키 → 복사 → 검색 흐름,
+/// 게임 프로세스 감시. 창은 뷰가 <see cref="SearchRequested"/>를 받아서 연다.
 /// </summary>
 public sealed partial class MainViewModel : ObservableObject
 {
@@ -40,7 +40,7 @@ public sealed partial class MainViewModel : ObservableObject
     {
         Settings = settings;
 
-        // League-dependent words and filters: the user's game-data.json if there is one, otherwise the built-in file.
+        // 시즌마다 바뀌는 용어와 필터: 사용자의 game-data.json이 있으면 그것, 없으면 내장 파일.
         DataNote = GameData.Load(TradeDataCache.CacheDirectory)
                    ?? (GameData.Source == "내장" ? "" : $"게임 데이터: {GameData.Source}");
 
@@ -59,13 +59,13 @@ public sealed partial class MainViewModel : ObservableObject
 
     public AppSettings Settings { get; }
 
-    /// <summary>A search window should open for this item.</summary>
+    /// <summary>이 아이템으로 검색 창을 열어야 한다.</summary>
     public event Action<SearchViewModel>? SearchRequested;
 
-    /// <summary>The game was closed and "게임을 종료하면 같이 종료" is on.</summary>
+    /// <summary>게임이 종료됐고 "게임을 종료하면 같이 종료"가 켜져 있다.</summary>
     public event Action? ExitRequested;
 
-    // ---------------- Settings ----------------
+    // ---------------- 설정 ----------------
 
     public IReadOnlyList<TradeServer> Servers { get; }
     [ObservableProperty] private TradeServer _selectedServer;
@@ -111,7 +111,7 @@ public sealed partial class MainViewModel : ObservableObject
         Settings.Save();
     }
 
-    // ---------------- Status ----------------
+    // ---------------- 상태 ----------------
 
     [ObservableProperty] [NotifyPropertyChangedFor(nameof(OverlayText))] private string _hotkeyText = "";
     [ObservableProperty] private string _statusText = "준비 중...";
@@ -119,34 +119,34 @@ public sealed partial class MainViewModel : ObservableObject
     [ObservableProperty] private Brush _statsBrush = Palette.TextFaint;
     [ObservableProperty] private bool _showElevationWarning;
 
-    /// <summary>Note about a user game-data.json (where it was loaded from, or why it couldn't be).</summary>
+    /// <summary>사용자 game-data.json에 대한 안내(어디서 읽었는지, 또는 왜 못 읽었는지).</summary>
     public string DataNote { get; }
     public bool HasDataNote => DataNote.Length > 0;
 
-    /// <summary>Text of the small "running" badge at the top of the screen.</summary>
+    /// <summary>화면 위 작은 "실행 중" 표시의 글자.</summary>
     public string OverlayText => $"PoE 검색기 실행 중 · {HotkeyText}";
 
-    // ---------------- Data ----------------
+    // ---------------- 데이터 ----------------
 
     private static HttpClient CreateHttpClient()
     {
         var http = new HttpClient { Timeout = TimeSpan.FromSeconds(20) };
-        // GGG asks tools to identify themselves; requests without a User-Agent are rejected.
+        // GGG는 도구가 자신을 밝히길 요구한다. User-Agent가 없는 요청은 거부된다.
         http.DefaultRequestHeaders.UserAgent.ParseAdd("PoETradeSearch/" + Updater.CurrentVersion);
         return http;
     }
 
     private ServerContext Current => _servers[SelectedServer.Id];
 
-    /// <summary>Loads stats (both servers), leagues and currency data, and checks for a new version.</summary>
+    /// <summary>옵션 데이터(두 서버), 리그, 화폐 데이터를 불러오고 새 버전을 확인한다.</summary>
     public Task InitializeAsync() =>
         Task.WhenAll(LoadAllStatsAsync(), LoadLeaguesAsync(), LoadCurrenciesAsync(), CheckForUpdateAsync());
 
-    // ---------------- Update ----------------
+    // ---------------- 업데이트 ----------------
 
     public string VersionText { get; } = "v" + Updater.CurrentVersion;
 
-    /// <summary>Set when GitHub has a newer release; shows the update bar.</summary>
+    /// <summary>GitHub에 새 릴리스가 있으면 채워지고 업데이트 줄이 보인다.</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasUpdate), nameof(UpdateText))]
     [NotifyCanExecuteChangedFor(nameof(InstallUpdateCommand))]
@@ -163,7 +163,7 @@ public sealed partial class MainViewModel : ObservableObject
     public string UpdateText => AvailableUpdate is { } r ? $"새 버전이 나왔습니다: {r.Tag} (지금 {VersionText})" : "";
     public string UpdateButtonText => IsUpdating ? "받는 중..." : "업데이트";
 
-    /// <summary>Opens a URL in the browser (set by the view; tests leave it alone).</summary>
+    /// <summary>브라우저로 주소를 연다(뷰가 바꿀 수 있고, 테스트는 그대로 둔다).</summary>
     public Action<string> OpenUrl { get; set; } = url => Process.Start(new ProcessStartInfo(url) { UseShellExecute = true });
 
     private async Task CheckForUpdateAsync()
@@ -191,7 +191,7 @@ public sealed partial class MainViewModel : ObservableObject
         UpdateStatus = "새 버전을 받는 중... 0%";
         try
         {
-            // The check ran at startup; a release that came out since then should win, not one in between.
+            // 확인은 시작할 때 했다. 그 뒤에 나온 릴리스가 있으면 중간 버전 말고 그걸 받는다.
             if (await Updater.CheckAsync() is { } latest && latest.Version > release.Version)
                 AvailableUpdate = release = latest;
 
@@ -239,12 +239,12 @@ public sealed partial class MainViewModel : ObservableObject
         {
             var leagues = await _servers[server.Id].Api.GetLeaguesAsync();
             if (server != SelectedServer)
-                return; // the user switched servers meanwhile
+                return; // 그 사이 사용자가 서버를 바꿨다
             _loading = true;
             Leagues.Clear();
             foreach (var l in leagues)
                 Leagues.Add(l);
-            // The API lists the current challenge league first, then Standard etc. League ids are the same on both servers.
+            // API는 지금 도전 리그를 먼저, 그다음 스탠다드 등을 준다. 리그 id는 두 서버가 같다.
             SelectedLeague = leagues.FirstOrDefault(l => l.Id == Settings.League) ?? leagues.FirstOrDefault();
             _loading = false;
             LeagueStatus = "";
@@ -273,9 +273,9 @@ public sealed partial class MainViewModel : ObservableObject
         StatsBrush = allOk ? Palette.Online : Palette.Danger;
     }
 
-    // ---------------- Search ----------------
+    // ---------------- 검색 ----------------
 
-    /// <summary>Hotkey pressed: copy the item under the cursor and open a search for it.</summary>
+    /// <summary>단축키를 눌렀다: 커서 아래 아이템을 복사해 검색을 연다.</summary>
     public async Task OnHotkeyAsync()
     {
         var fg = ForegroundInfo.Current();
@@ -311,7 +311,7 @@ public sealed partial class MainViewModel : ObservableObject
         }
     }
 
-    /// <summary>Parses the item text, picks the server for its language and asks the view to open a search window.</summary>
+    /// <summary>아이템 글자를 읽고, 언어에 맞는 서버를 고른 뒤 뷰에 검색 창을 열라고 알린다.</summary>
     public async Task ShowItemAsync(string text)
     {
         try
@@ -349,7 +349,7 @@ public sealed partial class MainViewModel : ObservableObject
             StatusText = $"검색: {item.Name ?? item.BaseType}";
             var currencies = CurrenciesFor(ctx.Server);
             var exchange = SearchViewModel.ExchangeItemIdFor(item, currencies) is null ? null : await GetExchangePricesAsync(league.Id);
-            // Every search gets the Faustus rates too, to convert and re-sort its results (loaded meanwhile).
+            // 모든 검색에 파우스트 비율도 넘겨 결과를 환산·재정렬하게 한다(그 사이 받아진다).
             var search = new SearchViewModel(item, matches, ctx.Api, currencies, await ctx.GetGemsAsync(),
                                              league.Id, league.Text, exchange, _exchangePrices.GetAsync(league.Id));
             SearchRequested?.Invoke(search);
@@ -362,8 +362,8 @@ public sealed partial class MainViewModel : ObservableObject
     }
 
     /// <summary>
-    /// Faustus prices for a currency-like item. Waits a few seconds at most (only the first load per league
-    /// takes that long); without them the item is searched on the trade site as before.
+    /// 화폐류 아이템의 파우스트 시세. 최대 몇 초만 기다린다(리그별 첫 로드만 그만큼 걸린다).
+    /// 받지 못하면 예전처럼 거래소에서 검색한다.
     /// </summary>
     private async Task<ExchangePrices?> GetExchangePricesAsync(string league)
     {
@@ -384,12 +384,12 @@ public sealed partial class MainViewModel : ObservableObject
         }
     }
 
-    // ---------------- Game process ----------------
+    // ---------------- 게임 프로세스 ----------------
 
     private static bool IsGameProcess(Process p) =>
         p.ProcessName.StartsWith("PathOfExile", StringComparison.OrdinalIgnoreCase);
 
-    /// <summary>Asks the app to close after the game it saw running has exited (if the option is on).</summary>
+    /// <summary>실행 중인 걸 본 게임이 끝나면 앱을 닫으라고 알린다(옵션이 켜져 있을 때).</summary>
     private void WatchGame()
     {
         bool running;
@@ -417,7 +417,7 @@ public sealed partial class MainViewModel : ObservableObject
         }
     }
 
-    /// <summary>Warns early if PoE is already running as administrator while this app isn't.</summary>
+    /// <summary>이 앱은 아닌데 PoE가 이미 관리자 권한으로 실행 중이면 미리 경고한다.</summary>
     public void CheckRunningGameElevation()
     {
         if (ItemClipboardReader.SelfElevated)
@@ -454,7 +454,7 @@ public sealed partial class MainViewModel : ObservableObject
         }
         catch (Exception ex)
         {
-            // The user pressed "No" on the UAC prompt, or the launch failed.
+            // 사용자가 UAC 창에서 "아니요"를 눌렀거나 실행에 실패했다.
             Log.Warn("관리자 권한 실행 취소 또는 실패: " + ex.Message);
         }
     }

@@ -4,10 +4,10 @@ using PoETradeSearch.Core.Trade;
 
 namespace PoETradeSearch.Tests;
 
-/// <summary>Faustus (Currency Exchange) prices from poe.ninja: parsing, wording and which items get one.</summary>
+/// <summary>poe.ninja의 파우스트(화폐 거래소) 시세: 읽기, 표시 문구, 어떤 아이템에 붙는지.</summary>
 public class ExchangePriceTests
 {
-    // Shape of https://poe.ninja/poe1/api/economy/exchange/current/overview (trimmed).
+    // https://poe.ninja/poe1/api/economy/exchange/current/overview 응답 모양(줄임).
     private const string CurrencyOverview = """
         {"core":{"items":[],"rates":{"divine":0.005839},"primary":"chaos","secondary":"divine"},
          "lines":[
@@ -80,16 +80,16 @@ public class ExchangePriceTests
         Assert.False(vm.ShowTradeSearch);
         Assert.Equal("약 171 카오스", vm.ExchangePriceText);
         Assert.Equal("7일 변화 -3%", vm.ExchangeChangeText);
-        Assert.Equal("", vm.ExchangeDivineText); // would only repeat the price
-        vm.SearchAsync().GetAwaiter().GetResult(); // NoApi would throw if it searched
+        Assert.Equal("", vm.ExchangeDivineText); // 가격을 되풀이할 뿐이라
+        vm.SearchAsync().GetAwaiter().GetResult(); // 검색했다면 NoApi가 예외를 던진다
         Assert.Empty(vm.Results);
     }
 
     [Fact]
     public void Without_a_Faustus_price_the_trade_site_is_searched_as_before()
     {
-        Assert.False(Create(DivineOrb).IsExchangeItem);              // prices didn't load
-        Assert.False(Create(DivineOrb, ExchangePrices.Empty).IsExchangeItem); // poe.ninja doesn't know it
+        Assert.False(Create(DivineOrb).IsExchangeItem);              // 시세를 받지 못함
+        Assert.False(Create(DivineOrb, ExchangePrices.Empty).IsExchangeItem); // poe.ninja가 모르는 아이템
     }
 
     [Fact]
@@ -114,7 +114,7 @@ public class ExchangePriceTests
     [Fact]
     public void Equipment_is_never_looked_up()
     {
-        // A rare whose name happens to match an exchange item still isn't one.
+        // 이름이 우연히 교환 아이템과 같은 희귀 아이템은 교환 아이템이 아니다.
         Assert.Null(IdOf("""
             아이템 종류: 반지
             아이템 희귀도: 희귀
@@ -138,7 +138,7 @@ public class ExchangePriceTests
     [Fact]
     public void Sort_by_value_keeps_unknown_prices_in_place()
     {
-        // (label, value): "x" has an unknown currency and stays third.
+        // (이름, 값): "x"는 모르는 화폐라 세 번째 자리에 그대로 있다.
         var items = new (string, double?)[] { ("199c", 199), ("1div", 171.3), ("x", null), ("150c", 150), ("1div-b", 171.3) };
         var sorted = ExchangePrices.SortByValue(items, i => i.Item2).Select(i => i.Item1);
         Assert.Equal(["150c", "1div", "x", "1div-b", "199c"], sorted);
@@ -168,7 +168,7 @@ public class ExchangePriceTests
     [Fact]
     public async Task Results_are_resorted_by_Faustus_value_and_show_the_divine_equivalent()
     {
-        // Trade site order (its own rate): 199 chaos first, then a divine.
+        // 거래소 순서(자체 비율): 199 카오스가 먼저, 그다음 디바인.
         var api = new ListingApi((199, "chaos"), (1, "divine"), (150, "chaos"));
         var vm = new SearchViewModel(ItemTextParser.Parse(Gem), [], api, KoreanStatic, null, "Covens", "마녀단",
                                      rates: Task.FromResult(Prices));
@@ -177,7 +177,7 @@ public class ExchangePriceTests
         Assert.Equal(["150 chaos", "1 divine", "199 chaos"], vm.Results.Select(r => $"{r.Listing.PriceAmount} {r.Listing.PriceCurrency}"));
         Assert.Equal([1, 2, 3], vm.Results.Select(r => r.Rank));
         Assert.Equal("", vm.Results[0].DivineHint);
-        Assert.Equal("", vm.Results[1].DivineHint);               // already in divines
+        Assert.Equal("", vm.Results[1].DivineHint);               // 이미 디바인 가격
         Assert.Equal(" (≈1.16 디바인)", vm.Results[2].DivineHint); // 199 / 171.3
     }
 

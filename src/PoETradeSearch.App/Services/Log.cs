@@ -3,8 +3,8 @@ using System.Diagnostics;
 namespace PoETradeSearch.App.Services;
 
 /// <summary>
-/// Development trace only: messages go to the debugger output (Visual Studio "Output" window).
-/// Nothing is written to disk.
+/// 개발용 기록만 남긴다: 메시지는 디버거 출력(Visual Studio "출력" 창)으로 간다.
+/// 디스크에는 아무것도 쓰지 않는다.
 /// </summary>
 public static class Log
 {

@@ -5,7 +5,7 @@ using PoETradeSearch.Core.Trade;
 
 namespace PoETradeSearch.Tests;
 
-/// <summary>The search window's state → trade query, without a window or the network.</summary>
+/// <summary>창이나 네트워크 없이 검색 창 상태 → 거래소 쿼리를 확인한다.</summary>
 public class SearchViewModelTests
 {
     private sealed class FakeApi : ITradeSearchApi
@@ -89,7 +89,7 @@ public class SearchViewModelTests
     public void Socket_and_trade_choices_map_to_options()
     {
         var vm = Create(FracturedBoots, BootsMatcher);
-        Assert.False(vm.SocketsOn); // no white sockets → 상관없음
+        Assert.False(vm.SocketsOn); // 흰 홈 없음 → 상관없음
         Assert.Null(vm.BuildOptions().SocketsMin);
 
         vm.SocketsOn = true;
@@ -124,7 +124,7 @@ public class SearchViewModelTests
 
         var row = Assert.Single(vm.Mods);
         Assert.Equal("85", row.MinText);
-        Assert.Equal("", row.MaxText); // a better roll can be cheaper
+        Assert.Equal("", row.MaxText); // 더 좋은 수치가 더 쌀 수 있다
         var filter = Assert.Single(vm.BuildOptions().Stats);
         Assert.Equal(85, filter.Min);
         Assert.Null(filter.Max);

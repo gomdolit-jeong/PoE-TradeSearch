@@ -5,14 +5,14 @@ using System.Text.Json.Serialization;
 namespace PoETradeSearch.Core.Data;
 
 /// <summary>
-/// Game words and trade filter definitions that can change between leagues (item flags, influences, name
-/// prefixes, item classes, ...). They live in Data/game-data.json, embedded in the program, so a new league
-/// mechanic is usually one JSON entry instead of a code change. A user copy of the file can replace it
-/// without rebuilding: see <see cref="Load"/>.
+/// 시즌마다 바뀔 수 있는 게임 용어와 거래소 필터 정의(아이템 표시, 영향력, 이름 앞에 붙는 말,
+/// 아이템 종류, ...). 프로그램에 내장된 Data/game-data.json에 있어서, 새 시즌 메커니즘은 보통
+/// 코드 수정 대신 JSON 항목 하나로 끝난다. 사용자가 복사한 파일로 다시 빌드하지 않고
+/// 바꿀 수도 있다: <see cref="Load"/> 참고.
 /// </summary>
 public sealed class GameData
 {
-    /// <summary>A line like "Fractured Item" under the item. With <see cref="TradeFilter"/> it becomes a search chip.</summary>
+    /// <summary>아이템 아래의 "분열된 아이템" 같은 줄. <see cref="TradeFilter"/>가 있으면 검색 칩이 된다.</summary>
     public sealed record ItemFlagDefinition(
         string Id,
         IReadOnlyList<string> Text,
@@ -27,8 +27,8 @@ public sealed class GameData
     public sealed record ModHeaderWords(IReadOnlyList<string> Implicit, IReadOnlyList<string> Corrupted, IReadOnlyList<string> Mutated);
 
     /// <summary>
-    /// Special handling for an item class ("살덩이" / "Viscera", ...): base-name prefixes the trade site doesn't
-    /// list ("상위 " / "Greater "), the rarity when the copy has no rarity line, and whether implicits are ticked.
+    /// 아이템 종류별 특별 처리("살덩이" / "Viscera", ...): 거래소에 없는 베이스 이름 앞말
+    /// ("상위 " / "Greater "), 희귀도 줄이 없을 때의 희귀도, 내재 옵션을 체크할지.
     /// </summary>
     public sealed record ItemClassRule(
         IReadOnlyList<string> ItemClass,
@@ -51,10 +51,10 @@ public sealed class GameData
     public IReadOnlyDictionary<string, string> ItemCategories { get; init; } = new Dictionary<string, string>();
     public IReadOnlyList<ItemClassRule> ItemClassRules { get; init; } = [];
 
-    /// <summary>Start of lines that explain how to use the item ("Place into...", "마을이나 은신처에..."), not mods.</summary>
+    /// <summary>옵션이 아니라 사용법을 설명하는 줄의 시작("Place into...", "마을이나 은신처에...").</summary>
     public IReadOnlyList<string> UsageHints { get; init; } = [];
 
-    /// <summary>File name of the user override in the app's data folder.</summary>
+    /// <summary>앱 데이터 폴더에 두는 사용자 파일 이름.</summary>
     public const string FileName = "game-data.json";
 
     private static readonly JsonSerializerOptions JsonOptions = new()
@@ -67,14 +67,14 @@ public sealed class GameData
 
     private static GameData? _current;
 
-    /// <summary>The data in use: the user override if one was loaded, otherwise the built-in file.</summary>
+    /// <summary>지금 쓰는 데이터: 사용자 파일을 읽었으면 그것, 아니면 내장 파일.</summary>
     public static GameData Current
     {
         get => _current ??= BuiltIn();
         set => _current = value;
     }
 
-    /// <summary>Where the data came from, for the settings window.</summary>
+    /// <summary>데이터를 어디서 읽었는지(설정 창에 표시).</summary>
     public static string Source { get; private set; } = "내장";
 
     public static GameData Parse(string json) =>
@@ -89,8 +89,8 @@ public sealed class GameData
     }
 
     /// <summary>
-    /// Uses <paramref name="directory"/>/game-data.json when it exists and is valid, otherwise the built-in data.
-    /// Returns an error message when the user file was found but couldn't be read.
+    /// <paramref name="directory"/>/game-data.json이 있고 올바르면 그것을, 아니면 내장 데이터를 쓴다.
+    /// 사용자 파일은 있는데 읽지 못하면 오류 메시지를 돌려준다.
     /// </summary>
     public static string? Load(string directory)
     {
@@ -115,7 +115,7 @@ public sealed class GameData
         }
     }
 
-    // ---------------- Lookups ----------------
+    // ---------------- 찾기 ----------------
 
     public ItemFlagDefinition? FlagByText(string line) => ItemFlags.FirstOrDefault(f => f.Text.Contains(line));
     public ItemFlagDefinition? Flag(string id) => ItemFlags.FirstOrDefault(f => f.Id == id);
@@ -125,7 +125,7 @@ public sealed class GameData
     public ItemClassRule? ClassRule(string? itemClass) =>
         itemClass is null ? null : ItemClassRules.FirstOrDefault(r => r.ItemClass.Contains(itemClass.Trim()));
 
-    /// <summary>Flags that are searched with a trade filter (shown as chips).</summary>
+    /// <summary>거래소 필터로 검색하는 표시(칩으로 보인다).</summary>
     public IEnumerable<ItemFlagDefinition> SearchableFlags => ItemFlags.Where(f => f.TradeFilter is not null);
 
     public static string? StripPrefix(string text, IEnumerable<string> prefixes)
@@ -140,7 +140,7 @@ public sealed class GameData
         words.Any(w => text.Contains(w, StringComparison.Ordinal));
 }
 
-/// <summary>Ids of the item flags the parser and query builder treat specially.</summary>
+/// <summary>파서와 쿼리 생성기가 따로 다루는 아이템 표시 id.</summary>
 public static class FlagIds
 {
     public const string Corrupted = "corrupted";

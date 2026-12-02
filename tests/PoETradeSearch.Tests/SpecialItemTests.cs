@@ -4,7 +4,7 @@ using PoETradeSearch.Core.Trade;
 
 namespace PoETradeSearch.Tests;
 
-/// <summary>Gems, quality, and uniques/jewels whose variant is decided by one mod. Stat ids are real trade ids.</summary>
+/// <summary>젬, 퀄리티, 옵션 하나로 변종이 정해지는 고유 아이템/주얼. stat id는 실제 거래소 id.</summary>
 public class SpecialItemTests
 {
     private const string TransfiguredGem = """
@@ -105,7 +105,7 @@ public class SpecialItemTests
         new("explicit.stat_3642528642|3", "Only affects Passives in Large Ring", "explicit"),
     ]);
 
-    // ---- Gems ----
+    // ---- 젬 ----
 
     [Fact]
     public void Parses_gem_level_quality_and_corruption()
@@ -114,7 +114,7 @@ public class SpecialItemTests
 
         Assert.Equal(ItemRarity.Gem, gem.Rarity);
         Assert.Equal("Arc of Surging", gem.BaseType);
-        Assert.Equal(20, gem.GemLevel);   // "Level: 20 (Max)", not the requirement level 70
+        Assert.Equal(20, gem.GemLevel);   // "Level: 20 (Max)"이지 요구 레벨 70이 아니다
         Assert.Equal(20, gem.Quality);
         Assert.True(gem.Corrupted);
         Assert.Empty(gem.Mods);
@@ -143,7 +143,7 @@ public class SpecialItemTests
         Assert.Equal(20, misc["gem_level"]!["min"]!.GetValue<int>());
         Assert.Equal(20, misc["quality"]!["min"]!.GetValue<int>());
         Assert.Equal("true", misc["corrupted"]!["option"]!.GetValue<string>());
-        Assert.Null(query["filters"]!["type_filters"]); // no item category for gems
+        Assert.Null(query["filters"]!["type_filters"]); // 젬에는 아이템 분류가 없다
 
         Assert.Equal(new GemCatalog.GemType("연쇄 번개", "alt_y"), catalog.FindTransfigured("뇌동의 연쇄 번개"));
     }
@@ -176,7 +176,7 @@ public class SpecialItemTests
         Assert.Equal(28, item.Quality);
 
         var options = TradeQueryOptions.DefaultsFor(item);
-        Assert.Null(options.QualityMin); // off by default for equipment
+        Assert.Null(options.QualityMin); // 장비는 기본으로 끔
         options.QualityMin = 20;
         options.QualityMax = 28;
         var quality = TradeQueryBuilder.Build(options)["query"]!["filters"]!["misc_filters"]!["filters"]!["quality"]!;
@@ -184,13 +184,13 @@ public class SpecialItemTests
         Assert.Equal(28, quality["max"]!.GetValue<int>());
     }
 
-    // ---- Uniques and jewels defined by one mod ----
+    // ---- 옵션 하나로 정해지는 고유 아이템과 주얼 ----
 
     [Fact]
     public void Forbidden_flame_mod_without_numbers_is_parsed_matched_and_ticked()
     {
         var item = ItemTextParser.Parse(ForbiddenFlame);
-        var mod = Assert.Single(item.Mods); // flavour text and usage hint are not mods
+        var mod = Assert.Single(item.Mods); // 설명 문구와 사용 안내는 옵션이 아니다
         Assert.StartsWith("Allocates Tasalio", mod.Text);
 
         var match = Assert.Single(Matcher.Match(item));
@@ -207,7 +207,7 @@ public class SpecialItemTests
 
         Assert.Equal(3, matches.Count);
         Assert.All(matches, m => Assert.True(m.IsMatched, m.DisplayText));
-        // Enchant "Adds 7 Passive Skills" on a cluster jewel, and both explicit counts.
+        // 스킬 군 주얼의 인챈트 "Adds 7 Passive Skills"와 두 일반 옵션 개수.
         Assert.All(matches, m => Assert.True(ModDefaults.EnabledByDefault(item, m), m.DisplayText));
         Assert.All(matches, m => Assert.True(ModDefaults.UseExactValue(m), m.DisplayText));
         Assert.Equal("jewel.cluster", ItemCategories.For(item));
@@ -221,9 +221,9 @@ public class SpecialItemTests
 
         Assert.Equal("enchant.stat_3948993189|10", matches[1].Stat?.Id);
         Assert.True(ModDefaults.EnabledByDefault(item, matches[0])); // Adds 5 Passive Skills
-        Assert.True(ModDefaults.EnabledByDefault(item, matches[1])); // small passive type
+        Assert.True(ModDefaults.EnabledByDefault(item, matches[1])); // 작은 패시브 종류
         Assert.Equal(3, matches.Count);
-        Assert.True(ModDefaults.EnabledByDefault(item, matches[2])); // rolled explicit "…also grant: +5 to Maximum Mana"
+        Assert.True(ModDefaults.EnabledByDefault(item, matches[2])); // 굴린 일반 옵션 "…also grant: +5 to Maximum Mana"
         Assert.Equal("jewel.cluster", ItemCategories.For(item));
     }
 
@@ -320,9 +320,9 @@ public class SpecialItemTests
         Assert.Equal(5, matches.Count);
         Assert.Equal(["explicit.stat_1507409483", "explicit.stat_3206911230", "explicit.stat_2066820199"],
                      matches.Skip(2).Select(m => m.Stat?.Id));
-        // The three notables decide what the jewel is worth, so they are ticked.
+        // 특출 패시브 세 개가 주얼의 값을 정하므로 체크된다.
         Assert.All(matches.Skip(2), m => Assert.True(ModDefaults.EnabledByDefault(item, m), m.DisplayText));
-        // "Adds 4 Passive Skills" (an explicit mod on Megalomaniac): ticked and exact.
+        // "Adds 4 Passive Skills"(과대망상의 일반 옵션): 체크되고 정확한 값.
         Assert.True(ModDefaults.EnabledByDefault(item, matches[0]));
         Assert.True(ModDefaults.UseExactValue(matches[0]));
     }

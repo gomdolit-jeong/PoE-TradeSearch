@@ -7,9 +7,9 @@ using PoETradeSearch.App.Native;
 namespace PoETradeSearch.App.Views;
 
 /// <summary>
-/// "PoE 검색기 실행 중 · Ctrl+D" badge. By default at the top centre of the main screen; the user can drag it
-/// elsewhere in move mode. Normally it never takes focus and mouse clicks go through it to the game.
-/// Shown over the game in windowed / borderless fullscreen; an exclusive fullscreen game covers every other window.
+/// "PoE 검색기 실행 중 · Ctrl+D" 표시. 기본은 주 화면 맨 위 가운데이고, 옮기기 모드에서 사용자가
+/// 다른 곳으로 끌 수 있다. 평소에는 포커스를 받지 않고 마우스 클릭이 게임으로 통과한다.
+/// 창 모드 / 테두리 없는 전체 화면에서 게임 위에 보인다. 독점 전체 화면 게임은 다른 창을 모두 가린다.
 /// </summary>
 public partial class StatusOverlay : Window
 {
@@ -28,10 +28,10 @@ public partial class StatusOverlay : Window
         SizeChanged += (_, _) => Place();
     }
 
-    /// <summary>The user dropped the badge at a new place (left, top in screen units).</summary>
+    /// <summary>사용자가 표시를 새 위치에 놓았다(화면 단위 left, top).</summary>
     public event Action<Point>? Moved;
 
-    /// <summary>Saved position, or null for the default (top centre).</summary>
+    /// <summary>저장된 위치. 기본(맨 위 가운데)이면 null.</summary>
     public Point? Position
     {
         get => _position;
@@ -48,7 +48,7 @@ public partial class StatusOverlay : Window
         Place();
     }
 
-    /// <summary>Lets the user drag the badge once; it goes back to click-through after the drop.</summary>
+    /// <summary>사용자가 표시를 한 번 끌 수 있게 한다. 놓으면 다시 클릭이 통과한다.</summary>
     public void BeginMove()
     {
         ShowBadge();
@@ -77,7 +77,7 @@ public partial class StatusOverlay : Window
     {
         if (!_moving)
             return;
-        DragMove(); // returns when the button is released
+        DragMove(); // 버튼을 떼면 돌아온다
         EndMove();
     }
 
@@ -86,7 +86,7 @@ public partial class StatusOverlay : Window
         var screen = SystemParameters.WorkArea;
         if (_position is { } p)
         {
-            // Keep it on screen even if the resolution changed since it was saved.
+            // 저장한 뒤 해상도가 바뀌었어도 화면 안에 있게 한다.
             Left = Math.Clamp(p.X, SystemParameters.VirtualScreenLeft,
                 Math.Max(SystemParameters.VirtualScreenLeft, SystemParameters.VirtualScreenLeft + SystemParameters.VirtualScreenWidth - ActualWidth));
             Top = Math.Clamp(p.Y, SystemParameters.VirtualScreenTop,
@@ -101,7 +101,7 @@ public partial class StatusOverlay : Window
             ApplyShape();
     }
 
-    /// <summary>Flat top edge when it touches the top of the screen, rounded all round elsewhere.</summary>
+    /// <summary>화면 맨 위에 닿으면 위쪽 모서리는 평평하게, 그 밖에는 사방을 둥글게.</summary>
     private void ApplyShape()
     {
         bool atTop = Top <= SystemParameters.VirtualScreenTop + 1;

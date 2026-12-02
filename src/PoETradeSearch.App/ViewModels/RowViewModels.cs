@@ -7,7 +7,7 @@ using PoETradeSearch.Core.Trade;
 
 namespace PoETradeSearch.App.ViewModels;
 
-/// <summary>One mod row in the search window: checkbox, text and min/max boxes.</summary>
+/// <summary>검색 창의 옵션 한 줄: 체크박스, 글자, 최소/최대 칸.</summary>
 public sealed partial class ModFilterRow : ObservableObject
 {
     public required MatchedMod Match { get; init; }
@@ -20,19 +20,19 @@ public sealed partial class ModFilterRow : ObservableObject
     [ObservableProperty] private string _maxText = "";
 
     /// <summary>
-    /// For a fractured mod: on = only listings where this mod is fractured; off = the same mod as a normal
-    /// explicit, so items where it isn't fractured are found too.
+    /// 분열된 옵션일 때: 켜면 이 옵션이 분열된 매물만, 끄면 같은 옵션을 일반 접미/접두로 찾아서
+    /// 분열되지 않은 아이템도 찾는다.
     /// </summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(FractureToggleText), nameof(Hint), nameof(HasHint))]
     private bool _searchAsFractured = true;
 
-    /// <summary>Fractured mods get their own on/off toggle in the row instead of a fixed tag.</summary>
+    /// <summary>분열된 옵션은 고정 태그 대신 줄 안에 켜고 끄는 토글이 있다.</summary>
     public bool IsFracturedMod => Match.Source[0].Type == ModType.Fractured;
 
     public string FractureToggleText => SearchAsFractured ? "분열" : "분열 X";
 
-    /// <summary>The plain tag is shown for every mod type except fractured, which has the toggle.</summary>
+    /// <summary>일반 태그는 분열(토글이 있음)을 뺀 모든 옵션 종류에 보인다.</summary>
     public bool ShowTag => HasTag && !IsFracturedMod;
 
     public string Tag => Match.Source[0].Type switch
@@ -49,10 +49,10 @@ public sealed partial class ModFilterRow : ObservableObject
 
     public bool HasTag => Tag.Length > 0;
 
-    /// <summary>Fixed mods (enchants, implicits) come first; the item's own mods are a separate group.</summary>
+    /// <summary>고정 옵션(인챈트, 내재)이 먼저 오고, 아이템 자체 옵션은 따로 묶인다.</summary>
     public bool IsFixedMod => Match.Source[0].Type is ModType.Implicit or ModType.Enchant;
 
-    /// <summary>Draw a line above this row because the group changes here (set by the search view model).</summary>
+    /// <summary>여기서 묶음이 바뀌므로 이 줄 위에 선을 긋는다(검색 뷰모델이 정한다).</summary>
     public bool StartsNewGroup { get; set; }
 
     public Brush TextColor => Match.Source[0].Type switch
@@ -62,10 +62,10 @@ public sealed partial class ModFilterRow : ObservableObject
         _ => Palette.ModBlue,
     };
 
-    /// <summary>Only stats with a "#" can take a min/max.</summary>
+    /// <summary>"#"이 있는 옵션만 최소/최대를 받을 수 있다.</summary>
     public bool HasValue => Match.SearchValue is not null;
 
-    /// <summary>Tier range, "Adds # to #" averaging and the fractured toggle, explained under the mod.</summary>
+    /// <summary>티어 범위, "# ~ # 추가" 평균, 분열 토글 설명을 옵션 아래에 보여준다.</summary>
     public string? Hint
     {
         get
@@ -93,16 +93,16 @@ public sealed partial class ModFilterRow : ObservableObject
         string min = value, max = "";
         if (ModDefaults.UseExactValue(match))
         {
-            // Variant counts (cluster passives, Voices sockets) are searched exactly.
+            // 변종 개수(스킬 군 패시브, 목소리 홈)는 정확한 값으로 검색한다.
             max = value;
         }
         else if (match.SearchRange is { } range)
         {
-            // Advanced copy: from the bottom of this tier, e.g. 85~ for "97(85-109)%".
+            // 상세 복사: 이 티어의 최솟값부터. 예: "97(85-109)%"면 85~.
             min = Format(range.Min);
         }
-        // Otherwise min = the item's own roll. The max stays empty: a better roll (or higher tier) can be
-        // cheaper, so it shouldn't be cut off. Only the variant counts above are searched exactly.
+        // 그 밖에는 최소 = 아이템 자체 수치. 최대는 비워 둔다: 더 좋은 수치(또는 높은 티어)가
+        // 더 쌀 수도 있어서 잘라내면 안 된다. 위의 변종 개수만 정확한 값으로 찾는다.
 
         return new ModFilterRow
         {
@@ -139,8 +139,8 @@ public sealed partial class ModFilterRow : ObservableObject
 }
 
 /// <summary>
-/// A toggle chip in the "아이템" row: an item flag from game-data.json (분열, 결합, 작열의 총주교, ...),
-/// an influence, or the Foulborn filter.
+/// "아이템" 줄의 토글 칩: game-data.json의 아이템 표시(분열, 결합, 작열의 총주교, ...),
+/// 영향력, 또는 삿된 아이템 필터.
 /// </summary>
 public sealed partial class ChipViewModel : ObservableObject
 {
@@ -148,7 +148,7 @@ public sealed partial class ChipViewModel : ObservableObject
 
     public required ChipKind Kind { get; init; }
 
-    /// <summary>Flag or influence id ("fractured", "shaper"); unused for Foulborn.</summary>
+    /// <summary>표시나 영향력 id("fractured", "shaper"). 삿된 아이템 칩에서는 쓰지 않는다.</summary>
     public required string Id { get; init; }
 
     public required string Label { get; init; }
@@ -157,24 +157,24 @@ public sealed partial class ChipViewModel : ObservableObject
     [ObservableProperty] private bool _isChecked;
 }
 
-/// <summary>A search result as shown in the list.</summary>
+/// <summary>목록에 보이는 검색 결과 하나.</summary>
 public sealed class ListingView
 {
     public required TradeListing Listing { get; init; }
     public required int Rank { get; init; }
     public required CurrencyCatalog Currencies { get; init; }
 
-    /// <summary>Faustus rates for <see cref="DivineHint"/>; null when they couldn't be loaded.</summary>
+    /// <summary><see cref="DivineHint"/>에 쓰는 파우스트 비율. 받지 못했으면 null.</summary>
     public ExchangePrices? Rates { get; init; }
 
     public string PriceAmount => Listing.PriceAmount is { } a ? ModFilterRow.Format(a) : "—";
 
-    /// <summary>Value in chaos at Faustus rates, used to re-sort results.</summary>
+    /// <summary>파우스트 비율로 환산한 카오스 값. 결과를 다시 정렬할 때 쓴다.</summary>
     public double? ChaosValue => Rates?.ChaosValueOf(Listing.PriceAmount, Listing.PriceCurrency);
 
     /// <summary>
-    /// "(≈1.16 디바인)" for a non-divine price worth at least one divine, e.g. "199 카오스" when a divine is
-    /// 171: such listings look cheap next to divine prices but aren't.
+    /// 디바인이 아닌 가격이 1디바인 이상이면 "(≈1.16 디바인)". 예: 디바인이 171일 때 "199 카오스".
+    /// 이런 매물은 디바인 가격 옆에서 싸 보이지만 실제로는 그렇지 않다.
     /// </summary>
     public string DivineHint =>
         Rates?.DivineChaos is { } div && ChaosValue is { } c && c >= div
@@ -182,7 +182,7 @@ public sealed class ListingView
             ? $" (≈{(c / div).ToString(c / div >= 10 ? "0.#" : "0.##", System.Globalization.CultureInfo.InvariantCulture)} 디바인)"
             : "";
 
-    // Short community names first ("카오스", game-data.json "currencyNames"), then the server's own name.
+    // 짧은 통칭("카오스", game-data.json의 "currencyNames")을 먼저, 없으면 서버가 주는 이름.
     public string PriceCurrency => Listing.PriceCurrency is not { } c
         ? "가격 없음"
         : GameData.Current.CurrencyNames.FirstOrDefault(n => string.Equals(n.Key, c, StringComparison.OrdinalIgnoreCase)).Value
@@ -207,7 +207,7 @@ public sealed class ListingView
 
     public bool IsCorrupted => Listing.Corrupted;
 
-    /// <summary>Gems: "20레벨 · 퀄 20%" (and "타락") in the result line itself.</summary>
+    /// <summary>젬: 결과 줄에 "20레벨 · 퀄 20%"(와 "타락")를 바로 보여준다.</summary>
     public string GemInfo
     {
         get
@@ -256,7 +256,7 @@ public sealed record ModLineView(string Text, Brush Color, string? Tag)
     };
 }
 
-/// <summary>Brushes used from code; they match Theme.xaml.</summary>
+/// <summary>코드에서 쓰는 브러시. Theme.xaml의 색과 같다.</summary>
 public static class Palette
 {
     public static readonly Brush ModBlue = Frozen("#8888FF");

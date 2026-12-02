@@ -11,10 +11,10 @@ public sealed record League(string Id, string Text)
     public override string ToString() => Text;
 }
 
-/// <summary>Client for one PoE1 trade site (global or Kakao). Each server has its own rate limits.</summary>
+/// <summary>PoE1 거래소 사이트(글로벌 또는 카카오) 하나의 클라이언트. 서버마다 요청 제한이 따로 있다.</summary>
 public sealed class TradeApiClient(HttpClient http, RateLimiter limiter, TradeServer server) : ITradeSearchApi
 {
-    /// <summary>The fetch endpoint accepts at most 10 result IDs per request.</summary>
+    /// <summary>fetch 주소는 한 번에 결과 ID를 최대 10개까지 받는다.</summary>
     public const int FetchBatchSize = 10;
 
     public TradeServer Server { get; } = server;
@@ -29,7 +29,7 @@ public sealed class TradeApiClient(HttpClient http, RateLimiter limiter, TradeSe
         var leagues = new List<League>();
         foreach (var l in doc.RootElement.GetProperty("result").EnumerateArray())
         {
-            // The list also contains console realms; only PC leagues are searchable here.
+            // 목록에는 콘솔 리그도 있다. 여기서는 PC 리그만 검색할 수 있다.
             if (l.TryGetProperty("realm", out var realm) && realm.GetString() != "pc")
                 continue;
             leagues.Add(new League(l.GetProperty("id").GetString()!, l.GetProperty("text").GetString()!));
@@ -69,7 +69,7 @@ public sealed class TradeApiClient(HttpClient http, RateLimiter limiter, TradeSe
         if (!response.IsSuccessStatusCode)
             throw new TradeApiException((int)response.StatusCode, ErrorMessage(json));
 
-        // Keep the order of the search result (cheapest first).
+        // 검색 결과 순서(싼 순서)를 지킨다.
         var listings = TradeListing.ParseFetchResponse(json);
         var order = ids.Select((id, i) => (id, i)).ToDictionary(x => x.id, x => x.i);
         return listings.OrderBy(l => order.GetValueOrDefault(l.Id, int.MaxValue)).ToList();

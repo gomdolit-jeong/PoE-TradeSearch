@@ -5,8 +5,8 @@
         WindowStyle="None" AllowsTransparency="True" Background="Transparent" ResizeMode="NoResize"
         Topmost="True" ShowInTaskbar="False" ShowActivated="False" Focusable="False"
         FontFamily="{StaticResource UiFont}" FontSize="11">
-    <!-- Small badge, top centre of the screen by default. Clicks pass through it to the game, except in move mode
-         (설정 → "위치 옮기기"), where it can be dragged. DataContext: ViewModels.MainViewModel -->
+    <!-- 작은 표시. 기본 위치는 화면 맨 위 가운데. 클릭은 게임으로 통과하고, 옮기기 모드
+         (설정 → "위치 옮기기")에서만 끌 수 있다. DataContext: ViewModels.MainViewModel -->
     <Border x:Name="Badge" CornerRadius="0,0,8,8" Background="#CC16130F" BorderBrush="{StaticResource BorderStrong}"
             BorderThickness="1,0,1,1" Padding="10,2,10,3" MouseLeftButtonDown="Badge_MouseLeftButtonDown">
         <StackPanel>

@@ -3,7 +3,7 @@ using System.Net.Http.Headers;
 
 namespace PoETradeSearch.Core.Trade;
 
-/// <summary>Thrown instead of sending a request that would break GGG's rate limit.</summary>
+/// <summary>GGG 요청 제한을 넘길 요청을 보내는 대신 던진다.</summary>
 public sealed class RateLimitedException(TimeSpan wait)
     : Exception($"Rate limited, retry in {Math.Ceiling(wait.TotalSeconds)}s.")
 {
@@ -11,16 +11,16 @@ public sealed class RateLimitedException(TimeSpan wait)
 }
 
 /// <summary>
-/// Follows the X-Rate-Limit-* headers the trade API returns for each policy (search, fetch, ...).
+/// 거래소 API가 정책(search, fetch, ...)마다 돌려주는 X-Rate-Limit-* 헤더를 따른다.
 /// <para>
-/// "X-Rate-Limit-Ip: 5:10:60,15:60:300" means at most 5 requests per 10 s (else a 60 s ban), 15 per 60 s, ...
-/// "X-Rate-Limit-Ip-State: 1:10:0,1:60:0" is how many requests were already made in each window and any active ban.
-/// When a window is full we stop sending until it has passed, so the user never gets banned.
+/// "X-Rate-Limit-Ip: 5:10:60,15:60:300"은 10초에 최대 5번(넘으면 60초 차단), 60초에 15번, ...이라는 뜻이다.
+/// "X-Rate-Limit-Ip-State: 1:10:0,1:60:0"은 각 구간에 이미 보낸 요청 수와 걸려 있는 차단이다.
+/// 구간이 꽉 차면 지날 때까지 보내지 않아서 사용자가 차단되는 일이 없다.
 /// </para>
 /// </summary>
 public sealed class RateLimiter
 {
-    /// <summary>Short waits are absorbed silently; longer ones are reported to the user.</summary>
+    /// <summary>짧은 대기는 조용히 넘기고, 긴 대기는 사용자에게 알린다.</summary>
     public static readonly TimeSpan MaxSilentWait = TimeSpan.FromSeconds(3);
 
     private readonly Dictionary<string, DateTimeOffset> _blockedUntil = new();
@@ -70,7 +70,7 @@ public sealed class RateLimiter
         }
     }
 
-    /// <summary>How long to wait given "max:period:penalty,..." limits and "count:period:activeBan,..." state.</summary>
+    /// <summary>"최대:기간:벌칙,..." 제한과 "횟수:기간:차단,..." 상태로 기다릴 시간을 구한다.</summary>
     public static TimeSpan ComputeBlock(string limits, string state)
     {
         var limitParts = limits.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);

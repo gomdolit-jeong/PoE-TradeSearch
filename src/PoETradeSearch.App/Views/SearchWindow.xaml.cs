@@ -6,12 +6,12 @@ using PoETradeSearch.App.ViewModels;
 namespace PoETradeSearch.App.Views;
 
 /// <summary>
-/// The search window. All state and commands are in <see cref="SearchViewModel"/>; this class only handles
-/// what belongs to the window itself: position, size scale, dragging and closing.
+/// 검색 창. 상태와 명령은 모두 <see cref="SearchViewModel"/>에 있고, 이 클래스는 창 자체에 관한 것만
+/// 한다: 위치, 크기 배율, 끌기, 닫기.
 /// </summary>
 public partial class SearchWindow : Window
 {
-    // Window size at 100% (matches the XAML).
+    // 100%일 때 창 크기(XAML과 같음).
     private const double BaseWidth = 480, BaseHeight = 740, BaseMinWidth = 440, BaseMinHeight = 400, ExchangeHeight = 290;
     private bool _closing;
 
@@ -22,8 +22,8 @@ public partial class SearchWindow : Window
         DataContext = viewModel;
 
         KeyDown += (_, e) => { if (e.Key == Key.Escape) Close(); };
-        // Clicking anywhere outside (back into the game, another window) closes it, like Esc.
-        // Drop-downs and tooltips are popups of this window, so they don't count as leaving it.
+        // 바깥(게임이나 다른 창)을 누르면 Esc처럼 닫힌다.
+        // 드롭다운과 툴팁은 이 창의 팝업이라 창을 벗어난 것으로 치지 않는다.
         Deactivated += (_, _) => { if (!_closing) Close(); };
         Closing += (_, _) => _closing = true;
         Closed += (_, _) => viewModel.Cancel();
@@ -32,13 +32,13 @@ public partial class SearchWindow : Window
 
     public SearchViewModel ViewModel { get; }
 
-    /// <summary>Scales text and controls (setting "화면 크기"), keeping the window inside the screen.</summary>
+    /// <summary>글자와 컨트롤 배율("화면 크기" 설정)을 적용하고 창이 화면 안에 있게 한다.</summary>
     public void ApplyScale(double scale)
     {
         RootBorder.LayoutTransform = scale == 1.0 ? Transform.Identity : new ScaleTransform(scale, scale);
         var area = SystemParameters.WorkArea;
         MinWidth = Math.Min(BaseMinWidth * scale, area.Width);
-        // A Faustus item only shows its price, so the window doesn't need room for results.
+        // 파우스트 아이템은 시세만 보여주므로 결과 자리가 필요 없다.
         double baseHeight = ViewModel.IsExchangeItem ? ExchangeHeight : BaseHeight;
         double baseMinHeight = Math.Min(BaseMinHeight, baseHeight);
         MinHeight = Math.Min(baseMinHeight * scale, area.Height);
@@ -46,7 +46,7 @@ public partial class SearchWindow : Window
         Height = Math.Min(baseHeight * scale, area.Height);
     }
 
-    /// <summary>Puts the window next to the mouse cursor, kept inside the screen's work area.</summary>
+    /// <summary>창을 마우스 커서 옆에 놓는다. 화면 작업 영역 밖으로는 나가지 않는다.</summary>
     public void PlaceNearCursor()
     {
         Native.NativeMethods.GetCursorPos(out var p);

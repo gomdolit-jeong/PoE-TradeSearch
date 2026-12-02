@@ -5,12 +5,12 @@ namespace PoETradeSearch.App;
 
 public partial class App : Application
 {
-    /// <summary>This start was made by the updater (the new version is running for the first time).</summary>
+    /// <summary>업데이트 프로그램이 다시 시작시킨 실행인지(새 버전이 처음 실행됨).</summary>
     public static bool JustUpdated { get; private set; }
 
     protected override void OnStartup(StartupEventArgs e)
     {
-        // Anything that would crash the app goes to the log first, so it can be diagnosed on another PC.
+        // 앱을 죽게 할 예외는 먼저 로그에 남겨서 다른 PC에서도 원인을 볼 수 있게 한다.
         DispatcherUnhandledException += (_, args) =>
         {
             Log.Error("처리되지 않은 오류 (UI)", args.Exception);
@@ -26,7 +26,7 @@ public partial class App : Application
             args.SetObserved();
         };
 
-        // Right after an update: wait for the old exe to exit and remove it.
+        // 업데이트 직후: 이전 exe가 끝나기를 기다렸다가 지운다.
         JustUpdated = Updater.FinishPendingUpdate(e.Args);
 
         base.OnStartup(e);

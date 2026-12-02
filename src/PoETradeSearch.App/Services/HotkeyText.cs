@@ -3,7 +3,7 @@ using PoETradeSearch.App.Native;
 
 namespace PoETradeSearch.App.Services;
 
-/// <summary>Converts between WPF keys, RegisterHotKey values and the text shown to the user ("Ctrl+D").</summary>
+/// <summary>WPF 키, RegisterHotKey 값, 사용자에게 보이는 글자("Ctrl+D") 사이를 변환한다.</summary>
 public static class HotkeyText
 {
     public static bool IsModifierKey(Key key) => key is
@@ -20,8 +20,8 @@ public static class HotkeyText
     }
 
     /// <summary>
-    /// A plain letter would fire while typing in chat, so a modifier is required, except for F1–F12.
-    /// Ctrl+C / Ctrl+V are refused because the tool itself sends Ctrl+Alt+C to the game.
+    /// 글자 키 하나만 쓰면 채팅 중에도 눌리므로 F1~F12 말고는 조합키가 필요하다.
+    /// Ctrl+C / Ctrl+V는 이 도구가 게임에 Ctrl+Alt+C를 보내기 때문에 막는다.
     /// </summary>
     public static bool IsAllowed(uint modifiers, Key key)
     {

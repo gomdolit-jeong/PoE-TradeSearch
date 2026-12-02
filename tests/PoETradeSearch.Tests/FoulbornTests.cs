@@ -3,7 +3,7 @@ using PoETradeSearch.Core.Trade;
 
 namespace PoETradeSearch.Tests;
 
-/// <summary>Foulborn (삿된) uniques. Texts are real Kakao listings.</summary>
+/// <summary>삿된 고유 아이템. 글자는 실제 카카오 매물.</summary>
 public class FoulbornTests
 {
     private const string FoulbornTimepiece = """

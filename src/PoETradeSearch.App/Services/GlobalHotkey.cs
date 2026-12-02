@@ -7,7 +7,7 @@ using PoETradeSearch.App.Native;
 namespace PoETradeSearch.App.Services;
 
 /// <summary>
-/// System-wide hotkey registered with RegisterHotKey. Raises <see cref="Pressed"/> on the UI thread.
+/// RegisterHotKey로 등록한 전역 단축키. <see cref="Pressed"/>는 UI 스레드에서 발생한다.
 /// </summary>
 public sealed class GlobalHotkey : IDisposable
 {

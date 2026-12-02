@@ -4,8 +4,8 @@ using PoETradeSearch.Core.Trade;
 namespace PoETradeSearch.Tests;
 
 /// <summary>
-/// Uses TestData/stats-subset.json: real entries copied from /api/trade/data/stats.
-/// Set POE_STATS_JSON to a full download to also run <see cref="Full_stats_file_matches_sample_items"/> against it.
+/// TestData/stats-subset.json을 쓴다: /api/trade/data/stats에서 복사한 실제 항목.
+/// POE_STATS_JSON에 전체 파일 경로를 넣으면 <see cref="Full_stats_file_matches_sample_items"/>도 그 파일로 돌린다.
 /// </summary>
 public class StatMatcherTests
 {
@@ -104,7 +104,7 @@ public class StatMatcherTests
     [Fact]
     public void Matches_opposite_wording_with_negated_value()
     {
-        // The API only lists "#% reduced Mana Cost of Skills".
+        // API에는 "#% reduced Mana Cost of Skills"만 있다.
         var m = Assert.Single(MatchItem("Rings", "10% increased Mana Cost of Skills"));
 
         Assert.Equal("#% reduced Mana Cost of Skills", m.Stat?.Text);
@@ -149,7 +149,7 @@ public class StatMatcherTests
     {
         var path = Environment.GetEnvironmentVariable("POE_STATS_JSON");
         if (string.IsNullOrEmpty(path) || !File.Exists(path))
-            return; // Optional: only runs when a full stats download is provided.
+            return; // 선택: 전체 stat 파일이 있을 때만 돈다.
 
         var full = new StatMatcher(TradeStatsLoader.Parse(File.ReadAllText(path)));
         var item = ItemTextParser.Parse("""

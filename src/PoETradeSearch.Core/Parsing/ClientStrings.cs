@@ -7,11 +7,11 @@ public enum ClientLanguage
 }
 
 /// <summary>
-/// The fixed words of the copied item text's layout, per language: header keys and rarities. These don't
-/// change between leagues. Item flags, influences and name prefixes, which do, are in Data/game-data.json
+/// 언어별로 고정된 복사 글자 형식의 말: 머리 줄 이름과 희귀도. 이것들은 시즌마다 바뀌지
+/// 않는다. 바뀌는 아이템 표시, 영향력, 이름 앞말은 Data/game-data.json
 /// (<see cref="Data.GameData"/>).
-/// Korean strings follow the Kakao client (source: Awakened PoE Trade's ko/client_strings.js, MIT).
-/// Mod markers like "(implicit)" and "(augmented)" stay in English in every client.
+/// 한글 문자열은 카카오 클라이언트 기준(출처: Awakened PoE Trade의 ko/client_strings.js, MIT).
+/// "(implicit)", "(augmented)" 같은 옵션 표시는 모든 클라이언트에서 영어 그대로다.
 /// </summary>
 public sealed class ClientStrings
 {
@@ -74,7 +74,7 @@ public sealed class ClientStrings
 
     public static IReadOnlyList<ClientStrings> All { get; } = [English, Korean];
 
-    /// <summary>The language whose header the text starts with, or null if it isn't a PoE item.</summary>
+    /// <summary>글자가 어느 언어의 머리 줄로 시작하는지. PoE 아이템이 아니면 null.</summary>
     public static ClientStrings? Detect(string text)
     {
         foreach (var s in All)

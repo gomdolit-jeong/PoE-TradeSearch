@@ -2,14 +2,14 @@ using System.Text.Json.Nodes;
 
 namespace PoETradeSearch.Core.Update;
 
-/// <summary>The newest GitHub release and its zip (from /repos/{owner}/{repo}/releases/latest).</summary>
+/// <summary>GitHub 최신 릴리스와 그 zip(/repos/{owner}/{repo}/releases/latest에서).</summary>
 public sealed record ReleaseInfo(Version Version, string Tag, string PageUrl, string ZipUrl, long ZipSize, string? Sha256)
 {
     public const string Repository = "gomdolit-jeong/PoE-TradeSearch";
     public const string LatestApiUrl = $"https://api.github.com/repos/{Repository}/releases/latest";
     public const string ReleasesPageUrl = $"https://github.com/{Repository}/releases/latest";
 
-    /// <summary>"v0.7.2" → 0.7.2. Pre-release or odd tags ("v0.8.0-beta") give null and are ignored.</summary>
+    /// <summary>"v0.7.2" → 0.7.2. 프리릴리스나 이상한 태그("v0.8.0-beta")는 null이 되어 무시된다.</summary>
     public static Version? ParseTag(string? tag)
     {
         if (string.IsNullOrWhiteSpace(tag))
@@ -18,12 +18,12 @@ public sealed record ReleaseInfo(Version Version, string Tag, string PageUrl, st
         return Version.TryParse(text, out var v) ? Normalize(v) : null;
     }
 
-    /// <summary>Compares major.minor.build only, so 0.7.1 and 0.7.1.0 are the same version.</summary>
+    /// <summary>major.minor.build만 비교해서 0.7.1과 0.7.1.0을 같은 버전으로 본다.</summary>
     public static Version Normalize(Version v) => new(v.Major, v.Minor, Math.Max(v.Build, 0));
 
     public static bool IsNewer(ReleaseInfo release, Version current) => release.Version > Normalize(current);
 
-    /// <summary>Reads the GitHub API response. Null when it isn't a usable release (draft, pre-release, no zip).</summary>
+    /// <summary>GitHub API 응답을 읽는다. 쓸 수 없는 릴리스(초안, 프리릴리스, zip 없음)면 null.</summary>
     public static ReleaseInfo? Parse(string json)
     {
         if (JsonNode.Parse(json) is not JsonObject root)
@@ -43,7 +43,7 @@ public sealed record ReleaseInfo(Version Version, string Tag, string PageUrl, st
         if (zip?["browser_download_url"]?.GetValue<string>() is not { } zipUrl)
             return null;
 
-        // GitHub gives "sha256:<hex>" for each uploaded file.
+        // GitHub는 올린 파일마다 "sha256:<16진수>"를 준다.
         var digest = zip["digest"]?.GetValue<string>();
         string? sha = digest is not null && digest.StartsWith("sha256:", StringComparison.OrdinalIgnoreCase)
             ? digest["sha256:".Length..].ToLowerInvariant()

@@ -7,7 +7,7 @@ public enum ListingModKind { Enchant, Implicit, Fractured, Explicit, Crafted }
 
 public sealed record ListingMod(string Text, ListingModKind Kind);
 
-/// <summary>One result from GET /api/trade/fetch/{ids}.</summary>
+/// <summary>GET /api/trade/fetch/{ids}의 결과 하나.</summary>
 public sealed class TradeListing
 {
     public string Id { get; init; } = "";
@@ -25,7 +25,7 @@ public sealed class TradeListing
     public bool Corrupted { get; init; }
     public List<ListingMod> Mods { get; } = [];
 
-    /// <summary>Gem level and quality from the listing's properties ("Level" / "레벨", "Quality" / "퀄리티").</summary>
+    /// <summary>매물 속성의 젬 레벨과 퀄리티("Level" / "레벨", "Quality" / "퀄리티").</summary>
     public int? GemLevel { get; private set; }
     public int? Quality { get; private set; }
 
@@ -51,7 +51,7 @@ public sealed class TradeListing
         }
     }
 
-    /// <summary>Parses the "result" array of a fetch response. Items whose data is missing are skipped.</summary>
+    /// <summary>fetch 응답의 "result" 배열을 읽는다. 데이터가 빠진 아이템은 건너뛴다.</summary>
     public static List<TradeListing> ParseFetchResponse(string json)
     {
         using var doc = JsonDocument.Parse(json);
@@ -98,8 +98,8 @@ public sealed class TradeListing
     }
 
     /// <summary>
-    /// Mods come either as plain strings or as objects with "description" (and "flags.crafted"/"fractured"),
-    /// depending on the API version, so both are accepted.
+    /// 옵션은 API 버전에 따라 그냥 문자열이거나 "description"(과 "flags.crafted"/"fractured")이 있는
+    /// 객체로 오므로 둘 다 받는다.
     /// </summary>
     private static void AddMods(TradeListing listing, JsonElement item, string property, ListingModKind kind)
     {
@@ -136,6 +136,6 @@ public sealed class TradeListing
     private static readonly System.Text.RegularExpressions.Regex Markup =
         new(@"\[(?:[^\]|]*\|)?([^\]|]*)\]", System.Text.RegularExpressions.RegexOptions.Compiled);
 
-    /// <summary>Mod texts can contain link markup: "[PlayerItemRarity|Item Rarity]" or "[Life]" → shown text only.</summary>
+    /// <summary>옵션 글자에는 링크 표기가 있을 수 있다: "[PlayerItemRarity|Item Rarity]"나 "[Life]" → 보이는 글자만.</summary>
     public static string StripMarkup(string text) => Markup.Replace(text, "$1");
 }

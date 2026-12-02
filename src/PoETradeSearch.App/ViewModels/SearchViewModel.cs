@@ -9,13 +9,13 @@ using PoETradeSearch.Core.Trade;
 
 namespace PoETradeSearch.App.ViewModels;
 
-/// <summary>Three-way choice shown as segmented buttons: 상관없음 / 예 / 아니오.</summary>
+/// <summary>여러 칸 버튼으로 보이는 세 가지 선택: 상관없음 / 예 / 아니오.</summary>
 public enum TriState { Any, Yes, No }
 
 /// <summary>
-/// Everything the search window shows and edits: the item's conditions (filled from
-/// <see cref="TradeQueryOptions.DefaultsFor"/>), the mod rows and the results. <see cref="BuildOptions"/> turns
-/// the current state back into a trade query; the window only binds to it.
+/// 검색 창이 보여주고 고치는 모든 것: 아이템 조건(
+/// <see cref="TradeQueryOptions.DefaultsFor"/>로 채움), 옵션 줄, 결과. <see cref="BuildOptions"/>가
+/// 지금 상태를 거래소 쿼리로 되돌린다. 창은 바인딩만 한다.
 /// </summary>
 public sealed partial class SearchViewModel : ObservableObject
 {
@@ -43,14 +43,14 @@ public sealed partial class SearchViewModel : ObservableObject
             IsExchangeItem = true;
             ExchangePriceText = price;
             ExchangeChangeText = exchangePrices.Change7DaysText(exchangeId) is { } change ? $"7일 변화 {change}" : "";
-            if (exchangePrices.DivineChaos is { } div && exchangeId != "divine") // the divine's own price already says it
+            if (exchangePrices.DivineChaos is { } div && exchangeId != "divine") // 디바인은 자기 가격이 이미 그 값이다
                 ExchangeDivineText = $"기준: 1 디바인 = 약 {div:0} 카오스";
         }
 
         var defaults = TradeQueryOptions.DefaultsFor(item, gems);
         _transfiguredGem = defaults.TransfiguredGem;
 
-        // Header
+        // 머리 부분
         ItemName = (item.Foulborn ? "삿된 " : "") + (item.Name ?? item.DisplayBaseType ?? "알 수 없는 아이템");
         RarityBrush = Palette.Rarity(item.Rarity);
         RarityText = RarityName(item.Rarity);
@@ -59,10 +59,10 @@ public sealed partial class SearchViewModel : ObservableObject
             ? "고유 아이템은 이름과 베이스로 검색합니다. 옵션을 체크하면 그 수치 이상으로 굴린 것만 찾습니다."
             : null;
 
-        // 아이템 row
+        // 아이템 줄
         BaseTypeLabel = item.Rarity == ItemRarity.Magic ? "베이스 일치 (마법 아이템 미지원)" : $"베이스 일치: {item.BaseType}";
         UseBaseType = defaults.UseBaseType;
-        // Uniques, gems and currency always search by name/base, so the chip would do nothing.
+        // 고유, 젬, 화폐는 늘 이름/베이스로 검색하므로 칩이 하는 일이 없다.
         CanChangeBaseType = item.Rarity is ItemRarity.Rare or ItemRarity.Normal;
         foreach (var flag in GameData.Current.SearchableFlags.Where(f => item.HasFlag(f.Id)))
             AddChip(new ChipViewModel
@@ -77,7 +77,7 @@ public sealed partial class SearchViewModel : ObservableObject
                 IsChecked = defaults.Influences.Contains(influence),
             });
         if (defaults.Foulborn is not null)
-            // Foulborn copy → "삿된 아이템만"; normal unique → "삿된 아이템 제외" (a Foulborn copy lacks one of its mods).
+            // 삿된 버전 → "삿된 아이템만", 일반 고유 → "삿된 아이템 제외"(삿된 버전은 옵션 하나가 없다).
             AddChip(new ChipViewModel
             {
                 Kind = ChipViewModel.ChipKind.Foulborn, Id = "foulborn",
@@ -92,7 +92,7 @@ public sealed partial class SearchViewModel : ObservableObject
         Mode = defaults.Mode;
         Corrupted = defaults.Corrupted switch { true => TriState.Yes, false => TriState.No, null => TriState.Any };
 
-        // 수치: item level (cluster jewels start at their bracket), gem level and quality
+        // 수치: 아이템 레벨(스킬 군 주얼은 구간 시작값부터), 젬 레벨, 퀄리티
         bool gem = item.Rarity == ItemRarity.Gem;
         ShowItemLevel = item.ItemLevel is not null;
         ItemLevelOn = defaults.ItemLevelMin is not null;
@@ -127,7 +127,7 @@ public sealed partial class SearchViewModel : ObservableObject
 
     public ParsedItem Item { get; }
 
-    // ---------------- Header ----------------
+    // ---------------- 머리 부분 ----------------
 
     public string ItemName { get; }
     public string RarityText { get; }
@@ -135,11 +135,11 @@ public sealed partial class SearchViewModel : ObservableObject
     public string ItemInfo { get; }
     public string? NameTooltip { get; }
 
-    // ---------------- Faustus (Currency Exchange) ----------------
+    // ---------------- 파우스트(화폐 거래소) ----------------
 
     /// <summary>
-    /// True when Faustus trades this item and poe.ninja has its price: the window then shows that price
-    /// instead of searching the trade site, whose few stash listings for such items are mostly odd prices.
+    /// 파우스트에서 교환되고 poe.ninja에 시세가 있는 아이템이면 true. 그러면 창은 거래소를 검색하지 않고
+    /// 그 시세를 보여준다. 이런 아이템의 거래소 매물은 적고 대부분 가격이 엉뚱하다.
     /// </summary>
     public bool IsExchangeItem { get; }
     public bool ShowTradeSearch => !IsExchangeItem;
@@ -149,21 +149,21 @@ public sealed partial class SearchViewModel : ObservableObject
     public string ExchangeDivineText { get; } = "";
 
     /// <summary>
-    /// The trade site's static id of the item if it may be something Faustus trades (currency, fragments,
-    /// essences, cards...). Equipment, gems and uniques are never looked up.
+    /// 파우스트에서 교환될 수 있는 아이템(화폐, 조각, 에센스, 카드...)이면 거래소 static id.
+    /// 장비, 젬, 고유 아이템은 찾아보지 않는다.
     /// </summary>
     public static string? ExchangeItemIdFor(ParsedItem item, CurrencyCatalog currencies) =>
         item.Rarity is ItemRarity.Rare or ItemRarity.Magic or ItemRarity.Unique or ItemRarity.Gem
             ? null
             : (currencies.FindByName(item.BaseType) ?? currencies.FindByName(item.Name))?.Id;
 
-    // ---------------- Conditions ----------------
+    // ---------------- 조건 ----------------
 
     public string BaseTypeLabel { get; }
     public bool CanChangeBaseType { get; }
     [ObservableProperty] private bool _useBaseType;
 
-    /// <summary>Item flag, influence and Foulborn chips that apply to this item.</summary>
+    /// <summary>이 아이템에 해당하는 표시, 영향력, 삿된 아이템 칩.</summary>
     public ObservableCollection<ChipViewModel> Chips { get; } = [];
 
     [ObservableProperty] private TradeMode _mode;
@@ -197,11 +197,11 @@ public sealed partial class SearchViewModel : ObservableObject
     public ObservableCollection<ModFilterRow> Mods { get; } = [];
     public bool HasMods => Mods.Count > 0 && !IsExchangeItem;
 
-    // ---------------- Results ----------------
+    // ---------------- 결과 ----------------
 
     public ObservableCollection<ListingView> Results { get; } = [];
 
-    /// <summary>false = cheapest first, true = newest first. Changing it searches again.</summary>
+    /// <summary>false = 가격 낮은 순, true = 최신순. 바꾸면 다시 검색한다.</summary>
     [ObservableProperty] private bool _newestFirst;
 
     [ObservableProperty]
@@ -212,7 +212,7 @@ public sealed partial class SearchViewModel : ObservableObject
     [ObservableProperty] [NotifyCanExecuteChangedFor(nameof(LoadMoreCommand))] private bool _hasMore;
     [ObservableProperty] [NotifyCanExecuteChangedFor(nameof(OpenWebCommand))] private bool _hasSearch;
 
-    /// <summary>Opens a URL in the browser; replaced in tests.</summary>
+    /// <summary>브라우저로 주소를 연다. 테스트에서는 바꿔 끼운다.</summary>
     public Action<string> OpenUrl { get; set; } = url =>
         System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(url) { UseShellExecute = true });
 
@@ -223,8 +223,8 @@ public sealed partial class SearchViewModel : ObservableObject
     }
 
     /// <summary>
-    /// Turning "분열된 아이템만" off also turns every fractured row's "분열" toggle off (normal items wanted);
-    /// each row can still be switched back on by itself.
+    /// "분열된 아이템만"을 끄면 분열된 옵션 줄의 "분열" 토글도 모두 끈다(일반 아이템을 찾는다는 뜻이므로).
+    /// 각 줄은 따로 다시 켤 수 있다.
     /// </summary>
     private void Chip_PropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
@@ -240,9 +240,9 @@ public sealed partial class SearchViewModel : ObservableObject
             await SearchAsync();
     }
 
-    // ---------------- Query ----------------
+    // ---------------- 쿼리 ----------------
 
-    /// <summary>The trade query for the current state of the window.</summary>
+    /// <summary>창의 지금 상태에 해당하는 거래소 쿼리.</summary>
     public TradeQueryOptions BuildOptions()
     {
         var options = new TradeQueryOptions
@@ -279,7 +279,7 @@ public sealed partial class SearchViewModel : ObservableObject
         return options;
     }
 
-    // ---------------- Commands ----------------
+    // ---------------- 명령 ----------------
 
     private bool CanSearch() => !IsBusy;
 
@@ -287,7 +287,7 @@ public sealed partial class SearchViewModel : ObservableObject
     public async Task SearchAsync()
     {
         if (IsExchangeItem)
-            return; // Faustus item: the price is shown instead of trade listings
+            return; // 파우스트 아이템: 거래소 매물 대신 시세를 보여준다
         _cts?.Cancel();
         _cts = new CancellationTokenSource();
         var ct = _cts.Token;
@@ -361,8 +361,8 @@ public sealed partial class SearchViewModel : ObservableObject
         var listings = await _api.FetchAsync(next, _lastSearch.QueryId, ct);
         var rates = await RatesAsync();
 
-        // Cheapest first: re-sort everything loaded so far by its value at Faustus rates (chaos prices above
-        // the divine ratio go after the cheaper divine ones), then number the rows again.
+        // 싼 순서: 지금까지 불러온 결과를 모두 파우스트 비율로 환산해 다시 정렬하고(디바인 비율보다 비싼
+        // 카오스 가격은 더 싼 디바인 매물 뒤로 간다), 번호를 다시 매긴다.
         IReadOnlyList<TradeListing> all = Results.Select(r => r.Listing).Concat(listings).ToList();
         if (rates is not null && !NewestFirst)
             all = ExchangePrices.SortByValue(all, l => rates.ChaosValueOf(l.PriceAmount, l.PriceCurrency));
@@ -373,7 +373,7 @@ public sealed partial class SearchViewModel : ObservableObject
         Status = $"{_lastSearch.Total:N0}개 중 {Results.Count}개";
     }
 
-    /// <summary>Faustus rates if they arrive within a few seconds (they load while the trade site is searched).</summary>
+    /// <summary>몇 초 안에 오면 파우스트 비율(거래소를 검색하는 동안 같이 받는다).</summary>
     private async Task<ExchangePrices?> RatesAsync()
     {
         if (_rates is null)
@@ -402,9 +402,9 @@ public sealed partial class SearchViewModel : ObservableObject
 
     public void Cancel() => _cts?.Cancel();
 
-    // ---------------- Helpers ----------------
+    // ---------------- 도우미 ----------------
 
-    /// <summary>Names the conditions that most often cause an empty result, so the user knows what to relax.</summary>
+    /// <summary>결과가 없을 때 흔한 원인이 되는 조건을 짚어 줘서 무엇을 풀지 알게 한다.</summary>
     public string EmptyResultHint()
     {
         var strict = new List<string>();

@@ -23,7 +23,7 @@ public class TradeQueryBuilderTests
         var body = TradeQueryBuilder.Build(new TradeQueryOptions { Item = Rare() });
 
         Assert.Equal("asc", body["sort"]!["price"]!.GetValue<string>());
-        Assert.Equal("available", body["query"]!["status"]!["option"]!.GetValue<string>()); // instant buyout + in person
+        Assert.Equal("available", body["query"]!["status"]!["option"]!.GetValue<string>()); // 즉시 구매 + 직접 거래
     }
 
     [Fact]
@@ -116,7 +116,7 @@ public class ItemConditionTests
         Assert.True(defaults.FracturedItem);
         Assert.Equal(["shaper"], defaults.Influences);
         Assert.Equal(5, defaults.LinksMin);
-        Assert.Null(defaults.Corrupted); // rares: corrupted state doesn't matter by default
+        Assert.Null(defaults.Corrupted); // 희귀: 기본으로 타락 여부는 상관없음
         Assert.False(defaults.UseBaseType);
     }
 
@@ -221,7 +221,7 @@ public class CurrencyCatalogTests
     }
 }
 
-/// <summary>Hits the real trade API. Runs only when POE_LIVE_TEST=1 so normal test runs stay offline.</summary>
+/// <summary>실제 거래소 API를 부른다. POE_LIVE_TEST=1일 때만 돌아서 평소 테스트는 오프라인이다.</summary>
 public class LiveTradeApiTests
 {
     [Theory]
@@ -295,10 +295,10 @@ public class TradeModeTests
 public class RateLimiterTests
 {
     [Theory]
-    [InlineData("5:10:60,15:60:300", "1:10:0,1:60:0", 0)]   // plenty left
-    [InlineData("5:10:60,15:60:300", "5:10:0,6:60:0", 10)]  // 10 s window full → wait it out
-    [InlineData("5:10:60,15:60:300", "3:10:0,15:60:0", 60)] // 60 s window full
-    [InlineData("5:10:60,15:60:300", "6:10:60,6:60:0", 60)] // already banned for 60 s
+    [InlineData("5:10:60,15:60:300", "1:10:0,1:60:0", 0)]   // 여유 있음
+    [InlineData("5:10:60,15:60:300", "5:10:0,6:60:0", 10)]  // 10초 구간이 꽉 참 → 지날 때까지 기다림
+    [InlineData("5:10:60,15:60:300", "3:10:0,15:60:0", 60)] // 60초 구간이 꽉 참
+    [InlineData("5:10:60,15:60:300", "6:10:60,6:60:0", 60)] // 이미 60초 차단 중
     public void Computes_wait_from_headers(string limits, string state, int expectedSeconds)
     {
         Assert.Equal(TimeSpan.FromSeconds(expectedSeconds), RateLimiter.ComputeBlock(limits, state));
@@ -307,7 +307,7 @@ public class RateLimiterTests
 
 public class TradeListingTests
 {
-    // Shape copied from a real /api/trade/fetch response, with made-up seller and item data.
+    // 실제 /api/trade/fetch 응답 모양을 따르고, 판매자와 아이템 데이터는 지어낸 것.
     private const string FetchJson = """
         {"result":[
           {"id":"aaa","listing":{"indexed":"2026-11-27T13:22:10Z",

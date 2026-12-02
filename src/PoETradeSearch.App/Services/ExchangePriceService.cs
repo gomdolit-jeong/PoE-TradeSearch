@@ -4,8 +4,8 @@ using PoETradeSearch.Core.Trade;
 namespace PoETradeSearch.App.Services;
 
 /// <summary>
-/// Faustus (Currency Exchange) prices from poe.ninja, loaded the first time a stackable item is searched and
-/// kept for a while per league (poe.ninja itself updates about every 15 minutes).
+/// poe.ninja의 파우스트(화폐 거래소) 시세. 쌓이는 아이템을 처음 검색할 때 받아서
+/// 리그별로 잠시 보관한다(poe.ninja 자체도 약 15분마다 갱신된다).
 /// </summary>
 public sealed class ExchangePriceService(HttpClient http)
 {

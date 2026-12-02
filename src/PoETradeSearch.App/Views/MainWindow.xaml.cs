@@ -10,9 +10,9 @@ using PoETradeSearch.App.ViewModels;
 namespace PoETradeSearch.App.Views;
 
 /// <summary>
-/// Settings window. Settings, data and the search flow are in <see cref="MainViewModel"/>; this class does the
-/// parts that need a real window: the global hotkey (it needs a window handle), capturing a new hotkey from the
-/// keyboard, opening search windows and the "running" overlay.
+/// 설정 창. 설정, 데이터, 검색 흐름은 <see cref="MainViewModel"/>에 있고, 이 클래스는 실제 창이 필요한
+/// 부분만 한다: 전역 단축키(창 핸들이 필요), 키보드로 새 단축키 받기,
+/// 검색 창 열기, "실행 중" 표시.
 /// </summary>
 public partial class MainWindow : Window
 {
@@ -51,7 +51,7 @@ public partial class MainWindow : Window
             await _vm.InitializeAsync();
             await DevTools.RunCommandLineAsync(this, _vm, () => _searchWindow);
         };
-        // Check whenever the user comes back to this window (e.g. after starting the game).
+        // 사용자가 이 창으로 돌아올 때마다 확인한다(예: 게임을 켠 뒤).
         Activated += (_, _) => _vm.CheckRunningGameElevation();
         Closed += (_, _) =>
         {
@@ -77,7 +77,7 @@ public partial class MainWindow : Window
 
     private void UpdateOverlay()
     {
-        // Only over PoE (or this app's own windows, e.g. while moving the badge); hidden during other games.
+        // PoE(또는 표시를 옮기는 중인 이 앱 창) 위에서만 보이고, 다른 게임 중에는 숨긴다.
         if (_vm.ShowOverlay && _overlayContextInFront)
         {
             if (!_overlay.IsVisible)
@@ -89,13 +89,13 @@ public partial class MainWindow : Window
         }
     }
 
-    // ---------------- Which window is in front ----------------
+    // ---------------- 앞에 있는 창 ----------------
 
     private readonly DispatcherTimer _foregroundTimer = new() { Interval = TimeSpan.FromMilliseconds(400) };
     private IntPtr _lastForeground;
     private bool _overlayContextInFront;
 
-    /// <summary>Checks the foreground window a few times a second; only a change of window costs a process lookup.</summary>
+    /// <summary>1초에 몇 번 앞에 있는 창을 확인한다. 창이 바뀔 때만 프로세스를 찾아본다.</summary>
     private void CheckForeground()
     {
         var hwnd = NativeMethods.GetForegroundWindow();
@@ -131,7 +131,7 @@ public partial class MainWindow : Window
         _overlay.Position = null;
     }
 
-    /// <summary>Only one search window at a time: a new hotkey press replaces the previous one.</summary>
+    /// <summary>검색 창은 한 번에 하나: 단축키를 새로 누르면 이전 창을 바꾼다.</summary>
     private void OpenSearchWindow(SearchViewModel search)
     {
         _searchWindow?.Close();
@@ -143,7 +143,7 @@ public partial class MainWindow : Window
         _searchWindow.Activate();
     }
 
-    // ---------------- Hotkey ----------------
+    // ---------------- 단축키 ----------------
 
     private AppSettings Settings => _vm.Settings;
     private string HotkeyDescription => HotkeyText.Describe(Settings.HotkeyModifiers, Settings.HotkeyKey);
@@ -169,7 +169,7 @@ public partial class MainWindow : Window
         }
     }
 
-    // While the box has focus the global hotkey is released, so pressing the current combination reaches the box.
+    // 칸에 포커스가 있는 동안은 전역 단축키를 풀어서, 지금 조합을 눌러도 칸으로 들어오게 한다.
     private void HotkeyBox_GotKeyboardFocus(object sender, KeyboardFocusChangedEventArgs e)
     {
         _hotkey?.Dispose();
@@ -192,11 +192,11 @@ public partial class MainWindow : Window
 
         if (key == Key.Escape)
         {
-            ClearHotkeyFocus(); // restores the previous hotkey
+            ClearHotkeyFocus(); // 이전 단축키를 되돌린다
             return;
         }
         if (HotkeyText.IsModifierKey(key))
-            return; // wait for the actual key
+            return; // 실제 키를 기다린다
 
         uint modifiers = HotkeyText.ToModifiers(Keyboard.Modifiers);
         uint vk = (uint)KeyInterop.VirtualKeyFromKey(key);

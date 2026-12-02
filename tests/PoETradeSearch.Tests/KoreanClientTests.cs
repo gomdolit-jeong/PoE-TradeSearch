@@ -3,7 +3,7 @@ using PoETradeSearch.Core.Trade;
 
 namespace PoETradeSearch.Tests;
 
-/// <summary>Korean (Kakao) client text. Stat texts below are copied from poe.kakaogames.com/api/trade/data/stats.</summary>
+/// <summary>한글(카카오) 클라이언트 글자. 아래 stat 글자는 poe.kakaogames.com/api/trade/data/stats에서 복사했다.</summary>
 public class KoreanClientTests
 {
     private const string KoreanAxe = """
@@ -103,7 +103,7 @@ public class KoreanClientTests
         var matches = KakaoMatcher.Match(item);
         Assert.Equal("explicit.stat_474294393", matches[0].Stat?.Id);
         Assert.Equal([-10.0], matches[0].Values);
-        Assert.Equal("explicit.stat_681332047", matches[1].Stat?.Id); // ring: global attack speed
+        Assert.Equal("explicit.stat_681332047", matches[1].Stat?.Id); // 반지: 전역 공격 속도
         Assert.Equal("accessory.ring", ItemCategories.FromItemClass(item.ItemClass));
     }
 

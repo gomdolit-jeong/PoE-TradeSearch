@@ -4,12 +4,12 @@ using PoETradeSearch.Core.Parsing;
 
 namespace PoETradeSearch.Core.Trade;
 
-/// <summary>A mod from the item matched to a trade stat.</summary>
-/// <param name="Source">Item mod lines this match covers (two for multi-line stats).</param>
-/// <param name="Stat">Matched trade stat, or null if nothing matched.</param>
-/// <param name="AlternativeIds">Other stat IDs with exactly the same text (the trade site has a few duplicates).</param>
-/// <param name="Values">Values for the stat's "#" placeholders, already negated when "reduced" was matched to "increased".</param>
-/// <param name="SearchValue">The value the trade site filters on: the single value, or the average for "Adds # to #".</param>
+/// <summary>거래소 stat에 맞춘 아이템 옵션 하나.</summary>
+/// <param name="Source">이 매칭이 다루는 아이템 옵션 줄(여러 줄 옵션이면 두 줄).</param>
+/// <param name="Stat">맞춘 거래소 stat. 맞는 게 없으면 null.</param>
+/// <param name="AlternativeIds">글자가 완전히 같은 다른 stat ID들(거래소에 몇 개 중복이 있다).</param>
+/// <param name="Values">stat의 "#" 자리 값들. "감소"를 "증가"에 맞췄으면 이미 부호를 뒤집었다.</param>
+/// <param name="SearchValue">거래소가 거르는 값: 값 하나, 또는 "# ~ # 추가"면 평균.</param>
 public sealed record MatchedMod(
     IReadOnlyList<ItemMod> Source,
     StatDefinition? Stat,
@@ -21,22 +21,22 @@ public sealed record MatchedMod(
     public string DisplayText => string.Join(" / ", Source.Select(s => s.Text));
 
     /// <summary>
-    /// The tier's range in the same units as <see cref="SearchValue"/> (averaged for "Adds # to #"), when the item
-    /// text came from the advanced copy. "물리 피해 11(11-14)~23(21-25) 추가" → 16–19.5.
+    /// 상세 복사에서 온 글자일 때, <see cref="SearchValue"/>와 같은 단위의 티어 범위("# ~ # 추가"면 평균).
+    /// "물리 피해 11(11-14)~23(21-25) 추가" → 16~19.5.
     /// </summary>
     public ValueRange? SearchRange { get; init; }
 
-    /// <summary>Which numbers of the item line (0-based, across joined lines) the stat's "#" placeholders took.</summary>
+    /// <summary>stat의 "#" 자리가 아이템 줄의 몇 번째 숫자(0부터, 이어진 줄 전체 기준)를 가져갔는지.</summary>
     internal IReadOnlyList<int> ValueOrdinals { get; init; } = [];
     internal bool Negated { get; init; }
 }
 
 /// <summary>
-/// Maps parsed item mods to trade stat IDs.
+/// 읽은 아이템 옵션을 거래소 stat ID에 맞춘다.
 /// <para>
-/// Every stat text and item line is reduced to a "shape" key where each number or "#" (with its sign) becomes "#".
-/// Candidates with the same shape are then checked with a regex built from the stat text, so stats that contain
-/// literal numbers ("...you gain its Modifiers for 60 seconds") only match the right lines.
+/// stat 글자와 아이템 줄은 모두 숫자나 "#"(부호 포함)을 "#"로 바꾼 "모양" 키로 줄인다.
+/// 모양이 같은 후보는 stat 글자로 만든 정규식으로 다시 확인해서, 글자 안에 숫자가 그대로 있는 stat
+/// ("...60초 동안 그 옵션을 얻음")은 맞는 줄에만 맞춰진다.
 /// </para>
 /// </summary>
 public sealed partial class StatMatcher
@@ -59,10 +59,10 @@ public sealed partial class StatMatcher
         ("증가", "감소"), ("감소", "증가"),
     ];
 
-    /// <summary>How "local" stats are marked: " (Local)" on the global site, "(특정)" on Kakao.</summary>
+    /// <summary>"특정" stat 표시: 글로벌은 " (Local)", 카카오는 "(특정)".</summary>
     private static readonly string[] LocalSuffixes = [" (Local)", "(특정)"];
 
-    // Key: "group|shape", value: candidates in the order the API lists them.
+    // 키: "묶음|모양", 값: API가 주는 순서대로의 후보.
     private readonly Dictionary<string, List<Candidate>> _byShape = new(StringComparer.Ordinal);
 
     public int StatCount { get; }
@@ -70,7 +70,7 @@ public sealed partial class StatMatcher
     [GeneratedRegex(@"[+-]?(?:#|\d+(?:\.\d+)?)")]
     private static partial Regex NumberOrPlaceholderRegex();
 
-    // Same number pattern the parser uses for ItemMod.Values, so ordinals line up with Values/Ranges.
+    // 파서가 ItemMod.Values에 쓰는 것과 같은 숫자 패턴이라 순번이 Values/Ranges와 맞는다.
     [GeneratedRegex(@"[+-]?\d+(?:\.\d+)?")]
     private static partial Regex NumberOnlyRegex();
 
@@ -87,18 +87,18 @@ public sealed partial class StatMatcher
         _timeless = TimelessLeaders(_byShape.Values.SelectMany(l => l).Select(c => c.Stat));
     }
 
-    // ---------------- Timeless jewels ----------------
+    // ---------------- 무궁한 주얼 ----------------
 
-    /// <summary>Trade site's seed stats for timeless jewels (one per leader): "explicit.pseudo_timeless_jewel_caspiro".</summary>
+    /// <summary>무궁한 주얼의 거래소 시드 stat(지도자마다 하나): "explicit.pseudo_timeless_jewel_caspiro".</summary>
     public const string TimelessStatPrefix = "explicit.pseudo_timeless_jewel_";
 
     private readonly IReadOnlyList<(string Leader, StatDefinition Stat)> _timeless;
 
-    // Korean particles after a name in the trade text: "카디로를", "지바쿠아의", "도미누스가".
+    // 거래소 글자에서 이름 뒤에 붙는 조사: "카디로를", "지바쿠아의", "도미누스가".
     private static readonly char[] KoreanParticles = ['를', '을', '의', '가', '이', '은', '는'];
 
     /// <summary>
-    /// The leader's name in each timeless stat: the one word no other timeless stat has
+    /// 무궁한 주얼 stat마다의 지도자 이름: 다른 무궁한 주얼 stat에는 없는 단 하나의 낱말
     /// ("카스피로를 기념하기 위해 제작한 주화 #개" → "카스피로", "Commissioned # coins to commemorate Caspiro" → "Caspiro").
     /// </summary>
     private static List<(string, StatDefinition)> TimelessLeaders(IEnumerable<StatDefinition> stats)
@@ -119,9 +119,9 @@ public sealed partial class StatMatcher
     }
 
     /// <summary>
-    /// The game words the seed line differently from the trade site in Korean
+    /// 한글에서는 게임의 시드 줄 표현이 거래소와 다르다
     /// ("카스피로(...)의 기념 주화로 제작한 주화 36360개" vs "카스피로를 기념하기 위해 제작한 주화 #개"),
-    /// so a line with a number that names a leader is matched to that leader's stat, the number being the seed.
+    /// 그래서 숫자가 있고 지도자 이름이 나오는 줄을 그 지도자의 stat에 맞추고, 그 숫자를 시드로 본다.
     /// </summary>
     private MatchedMod? TryMatchTimeless(ItemMod mod)
     {
@@ -131,7 +131,7 @@ public sealed partial class StatMatcher
         {
             if (!Regex.IsMatch(mod.Text, $@"(^|\s){Regex.Escape(leader)}(\W|[가-힣]|$)"))
                 continue;
-            // The seed is searched exactly; its "(2000-160000)" range from the advanced copy isn't kept.
+            // 시드는 정확한 값으로 검색한다. 상세 복사의 "(2000-160000)" 범위는 쓰지 않는다.
             return new MatchedMod([mod], stat, [], mod.Values, mod.Values[0]);
         }
         return null;
@@ -139,7 +139,7 @@ public sealed partial class StatMatcher
 
     public IReadOnlyList<MatchedMod> Match(ParsedItem item)
     {
-        // Weapon and armour defence/damage mods are "local" (they modify the item itself).
+        // 무기와 방어구의 방어/피해 옵션은 "특정" 옵션이다(아이템 자체를 바꾼다).
         var category = ItemCategories.FromItemClass(item.ItemClass);
         bool preferLocal = category is not null &&
                            (category.StartsWith("weapon.", StringComparison.Ordinal) ||
@@ -150,7 +150,7 @@ public sealed partial class StatMatcher
         {
             var mod = item.Mods[i];
 
-            // Multi-line stats: try this line joined with the next one first.
+            // 여러 줄 옵션: 먼저 이 줄과 다음 줄을 이어서 맞춰 본다.
             if (i + 1 < item.Mods.Count && item.Mods[i + 1].Type == mod.Type)
             {
                 var joined = mod.Text + "\n" + item.Mods[i + 1].Text;
@@ -171,7 +171,7 @@ public sealed partial class StatMatcher
         return results;
     }
 
-    /// <summary>Turns the source lines' tier ranges into a range for the search value.</summary>
+    /// <summary>원래 줄들의 티어 범위를 검색 값의 범위로 바꾼다.</summary>
     private static MatchedMod WithRange(MatchedMod match)
     {
         var values = match.Source.SelectMany(s => s.Values).ToList();
@@ -180,7 +180,7 @@ public sealed partial class StatMatcher
             !match.ValueOrdinals.Any(o => o < ranges.Count && ranges[o] is not null))
             return match;
 
-        // A number without its own range (fixed part of a hybrid roll) counts as exactly its value.
+        // 자기 범위가 없는 숫자(혼합 수치의 고정 부분)는 그 값 그대로 친다.
         double lo = match.ValueOrdinals.Average(o => ranges[o]?.Min ?? values[o]);
         double hi = match.ValueOrdinals.Average(o => ranges[o]?.Max ?? values[o]);
         var range = match.Negated ? new ValueRange(-hi, -lo) : new ValueRange(lo, hi);
@@ -192,7 +192,7 @@ public sealed partial class StatMatcher
         if (!TypeToGroup.TryGetValue(type, out var group))
             return null;
 
-        // Fractured/crafted/... mods that the API doesn't list separately fall back to explicit.
+        // API가 따로 나열하지 않는 분열/제작/... 옵션은 일반 옵션(explicit)으로 찾는다.
         string[] groups = group == "explicit" ? ["explicit"] : [group, "explicit"];
 
         foreach (var g in groups)
@@ -201,7 +201,7 @@ public sealed partial class StatMatcher
             if (result is not null)
                 return result;
 
-            // "10% reduced Mana Cost" is usually listed only as "#% increased Mana Cost" with a negative value.
+            // "마나 소모 10% 감소"는 보통 "마나 소모 #% 증가"에 음수 값으로만 있다.
             foreach (var (from, to) in OppositeWords)
             {
                 var swapped = Regex.Replace(text, $@"\b{from}\b", to);
@@ -220,7 +220,7 @@ public sealed partial class StatMatcher
     {
         var shape = Shape(text);
 
-        // On weapons/armour prefer local stats; elsewhere use the plain stat and only then try local.
+        // 무기/방어구는 특정 옵션을 먼저, 그 밖에는 일반 옵션을 먼저 보고 그다음에 특정 옵션을 본다.
         var local = LocalSuffixes.Select(suffix => (Shape: shape + suffix, Suffix: suffix));
         (string Shape, string Suffix)[] shapes = preferLocal
             ? [.. local, (shape, "")]
@@ -231,7 +231,7 @@ public sealed partial class StatMatcher
             if (!_byShape.TryGetValue(Key(group, s), out var candidates))
                 continue;
 
-            // Local candidates carry the suffix in their regex, so match against the text with it appended.
+            // 특정 옵션 후보는 정규식에 꼬리가 들어 있으므로 글자 뒤에 꼬리를 붙여서 맞춘다.
             var input = text + suffix;
 
             var matching = new List<(Candidate Candidate, List<double> Values, List<int> Ordinals)>();
@@ -265,12 +265,12 @@ public sealed partial class StatMatcher
 
     private static string Key(string group, string shape) => group + "|" + shape;
 
-    /// <summary>"+52 to maximum Life" and "+# to maximum Life" both become "# to maximum Life".</summary>
+    /// <summary>"+52 to maximum Life"와 "+# to maximum Life"는 둘 다 "# to maximum Life"가 된다.</summary>
     internal static string Shape(string text) => NumberOrPlaceholderRegex().Replace(text, "#");
 
     /// <summary>
-    /// Regex that matches item text against a stat text: "#" captures a number, literal numbers must match exactly,
-    /// and a "+"/"-" sign is optional so "-5% to Fire Resistance" still matches "+#% to Fire Resistance".
+    /// 아이템 글자를 stat 글자에 맞추는 정규식: "#"는 숫자를 잡고, 글자 안 숫자는 정확히 같아야 하며,
+    /// "+"/"-" 부호는 있어도 없어도 되어 "-5% to Fire Resistance"도 "+#% to Fire Resistance"에 맞는다.
     /// </summary>
     private static Regex BuildRegex(string statText)
     {
@@ -297,8 +297,8 @@ public sealed partial class StatMatcher
         public StatDefinition Stat { get; } = stat;
 
         /// <summary>
-        /// The "#" values, plus which number of the text each one is (counting every number, literal or not),
-        /// so the matching tier ranges can be looked up on the item line.
+        /// "#" 값들과, 각 값이 글자의 몇 번째 숫자인지(글자 안 숫자까지 모두 센다).
+        /// 그래야 아이템 줄에서 맞는 티어 범위를 찾을 수 있다.
         /// </summary>
         public (List<double> Values, List<int> Ordinals)? TryExtract(string text)
         {

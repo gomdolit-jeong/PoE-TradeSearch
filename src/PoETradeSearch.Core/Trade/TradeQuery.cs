@@ -4,7 +4,7 @@ using PoETradeSearch.Core.Parsing;
 
 namespace PoETradeSearch.Core.Trade;
 
-/// <summary>Minimum sockets per colour; null = no requirement for that colour.</summary>
+/// <summary>색깔별 최소 홈 개수. null이면 그 색은 조건 없음.</summary>
 public readonly record struct SocketColours(int? Red, int? Green, int? Blue, int? White)
 {
     public bool Any => Red is not null || Green is not null || Blue is not null || White is not null;
@@ -12,17 +12,17 @@ public readonly record struct SocketColours(int? Red, int? Green, int? Blue, int
 
 public enum TradeMode
 {
-    /// <summary>Instant buyout from merchant tabs (gold fee) plus online sellers for in-person trade.</summary>
+    /// <summary>상인 탭 즉시 구매(골드 수수료)와 직접 거래할 온라인 판매자 모두.</summary>
     InstantAndInPerson,
-    /// <summary>Only merchant tab listings: buy without the seller, pay a gold fee.</summary>
+    /// <summary>상인 탭 매물만: 판매자 없이 사고 골드 수수료를 낸다.</summary>
     InstantOnly,
-    /// <summary>Only sellers online right now, traded by whisper.</summary>
+    /// <summary>지금 온라인인 판매자만. 귓속말로 거래한다.</summary>
     InPersonOnly,
-    /// <summary>Everything, including offline sellers.</summary>
+    /// <summary>오프라인 판매자까지 모두.</summary>
     Any,
 }
 
-/// <summary>One stat row in the search window: enabled flag plus optional min/max.</summary>
+/// <summary>검색 창의 옵션 한 줄: 켜짐 여부와 선택적인 최소/최대.</summary>
 public sealed class StatFilter
 {
     public required string StatId { get; init; }
@@ -31,25 +31,25 @@ public sealed class StatFilter
     public double? Max { get; set; }
 }
 
-/// <summary>Everything needed to build a trade search request for one item.</summary>
+/// <summary>아이템 하나의 거래소 검색 요청을 만드는 데 필요한 모든 것.</summary>
 public sealed class TradeQueryOptions
 {
     public required ParsedItem Item { get; init; }
     public List<StatFilter> Stats { get; } = [];
 
-    /// <summary>Search only this exact base type (e.g. "Amethyst Ring"). Uniques always use name + base.</summary>
+    /// <summary>이 베이스(예: "Amethyst Ring")만 검색한다. 고유 아이템은 늘 이름 + 베이스를 쓴다.</summary>
     public bool UseBaseType { get; set; }
 
     public int? ItemLevelMin { get; set; }
-    /// <summary>Which listings to show: merchant-tab instant buyouts (cost gold), in-person trades, or both.</summary>
+    /// <summary>어떤 매물을 볼지: 상인 탭 즉시 구매(골드 비용), 직접 거래, 또는 둘 다.</summary>
     public TradeMode Mode { get; set; } = TradeMode.InstantAndInPerson;
 
-    /// <summary>null = any, true = corrupted only, false = not corrupted.</summary>
+    /// <summary>null = 상관없음, true = 타락만, false = 타락 제외.</summary>
     public bool? Corrupted { get; set; }
 
     /// <summary>
-    /// Item flags the listing must have ("fractured", "synthesised", ...). Each is sent as its trade filter
-    /// from game-data.json ("fractured" → misc_filters.fractured_item = true).
+    /// 매물에 꼭 있어야 하는 아이템 표시("fractured", "synthesised", ...). 각각 game-data.json의
+    /// 거래소 필터로 보낸다("fractured" → misc_filters.fractured_item = true).
     /// </summary>
     public HashSet<string> RequiredFlags { get; } = [];
 
@@ -65,20 +65,20 @@ public sealed class TradeQueryOptions
     }
 
     /// <summary>
-    /// Foulborn (삿된) uniques: true = Foulborn only, false = normal only, null = either. A Foulborn copy lacks
-    /// one normal mod, so the two versions are priced apart.
+    /// 삿된 고유 아이템: true = 삿된 것만, false = 일반만, null = 둘 다. 삿된 버전은 일반 옵션 하나가
+    /// 없어서 두 버전의 가격이 따로 매겨진다.
     /// </summary>
     public bool? Foulborn { get; set; }
 
-    /// <summary>Required influences ("shaper", "elder", ...). Each one must be present on the listing.</summary>
+    /// <summary>꼭 있어야 하는 영향력("shaper", "elder", ...). 매물에 모두 있어야 한다.</summary>
     public List<string> Influences { get; } = [];
 
     public int? LinksMin { get; set; }
 
-    /// <summary>Total socket count minimum; null = any.</summary>
+    /// <summary>홈 전체 개수 최소. null이면 상관없음.</summary>
     public int? SocketsMin { get; set; }
 
-    /// <summary>Minimum number of sockets per colour (R, G, B, W). Used only when the socket filter is on.</summary>
+    /// <summary>색깔별(R, G, B, W) 최소 홈 개수. 홈 필터가 켜져 있을 때만 쓴다.</summary>
     public SocketColours SocketColours { get; set; }
 
     public int? QualityMin { get; set; }
@@ -86,16 +86,16 @@ public sealed class TradeQueryOptions
     public int? GemLevelMin { get; set; }
     public int? GemLevelMax { get; set; }
 
-    /// <summary>For transfigured gems: the base gem and discriminator (see <see cref="GemCatalog"/>).</summary>
+    /// <summary>변형 젬: 기본 젬과 구분자(<see cref="GemCatalog"/> 참고).</summary>
     public GemCatalog.GemType? TransfiguredGem { get; set; }
 
-    /// <summary>false = cheapest first (default), true = most recently listed first.</summary>
+    /// <summary>false = 싼 순서(기본), true = 최근에 올린 순서.</summary>
     public bool NewestFirst { get; set; }
 
     /// <summary>
-    /// Sensible defaults for an item: keep properties that change the price a lot
-    /// (fractured, synthesised, influences, 5-6 links), and for uniques and gems match the corrupted state.
-    /// Gems also keep their level and quality as minimums.
+    /// 아이템에 맞는 기본값: 가격을 크게 바꾸는 속성(분열, 결합, 영향력, 5~6링크)은 유지하고,
+    /// 고유 아이템과 젬은 타락 여부를 맞춘다.
+    /// 젬은 레벨과 퀄리티도 최솟값으로 유지한다.
     /// </summary>
     public static TradeQueryOptions DefaultsFor(ParsedItem item, GemCatalog? gems = null)
     {
@@ -105,7 +105,7 @@ public sealed class TradeQueryOptions
             Item = item,
             UseBaseType = item.Rarity is not (ItemRarity.Rare or ItemRarity.Magic),
             LinksMin = item.MaxLinks >= 5 ? item.MaxLinks : null,
-            // White sockets are rare and valuable (e.g. Dialla's Malefaction), so they are kept by default.
+            // 흰 홈은 드물고 비싸서(예: 디알라의 악의) 기본으로 유지한다.
             SocketColours = item.SocketsOfColour('W') > 0 ? new SocketColours(null, null, null, item.SocketsOfColour('W')) : default,
             Corrupted = item.Rarity is ItemRarity.Unique or ItemRarity.Gem ? item.Corrupted : null,
             Foulborn = item.Rarity == ItemRarity.Unique && !item.Unidentified ? item.Foulborn : null,
@@ -115,7 +115,7 @@ public sealed class TradeQueryOptions
             TransfiguredGem = gem ? gems?.FindTransfigured(item.BaseType) : null,
         };
         options.Influences.AddRange(item.Influences);
-        // Every flag with a trade filter (fractured, synthesised, Exarch, Eater, new league ones) is kept by default.
+        // 거래소 필터가 있는 표시(분열, 결합, 총주교, 포식자, 새 시즌 표시)는 모두 기본으로 유지한다.
         foreach (var flag in GameData.Current.SearchableFlags)
             if (item.HasFlag(flag.Id))
                 options.RequiredFlags.Add(flag.Id);
@@ -125,7 +125,7 @@ public sealed class TradeQueryOptions
 
 public static class TradeQueryBuilder
 {
-    /// <summary>Builds the JSON body for POST /api/trade/search/{league}, sorted by price ascending.</summary>
+    /// <summary>POST /api/trade/search/{league}에 보낼 JSON 본문을 만든다. 가격 낮은 순으로 정렬한다.</summary>
     public static JsonObject Build(TradeQueryOptions options)
     {
         var item = options.Item;
@@ -147,7 +147,7 @@ public static class TradeQueryBuilder
                 break;
 
             case ItemRarity.Magic:
-                // The magic item's name includes prefix/suffix words, so it can't be used as a base type.
+                // 마법 아이템 이름에는 접두/접미 말이 들어 있어서 베이스로 쓸 수 없다.
                 break;
 
             case ItemRarity.Gem when options.TransfiguredGem is { } transfigured:
@@ -159,7 +159,7 @@ public static class TradeQueryBuilder
                 break;
 
             default:
-                // Gems, currency, divination cards, unidentified uniques: the base type is the item.
+                // 젬, 화폐, 점술 카드, 미확인 고유 아이템: 베이스가 곧 아이템이다.
                 if (item.BaseType is not null) query["type"] = item.BaseType;
                 break;
         }
@@ -218,7 +218,7 @@ public static class TradeQueryBuilder
             if (value.Count > 0) filter["value"] = value;
             statFilters.Add(filter);
         }
-        // Influences are searched as pseudo stats without a value.
+        // 영향력은 값 없는 pseudo stat으로 검색한다.
         foreach (var influence in options.Influences)
             statFilters.Add(new JsonObject { ["id"] = $"pseudo.pseudo_has_{influence}_influence" });
         query["stats"] = new JsonArray(new JsonObject { ["type"] = "and", ["filters"] = statFilters });
@@ -234,7 +234,7 @@ public static class TradeQueryBuilder
 
     private static JsonObject Option(bool value) => new() { ["option"] = value ? "true" : "false" };
 
-    /// <summary>The trade site's status filter values (see /api/trade/data/filters, "status_filters").</summary>
+    /// <summary>거래소 상태 필터 값(/api/trade/data/filters의 "status_filters" 참고).</summary>
     public static string StatusOption(TradeMode mode) => mode switch
     {
         TradeMode.InstantAndInPerson => "available",
@@ -256,8 +256,8 @@ public static class TradeQueryBuilder
     private const string FracturedPrefix = "fractured.";
 
     /// <summary>
-    /// The same mod as a normal explicit ("fractured.stat_X" → "explicit.stat_X"), so items where it isn't
-    /// fractured show up too. Every fractured stat on the trade site has an explicit twin with the same number.
+    /// 같은 옵션을 일반 옵션으로 바꾼 것("fractured.stat_X" → "explicit.stat_X"). 분열되지 않은 아이템도
+    /// 나오게 한다. 거래소의 분열 stat은 모두 번호가 같은 일반 옵션 짝이 있다.
     /// </summary>
     public static string AsExplicit(string statId) =>
         statId.StartsWith(FracturedPrefix, StringComparison.Ordinal)

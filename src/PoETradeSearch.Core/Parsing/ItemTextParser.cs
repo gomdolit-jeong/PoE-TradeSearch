@@ -5,9 +5,9 @@ using PoETradeSearch.Core.Data;
 namespace PoETradeSearch.Core.Parsing;
 
 /// <summary>
-/// Parses the text PoE1 puts on the clipboard when you press Ctrl+C over an item, from the English
-/// (global) or Korean (Kakao) client. Also accepts the advanced copy format (Ctrl+Alt+C); the
-/// "{ Prefix Modifier ... }" header lines are skipped.
+/// 아이템 위에서 Ctrl+C를 누르면 PoE1이 클립보드에 넣는 글자를 읽는다. 영문(글로벌)과
+/// 한글(카카오) 클라이언트 모두 된다. 상세 복사(Ctrl+Alt+C) 형식도 받으며,
+/// "{ Prefix Modifier ... }" 머리 줄은 건너뛴다.
 /// </summary>
 public static partial class ItemTextParser
 {
@@ -50,12 +50,12 @@ public static partial class ItemTextParser
 
         ParseHeader(sections[0], item, strings);
 
-        // Sections that come before "Item Level" are properties/requirements/sockets.
-        // Mod sections come after it. Items without an item level (gems, currency) have no mod sections we care about.
+        // "아이템 레벨" 앞의 구역은 속성/요구 사항/홈이다.
+        // 옵션 구역은 그 뒤에 온다. 아이템 레벨이 없는 아이템(젬, 화폐)에는 신경 쓸 옵션 구역이 없다.
         bool pastItemLevel = false;
-        // Set after the first section with explicit mods; on uniques, later sections may be flavour text.
+        // 직접 옵션이 있는 첫 구역 뒤에 켜진다. 고유 아이템은 그 뒤 구역이 설명 문구일 수 있다.
         bool explicitSectionSeen = false;
-        // Item-class rules from game-data.json (viscera: one mod section, every mod is an implicit).
+        // game-data.json의 아이템 종류 규칙(살덩이: 옵션 구역이 하나이고 모든 옵션이 내재 옵션).
         var rule = GameData.Current.ClassRule(item.ItemClass);
         int modSections = 0;
 
@@ -66,9 +66,9 @@ public static partial class ItemTextParser
             if (TryParseFlagSection(section, item, strings))
                 continue;
 
-            // Before "Item Level" everything is properties/requirements/sockets. Weapon property sections start
-            // with a plain line ("One Handed Axe"), so read the "Key: Value" lines and skip the rest.
-            // After "Item Level" a "Key: Value" look is not enough: cluster jewel mods read
+            // "아이템 레벨" 앞은 모두 속성/요구 사항/홈이다. 무기 속성 구역은 일반 줄("한손 도끼")로
+            // 시작하므로 "이름: 값" 줄만 읽고 나머지는 건너뛴다.
+            // "아이템 레벨" 뒤에서는 "이름: 값" 모양만으로는 부족하다. 스킬 군 주얼 옵션이 이렇게 생겼다:
             // "Added Small Passive Skills also grant: +5 to Maximum Mana".
             if (!pastItemLevel)
             {
@@ -79,7 +79,7 @@ public static partial class ItemTextParser
             }
 
             if (rule?.MaxModSections is { } max && modSections >= max)
-                continue; // e.g. the flavour text of "마녀단 여왕의 왕관"
+                continue; // 예: "마녀단 여왕의 왕관"의 설명 문구
 
             if (IsModSection(section, item, strings, explicitSectionSeen))
             {
@@ -90,9 +90,9 @@ public static partial class ItemTextParser
                 bool corruptedHeader = false;
                 foreach (var line in section)
                 {
-                    // Advanced copy headers describe the line(s) after them. Implicit lines lose their
-                    // "(implicit)" suffix there, so "{ 고정 속성 부여 — ... }" / "{ Implicit Modifier — ... }" is
-                    // the only sign. A Foulborn header marks the mutated mod.
+                    // 상세 복사의 머리 줄은 그 아래 줄(들)을 설명한다. 내재 옵션 줄은 거기서
+                    // "(implicit)" 꼬리가 빠지므로 "{ 고정 속성 부여 — ... }" / "{ Implicit Modifier — ... }"가
+                    // 유일한 표시다. 삿된 머리 줄은 변이된 옵션을 가리킨다.
                     if (line.StartsWith('{'))
                     {
                         var headers = GameData.Current.ModHeaders;
@@ -101,13 +101,13 @@ public static partial class ItemTextParser
                         corruptedHeader = implicitHeader && GameData.ContainsAny(line, headers.Corrupted);
                         continue;
                     }
-                    // Reminder text under a mod: ("능력치"는 힘, 민첩, 지능입니다), (Attributes are Strength, ...)
+                    // 옵션 아래의 도움말: ("능력치"는 힘, 민첩, 지능입니다), (Attributes are Strength, ...)
                     if (line.StartsWith('(') && line.EndsWith(')'))
                         continue;
                     var mod = ParseModLine(line);
                     if (mod is null)
                         continue;
-                    // A normal copy (Ctrl+C) of viscera has no "(implicit)" marker, but all its mods are implicits.
+                    // 살덩이의 일반 복사(Ctrl+C)에는 "(implicit)" 표시가 없지만 옵션이 모두 내재 옵션이다.
                     if ((implicitHeader || rule?.ModsAreImplicit == true) && mod.Type == ModType.Explicit)
                         mod = mod with { Type = ModType.Implicit };
                     if (corruptedHeader)
@@ -121,7 +121,7 @@ public static partial class ItemTextParser
             }
         }
 
-        // A "(fractured)" mod means a fractured item even if the flag line wasn't recognised.
+        // "(fractured)" 옵션이 있으면 표시 줄을 못 알아봤어도 분열된 아이템이다.
         if (item.Mods.Any(m => m.Type == ModType.Fractured))
             item.FracturedItem = true;
 
@@ -142,8 +142,8 @@ public static partial class ItemTextParser
             line = match.Groups["text"].Value;
         }
 
-        // Advanced copy (Ctrl+Alt+C) puts the tier's roll range after each number: "물리 피해 97(85-109)% 증가",
-        // "물리 피해 11(11-14)~23(21-25) 추가". Keep the range for every number, then drop it from the text.
+        // 상세 복사(Ctrl+Alt+C)는 숫자마다 뒤에 티어 범위를 붙인다: "물리 피해 97(85-109)% 증가",
+        // "물리 피해 11(11-14)~23(21-25) 추가". 숫자마다 범위를 기억한 뒤 글자에서는 뺀다.
         var ranges = new List<ValueRange?>();
         var clean = new System.Text.StringBuilder();
         int last = 0;
@@ -162,7 +162,7 @@ public static partial class ItemTextParser
         foreach (Match m in NumberRegex().Matches(line))
             values.Add(ParseNumber(m.Value));
 
-        // Keep the sign in the template ("+#"), since trade stat texts use it.
+        // 거래소 옵션 글자가 부호를 쓰므로 틀에도 부호를 남긴다("+#").
         var template = NumberRegex().Replace(line, m => m.Value[0] is '+' or '-' ? m.Value[0] + "#" : "#");
 
         return new ItemMod(line, template, values, type)
@@ -173,7 +173,7 @@ public static partial class ItemTextParser
 
     private static double ParseNumber(string s) => double.Parse(s, CultureInfo.InvariantCulture);
 
-    // A number, optionally followed by its advanced-copy range "(lo-hi)". Ranges can be negative: "(-10--5)".
+    // 숫자 하나와, 있으면 그 뒤의 상세 복사 범위 "(최소-최대)". 범위는 음수일 수 있다: "(-10--5)".
     [GeneratedRegex(@"(?<value>[+-]?\d+(?:\.\d+)?)(?:\((?<lo>-?\d+(?:\.\d+)?)-(?<hi>-?\d+(?:\.\d+)?)\))?")]
     private static partial Regex NumberWithRangeRegex();
 
@@ -211,7 +211,7 @@ public static partial class ItemTextParser
         if (nameLines.Count >= 2)
         {
             item.Name = nameLines[0];
-            // "삿된 뒤틀린 시계" is a Foulborn "뒤틀린 시계": the trade site wants the plain name plus a Foulborn filter.
+            // "삿된 뒤틀린 시계"는 삿된 "뒤틀린 시계"다: 거래소에는 원래 이름과 삿된 아이템 필터로 검색한다.
             if (item.Rarity == ItemRarity.Unique && GameData.StripPrefix(item.Name, GameData.Current.NamePrefixes.Foulborn) is { } plain)
             {
                 item.Foulborn = true;
@@ -224,16 +224,16 @@ public static partial class ItemTextParser
             item.BaseType = nameLines[0];
         }
 
-        // "결합된 철제 반지" / "Synthesised Iron Ring": the trade site knows the base as "철제 반지" and
-        // searches synthesised items with a separate filter.
+        // "결합된 철제 반지" / "Synthesised Iron Ring": 거래소는 베이스를 "철제 반지"로 알고
+        // 결합된 아이템은 별도 필터로 검색한다.
         if (item.BaseType is { } baseType && GameData.StripPrefix(baseType, GameData.Current.NamePrefixes.Synthesised) is { } plainBase)
         {
             item.BaseType = plainBase;
             item.Synthesised = true;
         }
 
-        // Item classes with their own rules in game-data.json "itemClassRules", e.g. viscera (살덩이):
-        // "상위 그을린 다리" is searched as "그을린 다리" (the trade site's base covers every tier).
+        // game-data.json "itemClassRules"에 규칙이 있는 아이템 종류. 예: 살덩이:
+        // "상위 그을린 다리"는 "그을린 다리"로 검색한다(거래소 베이스가 모든 등급을 포함).
         if (GameData.Current.ClassRule(item.ItemClass) is { } rule)
         {
             if (item.BaseType is { } tiered && GameData.StripPrefix(tiered, rule.BasePrefixes) is { } untiered)
@@ -241,13 +241,13 @@ public static partial class ItemTextParser
                 item.DisplayBaseType = tiered;
                 item.BaseType = untiered;
             }
-            // Items like viscera have no rarity line.
+            // 살덩이 같은 아이템은 희귀도 줄이 없다.
             if (item.Rarity == ItemRarity.Unknown && rule.Rarity is { } rarity && Enum.TryParse<ItemRarity>(rarity, true, out var r))
                 item.Rarity = r;
         }
     }
 
-    /// <summary>Sections that only contain flag words like "Corrupted" or "Shaper Item".</summary>
+    /// <summary>"타락" 이나 "결합된 아이템" 같은 표시 말만 있는 구역.</summary>
     private static bool TryParseFlagSection(List<string> section, ParsedItem item, ClientStrings strings)
     {
         var data = GameData.Current;
@@ -267,7 +267,7 @@ public static partial class ItemTextParser
 
     private static bool IsKeyValueSection(List<string> section)
     {
-        // "Requirements:" header line has an empty value; everything else must be "Key: Value".
+        // "요구 사항:" 머리 줄은 값이 비어 있다. 그 밖에는 모두 "이름: 값"이어야 한다.
         return section.All(l => KeyValueRegex().IsMatch(l) && !ModSuffixRegex().IsMatch(l));
     }
 
@@ -293,13 +293,13 @@ public static partial class ItemTextParser
             item.StackSize = FirstInt(value);
         else if (key == strings.GemLevel && item.Rarity == ItemRarity.Gem && item.GemLevel is null)
             item.GemLevel = FirstInt(value);
-        else if (value.Length > 0) // "Requirements:" style headers have no value
+        else if (value.Length > 0) // "요구 사항:" 같은 머리 줄은 값이 없다
             item.Properties.TryAdd(key, value);
     }
 
     /// <summary>
-    /// Decides whether a section after "Item Level" holds mods, filtering out price notes, usage hints
-    /// ("Place into an allocated Jewel Socket...") and unique flavour text.
+    /// "아이템 레벨" 뒤의 구역이 옵션인지 판단한다. 가격 메모, 사용 안내
+    /// ("장착된 주얼 홈에 넣으세요...")와 고유 아이템 설명 문구는 걸러낸다.
     /// </summary>
     private static bool IsModSection(List<string> section, ParsedItem item, ClientStrings strings, bool explicitSectionSeen)
     {
@@ -308,16 +308,16 @@ public static partial class ItemTextParser
         if (section.Any(l => GameData.Current.UsageHints.Any(h => l.StartsWith(h, StringComparison.Ordinal))))
             return false;
 
-        // Only uniques have flavour text, so for other rarities every remaining section is mods.
+        // 설명 문구는 고유 아이템에만 있으므로 다른 희귀도는 남은 구역이 모두 옵션이다.
         if (item.Rarity != ItemRarity.Unique)
             return true;
 
-        // A unique's first section after the implicits is its explicit mods, even without numbers
+        // 고유 아이템은 내재 옵션 다음 첫 구역이 직접 옵션이다. 숫자가 없어도 그렇다
         // ("Allocates Tasalio, Cleansing Water if you have the matching modifier on Forbidden Flesh").
         if (!explicitSectionSeen)
             return true;
 
-        // After that, only sections that look like mods; flavour text has no numbers or mod markers.
+        // 그 뒤로는 옵션처럼 보이는 구역만. 설명 문구에는 숫자나 옵션 표시가 없다.
         return section.Any(l => ModSuffixRegex().IsMatch(l) || NumberRegex().IsMatch(l) || l.StartsWith('{'));
     }
 

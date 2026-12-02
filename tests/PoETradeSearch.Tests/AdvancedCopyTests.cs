@@ -3,7 +3,7 @@ using PoETradeSearch.Core.Trade;
 
 namespace PoETradeSearch.Tests;
 
-/// <summary>Advanced copy (Ctrl+Alt+C) tier ranges and socket colours. The axe is a real Kakao client copy.</summary>
+/// <summary>상세 복사(Ctrl+Alt+C)의 티어 범위와 홈 색. 도끼는 실제 카카오 클라이언트에서 복사한 것.</summary>
 public class AdvancedCopyTests
 {
     private const string KoreanAxe = """
@@ -41,8 +41,8 @@ public class AdvancedCopyTests
         정확도 +164(131-215)
         """;
 
-    // Real Kakao stat ids and texts. Weapon physical damage % and crit chance % have no "(특정)" form on the
-    // trade site (the plain stat is the local one); added damage and accuracy do.
+    // 실제 카카오 stat id와 글자. 무기 물리 피해 %와 치명타 확률 %는 거래소에 "(특정)" 형태가 없고
+    // (일반 stat이 곧 특정 옵션), 추가 피해와 정확도는 있다.
     private static readonly StatMatcher Matcher = new(
     [
         new("explicit.stat_1509134228", "물리 피해 #% 증가", "explicit"),
@@ -57,7 +57,7 @@ public class AdvancedCopyTests
     {
         var item = ItemTextParser.Parse(KoreanAxe);
 
-        Assert.Equal(5, item.Mods.Count); // "{ ... }" header lines are skipped
+        Assert.Equal(5, item.Mods.Count); // "{ ... }" 머리 줄은 건너뛴다
         var phys = item.Mods[0];
         Assert.Equal("물리 피해 97% 증가", phys.Text);
         Assert.Equal([97.0], phys.Values);
@@ -65,7 +65,7 @@ public class AdvancedCopyTests
 
         var lightning = item.Mods[1];
         Assert.Equal("번개 피해 2~44 추가", lightning.Text);
-        Assert.Null(lightning.Ranges![0]);                    // "2" had no range
+        Assert.Null(lightning.Ranges![0]);                    // "2"는 범위가 없었다
         Assert.Equal(new ValueRange(41, 48), lightning.Ranges[1]);
     }
 
@@ -76,7 +76,7 @@ public class AdvancedCopyTests
 
         Assert.All(matches, m => Assert.True(m.IsMatched, m.DisplayText));
         Assert.Equal(new ValueRange(85, 109), matches[0].SearchRange);
-        // "2~44(41-48)": the fixed 2 counts as itself → average 21.5–25.
+        // "2~44(41-48)": 고정된 2는 그 값 그대로 → 평균 21.5~25.
         Assert.Equal(new ValueRange(21.5, 25), matches[1].SearchRange);
         // "11(11-14)~23(21-25)" → (11+21)/2 – (14+25)/2.
         Assert.Equal(new ValueRange(16, 19.5), matches[2].SearchRange);
@@ -157,7 +157,7 @@ public class AdvancedCopyTests
             """);
         Assert.Equal(6, item.SocketCount);
         Assert.Equal(3 + 1, item.SocketsOfColour('B'));
-        Assert.Equal(default, TradeQueryOptions.DefaultsFor(item).SocketColours); // no white → off
+        Assert.Equal(default, TradeQueryOptions.DefaultsFor(item).SocketColours); // 흰 홈 없음 → 끔
 
         var options = TradeQueryOptions.DefaultsFor(item);
         options.SocketsMin = 6;
@@ -166,7 +166,7 @@ public class AdvancedCopyTests
         Assert.Equal(6, socketFilters["sockets"]!["min"]!.GetValue<int>());
         Assert.Equal(1, socketFilters["sockets"]!["r"]!.GetValue<int>());
         Assert.Equal(4, socketFilters["sockets"]!["b"]!.GetValue<int>());
-        Assert.Equal(5, socketFilters["links"]!["min"]!.GetValue<int>()); // 5-link default
+        Assert.Equal(5, socketFilters["links"]!["min"]!.GetValue<int>()); // 기본 5링크
     }
 
     [Fact]
@@ -239,7 +239,7 @@ public class AdvancedCopyTests
             """);
 
         Assert.True(item.Corrupted);
-        Assert.Equal(3, item.Mods.Count); // reminder text skipped
+        Assert.Equal(3, item.Mods.Count); // 도움말 줄은 건너뛴다
         Assert.Equal(ModType.Implicit, item.Mods[0].Type);
         Assert.True(item.Mods[0].FromCorruption);
         Assert.False(item.Mods[1].FromCorruption);

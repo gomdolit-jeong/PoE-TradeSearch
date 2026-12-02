@@ -3,8 +3,8 @@ using PoETradeSearch.Core.Parsing;
 namespace PoETradeSearch.Core.Trade;
 
 /// <summary>
-/// A PoE1 trade site. Both use the same API and stat IDs; Kakao's texts are Korean and it only lists
-/// Kakao-realm players, so Korean clients must search there.
+/// PoE1 거래소 사이트. 둘 다 같은 API와 stat ID를 쓴다. 카카오는 글자가 한글이고 카카오 렐름
+/// 플레이어만 나오므로 한글 클라이언트는 그쪽에서 검색해야 한다.
 /// </summary>
 public sealed record TradeServer(string Id, string DisplayName, string BaseUrl, ClientLanguage Language)
 {

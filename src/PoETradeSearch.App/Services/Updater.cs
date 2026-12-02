@@ -9,15 +9,15 @@ using PoETradeSearch.Core.Update;
 namespace PoETradeSearch.App.Services;
 
 /// <summary>
-/// Checks GitHub for a newer release and installs it when the user asks.
-/// The running exe can't be overwritten, but it can be renamed: it becomes PoETradeSearch.exe.old, the new exe
-/// takes its place and is started; the new process waits for this one to exit and deletes the .old file.
+/// GitHub에서 새 릴리스를 확인하고, 사용자가 원하면 설치한다.
+/// 실행 중인 exe는 덮어쓸 수 없지만 이름은 바꿀 수 있다: PoETradeSearch.exe.old로 바꾸고 새 exe를
+/// 그 자리에 놓아 실행한다. 새 프로세스는 이 프로세스가 끝나기를 기다렸다가 .old 파일을 지운다.
 /// </summary>
 public static class Updater
 {
     private const string AfterUpdateArg = "--after-update";
 
-    // Must come before Http: static fields are set in this order and the client's User-Agent uses the version.
+    // Http보다 먼저 있어야 한다: 정적 필드는 적힌 순서대로 초기화되고 클라이언트의 User-Agent가 버전을 쓴다.
     public static Version CurrentVersion { get; } =
         ReleaseInfo.Normalize(Assembly.GetEntryAssembly()?.GetName().Version ?? new Version(0, 0, 0));
 
@@ -30,11 +30,11 @@ public static class Updater
     private static HttpClient CreateHttpClient()
     {
         var http = new HttpClient { Timeout = TimeSpan.FromMinutes(10) };
-        http.DefaultRequestHeaders.UserAgent.ParseAdd("PoETradeSearch/" + CurrentVersion); // GitHub requires one
+        http.DefaultRequestHeaders.UserAgent.ParseAdd("PoETradeSearch/" + CurrentVersion); // GitHub는 User-Agent가 꼭 있어야 한다
         return http;
     }
 
-    /// <summary>The newest release if it is newer than this exe; null if not, or if GitHub can't be reached.</summary>
+    /// <summary>이 exe보다 새 릴리스가 있으면 그 릴리스. 없거나 GitHub에 연결하지 못하면 null.</summary>
     public static async Task<ReleaseInfo?> CheckAsync(CancellationToken ct = default)
     {
         try
@@ -52,7 +52,7 @@ public static class Updater
         }
     }
 
-    /// <summary>False when the exe sits in a folder this user can't write to (e.g. Program Files).</summary>
+    /// <summary>exe가 이 사용자가 쓸 수 없는 폴더(예: Program Files)에 있으면 false.</summary>
     public static bool CanReplaceExe()
     {
         try
@@ -69,9 +69,9 @@ public static class Updater
     }
 
     /// <summary>
-    /// Downloads and checks the zip, swaps the exe and starts the new one. The caller shuts the app down afterwards.
+    /// zip을 받아 확인하고 exe를 바꾼 뒤 새 exe를 실행한다. 앱 종료는 호출한 쪽이 한다.
     /// </summary>
-    /// <param name="progress">0.0–1.0 while downloading.</param>
+    /// <param name="progress">받는 동안 0.0~1.0.</param>
     public static async Task InstallAsync(ReleaseInfo release, IProgress<double>? progress, CancellationToken ct = default)
     {
         Directory.CreateDirectory(WorkDirectory);
@@ -88,7 +88,7 @@ public static class Updater
             entry.ExtractToFile(newExe, overwrite: true);
         }
 
-        // Swap: rename the running exe out of the way, put the new one in its place, roll back if that fails.
+        // 교체: 실행 중인 exe의 이름을 바꿔 비키고 새 exe를 그 자리에 놓는다. 실패하면 되돌린다.
         if (File.Exists(OldExePath))
             File.Delete(OldExePath);
         File.Move(ExePath, OldExePath);
@@ -138,10 +138,10 @@ public static class Updater
     }
 
     /// <summary>
-    /// Called at startup. After an update: waits for the old process to exit (it still holds the hotkey) and
-    /// removes the old exe and the downloaded files.
+    /// 시작할 때 호출한다. 업데이트 직후라면 이전 프로세스가 끝나기를 기다리고(아직 단축키를 쥐고 있음)
+    /// 이전 exe와 받은 파일을 지운다.
     /// </summary>
-    /// <returns>True if this start is right after an update.</returns>
+    /// <returns>업데이트 직후의 실행이면 true.</returns>
     public static bool FinishPendingUpdate(string[] args)
     {
         bool afterUpdate = false;
@@ -158,7 +158,7 @@ public static class Updater
                 }
                 catch
                 {
-                    // Already gone.
+                    // 이미 끝났다.
                 }
             }
         }

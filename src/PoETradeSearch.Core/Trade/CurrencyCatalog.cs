@@ -4,7 +4,7 @@ namespace PoETradeSearch.Core.Trade;
 
 public sealed record CurrencyInfo(string Id, string Name, string? ImageUrl);
 
-/// <summary>Currency names and icons from https://www.pathofexile.com/api/trade/data/static.</summary>
+/// <summary>https://www.pathofexile.com/api/trade/data/static 의 화폐 이름과 아이콘.</summary>
 public sealed class CurrencyCatalog
 {
     public const string StaticDataUrl = "https://www.pathofexile.com/api/trade/data/static";
@@ -25,7 +25,7 @@ public sealed class CurrencyCatalog
 
     public CurrencyInfo? Find(string? id) => id is not null && _byId.TryGetValue(id, out var c) ? c : null;
 
-    /// <summary>The entry whose name (in the server's language) is exactly this, e.g. "카오스 오브" → chaos.</summary>
+    /// <summary>이름(서버 언어)이 정확히 이것인 항목. 예: "카오스 오브" → chaos.</summary>
     public CurrencyInfo? FindByName(string? name) =>
         name is not null && _byName.TryGetValue(name.Trim(), out var c) ? c : null;
 
@@ -46,7 +46,7 @@ public sealed class CurrencyCatalog
                 string? image = e.TryGetProperty("image", out var img) && img.GetString() is { } path
                     ? (path.StartsWith("http", StringComparison.Ordinal) ? path : ImageHost + path)
                     : null;
-                // Prices use the "Currency" group ids; keep the first entry if an id repeats.
+                // 가격은 "Currency" 묶음의 id를 쓴다. id가 겹치면 처음 것을 남긴다.
                 byId.TryAdd(id, new CurrencyInfo(id, name, image));
             }
         }

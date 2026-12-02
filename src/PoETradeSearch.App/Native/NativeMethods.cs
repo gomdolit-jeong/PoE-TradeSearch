@@ -44,7 +44,7 @@ internal static partial class NativeMethods
     [LibraryImport("user32.dll")]
     public static partial uint GetWindowThreadProcessId(IntPtr hWnd, out uint processId);
 
-    /// <summary>Increases every time anything is written to the clipboard.</summary>
+    /// <summary>클립보드에 무엇이든 쓰일 때마다 1씩 올라간다.</summary>
     [LibraryImport("user32.dll")]
     public static partial uint GetClipboardSequenceNumber();
 
@@ -69,8 +69,8 @@ internal static partial class NativeMethods
     private static partial bool GetTokenInformation(IntPtr token, int infoClass, out int info, int length, out int returnLength);
 
     /// <summary>
-    /// Whether a process runs as administrator. A normal process can't open an elevated process's token,
-    /// so "access denied" also means elevated. Null when it can't be determined.
+    /// 프로세스가 관리자 권한으로 실행 중인지. 일반 프로세스는 관리자 프로세스의 토큰을 열 수 없으므로
+    /// "액세스 거부"도 관리자로 본다. 알 수 없으면 null.
     /// </summary>
     public static bool? IsProcessElevated(uint processId)
     {
@@ -110,8 +110,8 @@ internal static partial class NativeMethods
     private static partial IntPtr SetWindowLongPtr(IntPtr hWnd, int nIndex, IntPtr dwNewLong);
 
     /// <summary>
-    /// On: mouse clicks pass through the window to the game. The window never takes focus and isn't listed in
-    /// Alt+Tab either way. Off is used while the user drags it to a new place.
+    /// 켜면 마우스 클릭이 창을 통과해 게임으로 간다. 창은 켜든 끄든 포커스를 받지 않고
+    /// Alt+Tab 목록에도 나오지 않는다. 사용자가 끌어서 옮기는 동안에만 끈다.
     /// </summary>
     public static void SetClickThrough(IntPtr hwnd, bool on)
     {
@@ -139,8 +139,8 @@ internal static partial class NativeMethods
 
     public static bool IsKeyDown(ushort vk) => (GetAsyncKeyState(vk) & 0x8000) != 0;
 
-    /// <summary>Sends key presses to the foreground window. Each entry is (virtual key, isKeyUp).</summary>
-    /// <returns>How many events Windows accepted, and the Win32 error if fewer than sent.</returns>
+    /// <summary>앞에 있는 창에 키 입력을 보낸다. 각 항목은 (가상 키, 키를 떼는지).</summary>
+    /// <returns>Windows가 받아들인 이벤트 수와, 보낸 것보다 적으면 Win32 오류 코드.</returns>
     public static (uint Sent, int Error) SendKeys(params (ushort Vk, bool Up)[] keys)
     {
         var inputs = new INPUT[keys.Length];
@@ -170,7 +170,7 @@ internal static partial class NativeMethods
         public InputUnion u;
     }
 
-    // MOUSEINPUT is the largest member; it must be in the union so INPUT has the size SendInput expects.
+    // MOUSEINPUT이 가장 큰 멤버다. 이것까지 공용체에 넣어야 INPUT 크기가 SendInput이 기대하는 값이 된다.
     [StructLayout(LayoutKind.Explicit)]
     private struct InputUnion
     {

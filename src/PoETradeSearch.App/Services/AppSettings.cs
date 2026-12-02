@@ -3,7 +3,7 @@ using System.Text.Json;
 
 namespace PoETradeSearch.App.Services;
 
-/// <summary>User settings saved to %LOCALAPPDATA%\PoETradeSearch\settings.json.</summary>
+/// <summary>%LOCALAPPDATA%\PoETradeSearch\settings.json에 저장되는 사용자 설정.</summary>
 public sealed class AppSettings
 {
     public const uint DefaultHotkeyModifiers = 0x0002; // MOD_CONTROL
@@ -11,26 +11,26 @@ public sealed class AppSettings
 
     public string? League { get; set; }
 
-    /// <summary>"kakao" or "global". Switches automatically to match the language of copied items.</summary>
+    /// <summary>"kakao" 또는 "global". 복사한 아이템의 언어에 맞춰 자동으로 바뀐다.</summary>
     public string? Server { get; set; }
 
-    /// <summary>RegisterHotKey modifiers (MOD_ALT/MOD_CONTROL/MOD_SHIFT) and virtual-key code.</summary>
+    /// <summary>RegisterHotKey 조합키(MOD_ALT/MOD_CONTROL/MOD_SHIFT)와 가상 키 코드.</summary>
     public uint HotkeyModifiers { get; set; } = DefaultHotkeyModifiers;
     public uint HotkeyKey { get; set; } = DefaultHotkeyKey;
 
     public bool OnlyInGame { get; set; } = true;
 
-    /// <summary>Close this app once the game process it saw has exited.</summary>
+    /// <summary>실행 중인 걸 본 게임 프로세스가 끝나면 이 앱도 닫는다.</summary>
     public bool ExitWithGame { get; set; } = true;
 
-    /// <summary>Small "running" badge at the top of the screen.</summary>
+    /// <summary>화면 맨 위의 작은 "실행 중" 표시.</summary>
     public bool ShowOverlay { get; set; } = true;
 
-    /// <summary>Where the badge was dragged to (screen units); null = top centre.</summary>
+    /// <summary>표시를 끌어다 놓은 위치(화면 단위). null이면 맨 위 가운데.</summary>
     public double? OverlayLeft { get; set; }
     public double? OverlayTop { get; set; }
 
-    /// <summary>Window and text scale: 1.0 = 100%. For large or high-resolution screens (e.g. 2560 wide).</summary>
+    /// <summary>창과 글자 배율: 1.0 = 100%. 크거나 해상도가 높은 화면용(예: 가로 2560).</summary>
     public double UiScale { get; set; } = 1.0;
 
     public static readonly double[] UiScales = [1.0, 1.15, 1.3, 1.5, 1.75, 2.0];
@@ -60,7 +60,7 @@ public sealed class AppSettings
         }
         catch
         {
-            // Settings are a convenience; failing to save must not break the app.
+            // 설정은 편의 기능이라 저장에 실패해도 앱이 멈추면 안 된다.
         }
     }
 }

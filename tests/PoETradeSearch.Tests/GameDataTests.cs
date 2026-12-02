@@ -4,7 +4,7 @@ using PoETradeSearch.Core.Trade;
 
 namespace PoETradeSearch.Tests;
 
-/// <summary>Changes GameData.Current, so it runs alone (after the parallel tests).</summary>
+/// <summary>GameData.Current를 바꾸므로 (병렬 테스트 뒤에) 따로 실행된다.</summary>
 [CollectionDefinition("GameData", DisableParallelization = true)]
 public class GameDataCollection;
 
@@ -70,7 +70,7 @@ public class GameDataTests
         var dir = Directory.CreateTempSubdirectory("poe-gamedata-");
         try
         {
-            Assert.Null(GameData.Load(dir.FullName)); // no file → built-in
+            Assert.Null(GameData.Load(dir.FullName)); // 파일 없음 → 내장
             Assert.Equal("내장", GameData.Source);
 
             File.WriteAllText(Path.Combine(dir.FullName, GameData.FileName), """{ "currencyNames": { "chaos": "카오" } }""");

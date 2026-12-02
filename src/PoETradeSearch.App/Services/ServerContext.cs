@@ -4,8 +4,8 @@ using PoETradeSearch.Core.Trade;
 namespace PoETradeSearch.App.Services;
 
 /// <summary>
-/// Everything that belongs to one trade server: API client (with its own rate limits), stat matcher and
-/// the transfigured gem list.
+/// 거래소 서버 하나에 딸린 것들: API 클라이언트(서버마다 요청 제한이 따로 있음), 옵션 매처,
+/// 변형 젬 목록.
 /// </summary>
 public sealed class ServerContext
 {
@@ -23,14 +23,14 @@ public sealed class ServerContext
     public TradeApiClient Api { get; }
     private HttpClient Http { get; }
 
-    /// <summary>Set once loading finished; null while loading or after a failure.</summary>
+    /// <summary>불러오기가 끝나면 채워진다. 불러오는 중이거나 실패하면 null.</summary>
     public StatMatcher? Matcher { get; private set; }
     public string StatusText { get; private set; } = "불러오는 중...";
 
-    /// <summary>Loads (once) and returns the matcher; later calls reuse the same task.</summary>
+    /// <summary>매처를 (한 번만) 불러와 돌려준다. 이후 호출은 같은 작업을 다시 쓴다.</summary>
     public Task<StatMatcher> GetMatcherAsync() => _matcherTask ??= LoadMatcherAsync();
 
-    /// <summary>Transfigured gem names; an empty catalog if it can't be loaded (normal gems still work).</summary>
+    /// <summary>변형 젬 이름. 불러오지 못하면 빈 목록(일반 젬은 그대로 검색된다).</summary>
     public Task<GemCatalog> GetGemsAsync() => _gemsTask ??= LoadGemsAsync();
 
     private async Task<StatMatcher> LoadMatcherAsync()
@@ -49,7 +49,7 @@ public sealed class ServerContext
         {
             StatusText = "실패: " + ex.Message;
             Log.Error($"{Server.Id} 옵션 데이터 로드 실패", ex);
-            _matcherTask = null; // allow a retry on the next item
+            _matcherTask = null; // 다음 아이템에서 다시 시도할 수 있게
             throw;
         }
     }

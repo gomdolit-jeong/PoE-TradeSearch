@@ -2,7 +2,7 @@ using System.Text.Json.Nodes;
 
 namespace PoETradeSearch.Core.Trade;
 
-/// <summary>The part of the trade API the search window uses (search, fetch, web link), so it can be faked in tests.</summary>
+/// <summary>검색 창이 쓰는 거래소 API 부분(검색, 가져오기, 웹 주소). 테스트에서 가짜로 바꿀 수 있다.</summary>
 public interface ITradeSearchApi
 {
     TradeServer Server { get; }

@@ -5,8 +5,8 @@ using PoETradeSearch.Core.Trade;
 namespace PoETradeSearch.App.Services;
 
 /// <summary>
-/// Downloads trade site data (stats, items) once a day and keeps a copy in %LOCALAPPDATA%\PoETradeSearch,
-/// so the app still works when the trade site is down.
+/// 거래소 데이터(옵션, 아이템)를 하루에 한 번 받아 %LOCALAPPDATA%\PoETradeSearch에 복사본을 두어,
+/// 거래소 사이트가 멈춰도 앱이 동작하게 한다.
 /// </summary>
 public static class TradeDataCache
 {
@@ -15,7 +15,7 @@ public static class TradeDataCache
     public static string CacheDirectory { get; } =
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "PoETradeSearch");
 
-    /// <returns>The JSON and a short Korean description of where it came from.</returns>
+    /// <returns>JSON과, 어디서 가져왔는지 알려주는 짧은 한글 설명.</returns>
     public static async Task<(string Json, string Source)> GetAsync(HttpClient http, string url, string fileName,
                                                                      Func<string, bool> isValid, CancellationToken ct = default)
     {

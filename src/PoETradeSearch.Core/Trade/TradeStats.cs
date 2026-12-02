@@ -3,10 +3,10 @@ using System.Text.Json.Serialization;
 
 namespace PoETradeSearch.Core.Trade;
 
-/// <summary>One entry of /api/trade/data/stats, e.g. ("explicit.stat_3299347043", "+# to maximum Life", "explicit").</summary>
+/// <summary>/api/trade/data/stats의 항목 하나. 예: ("explicit.stat_3299347043", "+# to maximum Life", "explicit").</summary>
 public sealed record StatDefinition(string Id, string Text, string Type);
 
-/// <summary>Loads the JSON returned by https://www.pathofexile.com/api/trade/data/stats.</summary>
+/// <summary>https://www.pathofexile.com/api/trade/data/stats 가 돌려주는 JSON을 읽는다.</summary>
 public static class TradeStatsLoader
 {
     public static IReadOnlyList<StatDefinition> Parse(string json)

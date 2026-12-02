@@ -26,24 +26,24 @@ public enum ModType
 }
 
 /// <summary>
-/// One modifier line from the item text.
+/// 아이템 글자의 옵션 한 줄.
 /// </summary>
-/// <param name="Text">Original line without the "(implicit)" style suffix, e.g. "+52 to maximum Life".</param>
-/// <param name="Template">Line with numbers replaced by "#", e.g. "+# to maximum Life". Used to match trade stat IDs.</param>
-/// <param name="Values">Numbers found in the line, in order.</param>
+/// <param name="Text">"(implicit)" 같은 꼬리를 뗀 원래 줄. 예: "+52 to maximum Life".</param>
+/// <param name="Template">숫자를 "#"로 바꾼 줄. 예: "+# to maximum Life". 거래소 stat ID를 찾는 데 쓴다.</param>
+/// <param name="Values">줄에 있는 숫자들, 순서대로.</param>
 public sealed record ItemMod(string Text, string Template, IReadOnlyList<double> Values, ModType Type)
 {
     /// <summary>
-    /// The tier's roll range for each value, from the advanced copy (Ctrl+Alt+C): "97(85-109)%" → 85–109.
-    /// Same length as <see cref="Values"/>; an entry is null when that number had no range. Null when the
-    /// text came from a normal copy.
+    /// 상세 복사(Ctrl+Alt+C)에서 읽은 값마다의 티어 범위: "97(85-109)%" → 85~109.
+    /// <see cref="Values"/>와 길이가 같고, 범위가 없던 숫자는 null. 일반 복사에서 온 글자면
+    /// 전체가 null.
     /// </summary>
     public IReadOnlyList<ValueRange?>? Ranges { get; init; }
 
-    /// <summary>The mutated mod of a Foulborn unique, when the advanced copy's header marks it.</summary>
+    /// <summary>삿된 고유 아이템의 변이된 옵션(상세 복사의 머리 줄이 표시할 때).</summary>
     public bool Mutated { get; init; }
 
-    /// <summary>An implicit added by corruption (Vaal orb), when the advanced copy's header says so.</summary>
+    /// <summary>타락(바알 오브)으로 붙은 내재 옵션(상세 복사의 머리 줄이 그렇다고 할 때).</summary>
     public bool FromCorruption { get; init; }
 }
 
@@ -51,19 +51,19 @@ public readonly record struct ValueRange(double Min, double Max);
 
 public sealed class ParsedItem
 {
-    /// <summary>Client language the text came from: English (global) or Korean (Kakao).</summary>
+    /// <summary>글자가 온 클라이언트 언어: 영문(글로벌) 또는 한글(카카오).</summary>
     public ClientLanguage Language { get; set; }
 
     public string? ItemClass { get; set; }
     public ItemRarity Rarity { get; set; }
 
-    /// <summary>Unique/rare name, e.g. "Storm Loop". Null for normal/magic items.</summary>
+    /// <summary>고유/희귀 아이템 이름. 예: "Storm Loop". 일반/마법 아이템은 null.</summary>
     public string? Name { get; set; }
 
-    /// <summary>Base type, e.g. "Amethyst Ring". For magic items this is the full magic name.</summary>
+    /// <summary>베이스 종류. 예: "Amethyst Ring". 마법 아이템은 마법 이름 전체.</summary>
     public string? BaseType { get; set; }
 
-    /// <summary>Base type as the game shows it, before trade-site clean-up ("상위 그을린 다리" → BaseType "그을린 다리").</summary>
+    /// <summary>거래소용으로 다듬기 전, 게임에 보이는 그대로의 베이스("상위 그을린 다리" → BaseType "그을린 다리").</summary>
     public string? DisplayBaseType { get => _displayBaseType ?? BaseType; set => _displayBaseType = value; }
     private string? _displayBaseType;
 
@@ -74,8 +74,8 @@ public sealed class ParsedItem
     public int? StackSize { get; set; }
 
     /// <summary>
-    /// Ids of the flag lines under the item ("corrupted", "fractured", ...; see game-data.json "itemFlags").
-    /// New league flags show up here without code changes.
+    /// 아이템 아래 표시 줄의 id("corrupted", "fractured", ...; game-data.json "itemFlags" 참고).
+    /// 새 시즌 표시도 코드 수정 없이 여기에 들어온다.
     /// </summary>
     public HashSet<string> Flags { get; } = [];
 
@@ -85,7 +85,7 @@ public sealed class ParsedItem
     public bool Split { get => HasFlag(FlagIds.Split); set => SetFlag(FlagIds.Split, value); }
     public bool Synthesised { get => HasFlag(FlagIds.Synthesised); set => SetFlag(FlagIds.Synthesised, value); }
 
-    /// <summary>"Fractured Item" line: at least one mod is fractured and can't be changed.</summary>
+    /// <summary>"분열된 아이템" 줄: 옵션이 하나 이상 분열되어 바꿀 수 없다.</summary>
     public bool FracturedItem { get => HasFlag(FlagIds.Fractured); set => SetFlag(FlagIds.Fractured, value); }
 
     public bool SearingExarch { get => HasFlag(FlagIds.Searing); set => SetFlag(FlagIds.Searing, value); }
@@ -99,26 +99,26 @@ public sealed class ParsedItem
         else Flags.Remove(id);
     }
 
-    /// <summary>Foulborn (삿된) unique: one mod is replaced by a mutated mod. <see cref="Name"/> has the prefix removed.</summary>
+    /// <summary>삿된 고유 아이템: 옵션 하나가 변이된 옵션으로 바뀌었다. <see cref="Name"/>에서는 앞말을 뗀다.</summary>
     public bool Foulborn { get; set; }
 
-    /// <summary>Shaper/Elder/Conqueror influences: "shaper", "elder", "crusader", "hunter", "redeemer", "warlord".</summary>
+    /// <summary>쉐이퍼/엘더/정복자 영향력: "shaper", "elder", "crusader", "hunter", "redeemer", "warlord".</summary>
     public List<string> Influences { get; } = [];
 
-    /// <summary>Size of the largest linked socket group: "B-B-B-B-B B" → 5. 0 when the item has no sockets.</summary>
+    /// <summary>가장 큰 연결 홈 묶음의 크기: "B-B-B-B-B B" → 5. 홈이 없으면 0.</summary>
     public int MaxLinks => Sockets is null
         ? 0
         : Sockets.Split(' ', StringSplitOptions.RemoveEmptyEntries).Select(g => g.Split('-').Length).DefaultIfEmpty(0).Max();
 
-    /// <summary>Total number of sockets: "R-G-B B" → 4.</summary>
+    /// <summary>홈 전체 개수: "R-G-B B" → 4.</summary>
     public int SocketCount => SocketLetters.Count();
 
-    /// <summary>How many sockets of a colour: 'R', 'G', 'B', 'W' (white), 'A' (abyss).</summary>
+    /// <summary>한 색의 홈 개수: 'R', 'G', 'B', 'W'(흰색), 'A'(심연).</summary>
     public int SocketsOfColour(char colour) => SocketLetters.Count(c => c == colour);
 
     private IEnumerable<char> SocketLetters => (Sockets ?? "").Where(char.IsLetter).Select(char.ToUpperInvariant);
 
-    /// <summary>Other "Key: Value" properties (Armour, Evasion Rating, Physical Damage, ...).</summary>
+    /// <summary>그 밖의 "이름: 값" 속성(방어도, 회피, 물리 피해, ...).</summary>
     public Dictionary<string, string> Properties { get; } = new(StringComparer.OrdinalIgnoreCase);
 
     public List<ItemMod> Mods { get; } = [];

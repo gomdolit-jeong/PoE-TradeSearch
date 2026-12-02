@@ -13,7 +13,7 @@
 
     <!-- DataContext: ViewModels.MainViewModel -->
     <StackPanel x:Name="RootPanel" Margin="16">
-        <!-- Status -->
+        <!-- 상태 -->
         <Border Style="{StaticResource Card}">
             <DockPanel>
                 <Image DockPanel.Dock="Left" Source="/Assets/app.png" Width="48" Height="48" Margin="0,0,14,0"
@@ -30,7 +30,7 @@
             </DockPanel>
         </Border>
 
-        <!-- New version on GitHub: one click downloads it, swaps the exe and restarts -->
+        <!-- GitHub에 새 버전: 한 번 누르면 받아서 exe를 바꾸고 다시 시작한다 -->
         <Border Visibility="{Binding HasUpdate, Converter={StaticResource BoolToVis}}" Margin="0,10,0,0"
                 CornerRadius="10" Background="#231E12" BorderBrush="{StaticResource GoldBright}" BorderThickness="1" Padding="16,10">
             <DockPanel>
@@ -48,7 +48,7 @@
         <TextBlock Text="{Binding UpdateStatus}" Foreground="{StaticResource TextMuted}" FontSize="12.5" Margin="4,6,0,0"
                    TextWrapping="Wrap" Visibility="{Binding UpdateStatus, Converter={StaticResource NotEmptyToVis}}" />
 
-        <!-- Shown when PoE runs as administrator and this app doesn't: Windows then blocks our key presses -->
+        <!-- PoE는 관리자 권한인데 이 앱은 아닐 때 보인다: 이때 Windows가 이 앱의 키 입력을 막는다 -->
         <Border Visibility="{Binding ShowElevationWarning, Converter={StaticResource BoolToVis}}" Margin="0,10,0,0"
                 CornerRadius="10" Background="#2A1614" BorderBrush="{StaticResource Danger}" BorderThickness="1" Padding="16,12">
             <DockPanel>
@@ -62,11 +62,11 @@
             </DockPanel>
         </Border>
 
-        <!-- Settings -->
+        <!-- 설정 -->
         <Border Style="{StaticResource Card}" Margin="0,10,0,0">
             <Grid>
                 <Grid.Resources>
-                    <!-- Same bottom margin as the control next to it, so label and control share one centre line -->
+                    <!-- 옆 컨트롤과 아래 여백을 같게 해서 이름표와 컨트롤의 가운데 선이 맞게 한다 -->
                     <Style x:Key="SettingLabel" TargetType="TextBlock">
                         <Setter Property="Foreground" Value="{StaticResource TextMuted}" />
                         <Setter Property="VerticalAlignment" Value="Center" />
@@ -94,7 +94,7 @@
 
                 <TextBlock Grid.Row="0" Grid.ColumnSpan="2" Text="설정" Style="{StaticResource Caption}" />
 
-                <!-- Hotkey: click the box and press the combination (key capture is handled by the window) -->
+                <!-- 단축키: 칸을 누르고 조합을 누른다(키 입력은 창 코드가 받는다) -->
                 <TextBlock Grid.Row="1" Text="단축키" Style="{StaticResource SettingLabel}" />
                 <StackPanel Grid.Row="1" Grid.Column="1" Orientation="Horizontal" Margin="0,0,0,10">
                     <TextBox x:Name="HotkeyBox" Width="160" IsReadOnly="True" FontWeight="SemiBold" Cursor="Hand"
@@ -120,7 +120,7 @@
                                TextWrapping="Wrap" />
                 </StackPanel>
 
-                <!-- Text/window scale for large or high-resolution screens -->
+                <!-- 크거나 해상도가 높은 화면용 글자/창 배율 -->
                 <TextBlock Grid.Row="4" Text="화면 크기" Style="{StaticResource SettingLabel}" />
                 <StackPanel Grid.Row="4" Grid.Column="1" Orientation="Horizontal" Margin="0,0,0,10">
                     <ComboBox Width="100" ItemsSource="{Binding ScaleOptions}" SelectedItem="{Binding SelectedScale}" />
@@ -133,7 +133,7 @@
                     <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
                         <CheckBox Content="게임 화면에 실행 중 표시" IsChecked="{Binding ShowOverlay}" VerticalAlignment="Center"
                                   ToolTip="PoE 창이 앞에 있을 때만 화면 위에 작게 표시합니다. 다른 게임이나 프로그램을 쓸 때는 숨깁니다." />
-                        <!-- Move mode: the badge can be dragged once, then it is click-through again -->
+                        <!-- 옮기기 모드: 표시를 한 번 끌 수 있고, 놓으면 다시 클릭이 통과한다 -->
                         <Button Content="위치 옮기기" Margin="12,0,0,0" Padding="8,2" FontSize="12.5" Click="MoveOverlayButton_Click"
                                 ToolTip="누른 뒤 표시를 끌어서 원하는 곳에 놓으세요"
                                 IsEnabled="{Binding ShowOverlay}" />
@@ -150,7 +150,7 @@
             </Grid>
         </Border>
 
-        <!-- Credit in the corner; the link opens the GitHub repository -->
+        <!-- 구석의 만든 사람 표시. 링크는 GitHub 저장소를 연다 -->
         <TextBlock HorizontalAlignment="Right" Margin="0,8,4,0" FontSize="11.5" Foreground="{StaticResource TextFaint}">
             <Run Text="만든 사람 gomdolit-jeong ·" />
             <Hyperlink Command="{Binding OpenRepositoryCommand}" Foreground="{StaticResource TextMuted}"

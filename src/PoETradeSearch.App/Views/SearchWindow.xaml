@@ -14,7 +14,7 @@
         <conv:InverseBoolConverter x:Key="Not" />
     </Window.Resources>
 
-    <!-- Outer margin leaves room for the drop shadow -->
+    <!-- 바깥 여백은 그림자 자리 -->
     <Border x:Name="RootBorder" Margin="10" CornerRadius="12" Background="{StaticResource Bg}"
             BorderBrush="{StaticResource Border}" BorderThickness="1">
         <Border.Effect>
@@ -30,7 +30,7 @@
                 <RowDefinition Height="*" />
             </Grid.RowDefinitions>
 
-            <!-- Header: item name in rarity colour; drag to move -->
+            <!-- 머리 부분: 희귀도 색 아이템 이름. 끌어서 옮긴다 -->
             <Border Grid.Row="0" CornerRadius="12,12,0,0" Background="{StaticResource Panel}" Padding="14,9,8,8"
                     BorderBrush="{StaticResource Border}" BorderThickness="0,0,0,1"
                     MouseLeftButtonDown="Header_MouseLeftButtonDown">
@@ -54,7 +54,7 @@
                 </DockPanel>
             </Border>
 
-            <!-- Faustus (Currency Exchange) item: its poe.ninja price replaces the trade search below -->
+            <!-- 파우스트(화폐 거래소) 아이템: 아래 거래소 검색 대신 poe.ninja 시세를 보여준다 -->
             <StackPanel Grid.Row="1" Grid.RowSpan="4" Margin="16,14,16,14"
                         Visibility="{Binding IsExchangeItem, Converter={StaticResource BoolToVis}}">
                 <Border HorizontalAlignment="Left" CornerRadius="8" Padding="8,2" BorderThickness="1"
@@ -71,8 +71,8 @@
                            Text="poe.ninja가 모은 최근 파우스트 거래 기준입니다. 지금 걸린 주문과는 조금 다를 수 있습니다. 거래소 매물은 이런 아이템에 엉뚱한 가격이 많아 검색하지 않습니다." />
             </StackPanel>
 
-            <!-- Item conditions -->
-            <!-- Conditions: one labelled row per group so they don't run together -->
+            <!-- 아이템 조건 -->
+            <!-- 조건: 묶음마다 이름표가 붙은 한 줄씩이라 서로 섞이지 않는다 -->
             <Grid Grid.Row="1" Margin="14,8,14,0" Visibility="{Binding ShowTradeSearch, Converter={StaticResource BoolToVis}}">
                 <Grid.Resources>
                     <Style x:Key="RowLabel" TargetType="TextBlock">
@@ -82,7 +82,7 @@
                         <Setter Property="VerticalAlignment" Value="Top" />
                         <Setter Property="Margin" Value="0,3,0,0" />
                     </Style>
-                    <!-- Compact number boxes in the condition rows -->
+                    <!-- 조건 줄의 작은 숫자 칸 -->
                     <Style TargetType="TextBox" BasedOn="{StaticResource {x:Type TextBox}}">
                         <Setter Property="Height" Value="22" />
                         <Setter Property="Padding" Value="2,0" />
@@ -107,12 +107,12 @@
                     <RowDefinition Height="Auto" />
                 </Grid.RowDefinitions>
 
-                <!-- Item -->
+                <!-- 아이템 -->
                 <TextBlock Grid.Row="0" Text="아이템" Style="{StaticResource RowLabel}" />
                 <WrapPanel Grid.Row="0" Grid.Column="1">
                     <ToggleButton Style="{StaticResource Chip}" Content="{Binding BaseTypeLabel}"
                                   IsChecked="{Binding UseBaseType}" IsEnabled="{Binding CanChangeBaseType}" />
-                    <!-- Item flags from game-data.json (분열, 결합, 작열의 총주교, ...), influences and the Foulborn filter -->
+                    <!-- game-data.json의 아이템 표시(분열, 결합, 작열의 총주교, ...), 영향력, 삿된 아이템 필터 -->
                     <ItemsControl ItemsSource="{Binding Chips}">
                         <ItemsControl.ItemsPanel>
                             <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
@@ -126,7 +126,7 @@
                     </ItemsControl>
                 </WrapPanel>
 
-                <!-- Trade mode: which listings are searched -->
+                <!-- 거래 방식: 어떤 매물을 찾을지 -->
                 <TextBlock Grid.Row="1" Text="거래" Style="{StaticResource RowLabel}" />
                 <Border Grid.Row="1" Grid.Column="1" HorizontalAlignment="Left" CornerRadius="12" BorderThickness="1"
                         BorderBrush="{StaticResource Border}" Background="{StaticResource Panel}" Padding="1" Margin="0,0,0,4">
@@ -146,7 +146,7 @@
                     </StackPanel>
                 </Border>
 
-                <!-- Corrupted -->
+                <!-- 타락 -->
                 <TextBlock Grid.Row="2" Text="타락" Style="{StaticResource RowLabel}" />
                 <Border Grid.Row="2" Grid.Column="1" HorizontalAlignment="Left" CornerRadius="12" BorderThickness="1"
                         BorderBrush="{StaticResource Border}" Background="{StaticResource Panel}" Padding="1" Margin="0,0,0,4">
@@ -160,7 +160,7 @@
                     </StackPanel>
                 </Border>
 
-                <!-- Numbers: item level, gem level, quality -->
+                <!-- 수치: 아이템 레벨, 젬 레벨, 퀄리티 -->
                 <TextBlock Grid.Row="3" Text="수치" Style="{StaticResource RowLabel}" Margin="0,4,0,0"
                            Visibility="{Binding ShowNumbers, Converter={StaticResource BoolToVis}}" />
                 <WrapPanel Grid.Row="3" Grid.Column="1" Visibility="{Binding ShowNumbers, Converter={StaticResource BoolToVis}}">
@@ -187,20 +187,20 @@
                     </StackPanel>
                 </WrapPanel>
 
-                <!-- Sockets: total | colours | links, clearly separated -->
+                <!-- 홈: 총 개수 | 색 | 링크를 확실히 나눠서 -->
                 <TextBlock Grid.Row="4" Text="홈" Style="{StaticResource RowLabel}" Margin="0,5,0,0"
                            Visibility="{Binding ShowSocketRow, Converter={StaticResource BoolToVis}}" />
                 <WrapPanel Grid.Row="4" Grid.Column="1" Visibility="{Binding ShowSocketRow, Converter={StaticResource BoolToVis}}">
                     <StackPanel Orientation="Horizontal" Margin="0,0,12,4" Visibility="{Binding ShowSockets, Converter={StaticResource BoolToVis}}">
                         <StackPanel.Resources>
-                            <!-- Small fixed-height boxes so a single digit is never clipped -->
+                            <!-- 높이를 고정한 작은 칸이라 한 자리 숫자도 잘리지 않는다 -->
                             <Style TargetType="TextBox" BasedOn="{StaticResource {x:Type TextBox}}">
                                 <Setter Property="Height" Value="22" />
                                 <Setter Property="Padding" Value="2,0" />
                                 <Setter Property="VerticalAlignment" Value="Center" />
                             </Style>
                         </StackPanel.Resources>
-                        <!-- 상관없음 = no socket filter; 지정 = count/colour boxes below (empty box = no limit) -->
+                        <!-- 상관없음 = 홈 필터 없음, 지정 = 아래 개수/색 칸 사용(빈 칸은 제한 없음) -->
                         <Border CornerRadius="12" BorderThickness="1" BorderBrush="{StaticResource Border}"
                                 Background="{StaticResource Panel}" Padding="2" Margin="0,0,10,0" VerticalAlignment="Center">
                             <StackPanel Orientation="Horizontal">
@@ -215,7 +215,7 @@
                         <TextBox Text="{Binding SocketCountText, UpdateSourceTrigger=PropertyChanged}" Width="28" ToolTip="홈 개수 최소"
                                  IsEnabled="{Binding SocketsOn}" />
                         <Rectangle Width="1" Height="18" Fill="{StaticResource BorderStrong}" Margin="6,0" VerticalAlignment="Center" />
-                        <!-- colour boxes: red, green, blue, white -->
+                        <!-- 색 칸: 빨강, 초록, 파랑, 흰색 -->
                         <Border CornerRadius="10" Background="{StaticResource Panel}" BorderBrush="{StaticResource Border}"
                                 BorderThickness="1" Padding="6,2" VerticalAlignment="Center">
                             <StackPanel Orientation="Horizontal">
@@ -241,7 +241,7 @@
                     </StackPanel>
                 </WrapPanel>
             </Grid>
-            <!-- Mods -->
+            <!-- 옵션 -->
             <DockPanel Grid.Row="2" Margin="14,4,14,0" Visibility="{Binding HasMods, Converter={StaticResource BoolToVis}}">
                 <DockPanel DockPanel.Dock="Top" Margin="0,0,0,6">
                     <TextBlock DockPanel.Dock="Right" Text="최소  ~  최대" Foreground="{StaticResource TextFaint}"
@@ -252,7 +252,7 @@
                     <ScrollViewer VerticalScrollBarVisibility="Auto" Margin="0,3" MaxHeight="170">
                         <ItemsControl ItemsSource="{Binding Mods}" FontSize="11.5">
                             <ItemsControl.Resources>
-                                <!-- Compact value boxes -->
+                                <!-- 작은 값 칸 -->
                                 <Style TargetType="TextBox" BasedOn="{StaticResource {x:Type TextBox}}">
                                     <Setter Property="Height" Value="22" />
                                     <Setter Property="FontSize" Value="11" />
@@ -263,12 +263,12 @@
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate DataType="{x:Type vm:ModFilterRow}">
                                     <StackPanel>
-                                    <!-- Line between the fixed (implicit/enchant) mods and the item's own mods -->
+                                    <!-- 고정 옵션(내재/인챈트)과 아이템 자체 옵션 사이의 선 -->
                                     <Border Height="1" Margin="8,2" Background="{StaticResource Border}"
                                             Visibility="{Binding StartsNewGroup, Converter={StaticResource BoolToVis}}" />
                                     <Border x:Name="Row" Padding="8,2" Background="Transparent">
-                                        <!-- Every part is top-aligned on the first line (22 px = value box height):
-                                             checkbox, tag and mod text are centred on that line even when the text wraps. -->
+                                        <!-- 모든 요소를 첫 줄(22 px = 값 칸 높이)에 위쪽 정렬한다:
+                                             글자가 여러 줄로 넘어가도 체크박스, 태그, 옵션 글자가 그 줄 가운데에 온다. -->
                                         <Grid>
                                             <Grid.ColumnDefinitions>
                                                 <ColumnDefinition Width="Auto" />
@@ -284,7 +284,7 @@
                                                             Visibility="{Binding ShowTag, Converter={StaticResource BoolToVis}}">
                                                         <TextBlock Text="{Binding Tag}" FontSize="10" Foreground="{StaticResource ModCrafted}" />
                                                     </Border>
-                                                    <!-- Fractured mods: click to switch between "fractured only" and "any" -->
+                                                    <!-- 분열된 옵션: 누르면 "분열된 것만"과 "상관없음"을 오간다 -->
                                                     <ToggleButton DockPanel.Dock="Left" Style="{StaticResource Chip}" Margin="0,2,6,0" Padding="7,0" FontSize="10.5"
                                                                   VerticalAlignment="Top"
                                                                   IsChecked="{Binding SearchAsFractured}" Content="{Binding FractureToggleText}"
@@ -323,11 +323,11 @@
                 </Border>
             </DockPanel>
 
-            <!-- Actions -->
-            <!-- Status sits on its own line under the buttons, so a long hint can wrap without squeezing them -->
+            <!-- 동작 -->
+            <!-- 상태 글자는 버튼 아래 따로 둔다. 긴 안내가 줄바꿈돼도 버튼을 밀지 않는다 -->
             <StackPanel Grid.Row="3" Margin="14,8,14,8" Visibility="{Binding ShowTradeSearch, Converter={StaticResource BoolToVis}}">
             <DockPanel>
-                <!-- Result order; switching searches again -->
+                <!-- 결과 순서. 바꾸면 다시 검색한다 -->
                 <Border DockPanel.Dock="Right" CornerRadius="12" BorderThickness="1" BorderBrush="{StaticResource Border}"
                         Background="{StaticResource Panel}" Padding="2" VerticalAlignment="Center" Margin="8,0,0,0">
                     <StackPanel Orientation="Horizontal">
@@ -347,7 +347,7 @@
                        Foreground="{StaticResource TextMuted}" FontSize="12" />
             </StackPanel>
 
-            <!-- Results, cheapest first -->
+            <!-- 결과, 싼 순서 -->
             <Border Grid.Row="4" BorderBrush="{StaticResource Border}" BorderThickness="0,1,0,0"
                     Visibility="{Binding ShowTradeSearch, Converter={StaticResource BoolToVis}}">
                 <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="14,8,10,4">
@@ -355,7 +355,7 @@
                         <ItemsControl ItemsSource="{Binding Results}">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate DataType="{x:Type vm:ListingView}">
-                                    <!-- One compact line per listing; hover shows the full item -->
+                                    <!-- 매물마다 한 줄. 마우스를 올리면 아이템 전체를 보여준다 -->
                                     <Border x:Name="Card" CornerRadius="6" Background="{StaticResource Panel}"
                                             BorderBrush="{StaticResource Border}" BorderThickness="1" Margin="0,0,0,3" Padding="8,3"
                                             ToolTipService.InitialShowDelay="150" ToolTipService.ShowDuration="60000"
@@ -413,7 +413,7 @@
                                                 <Run Text="{Binding PriceCurrency, Mode=OneWay}" Foreground="{StaticResource Price}" />
                                                 <Run Text="{Binding DivineHint, Mode=OneWay}" Foreground="{StaticResource TextMuted}" FontSize="11" />
                                             </TextBlock>
-                                            <!-- Gems: level and quality -->
+                                            <!-- 젬: 레벨과 퀄리티 -->
                                             <TextBlock Grid.Column="3" Text="{Binding GemInfo}" Foreground="{StaticResource Text}"
                                                        VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
                                             <StackPanel Grid.Column="4" Orientation="Horizontal" VerticalAlignment="Center" Margin="8,0,0,0">
