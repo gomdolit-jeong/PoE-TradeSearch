@@ -3,11 +3,20 @@ using PoETradeSearch.Core.Data;
 
 namespace PoETradeSearch.Core.Maps;
 
-/// <summary>정규식을 만들 조건: 피할 옵션과 머리 줄 최소 수치(id → 최소값).</summary>
+/// <summary>정규식을 만들 조건: 피할 옵션, 원하는 옵션, 머리 줄 최소 수치(id → 최소값).</summary>
 public sealed class MapRegexRequest
 {
+    /// <summary>하나라도 있으면 표시하지 않는다.</summary>
     public List<MapModEntry> Avoid { get; } = [];
+
+    /// <summary>있어야 표시한다. <see cref="WantAll"/>이 false면 하나라도, true면 모두.</summary>
+    public List<MapModEntry> Want { get; } = [];
+    public bool WantAll { get; set; }
+
     public Dictionary<string, int> HeaderMins { get; } = [];
+
+    /// <summary>머리 줄 수치 조건: false면 모두 맞아야, true면 하나라도 맞으면 된다.</summary>
+    public bool HeaderAny { get; set; }
 }
 
 /// <summary>만든 정규식과, 그 언어 문구가 없어 빠진 조건.</summary>
@@ -23,7 +32,7 @@ public sealed record MapRegexResult(string Regex, IReadOnlyList<string> Skipped)
 /// <summary>
 /// 게임 검색창(창고, 상점)에 붙여 넣을 지도 정규식을 만든다.
 /// 따옴표 묶음 여러 개는 모두 맞아야 하고(그리고), 묶음 안의 |는 하나라도(또는), 앞의 !는 반대다.
-/// 예: "!반사|재생 불가" "획득물: .(8[6-9]|9[0-9]|[1-9][0-9][0-9])%"
+/// 예: "!반사|재생 불가|from$" "허상|환기자" "획득물:.*(9.|8[6-9]|\d..)%". 끝의 $는 그 글자로 끝나는 줄.
 /// </summary>
 public static class MapRegexBuilder
 {
@@ -36,28 +45,26 @@ public static class MapRegexBuilder
         var groups = new List<string>();
         var skipped = new List<string>();
 
-        // 피할 옵션: 고르지 않은 옵션과 다른 지도 줄에는 없는, 가장 짧은 글자 조각.
-        var avoid = new List<string>();
-        foreach (var mod in request.Avoid)
-        {
-            if (mod.Text(language) is { } text) avoid.Add(text);
-            else skipped.Add(mod.DisplayText);
-        }
+        // 피할 옵션: "!a|b" (하나라도 있으면 빼기)
+        var avoid = Texts(request.Avoid, language, skipped);
         if (avoid.Count > 0)
+            groups.Add("\"!" + string.Join("|", Tokens(avoid, catalog, language, merge: true)) + "\"");
+
+        // 원하는 옵션: 하나라도면 "a|b", 모두면 "a" "b" (따옴표 묶음끼리는 모두 맞아야 한다)
+        var want = Texts(request.Want, language, skipped);
+        if (want.Count > 0)
         {
-            var selected = avoid.ToHashSet();
-            var others = catalog.Mods.Select(m => m.Text(language)).OfType<string>()
-                .Where(t => !selected.Contains(t))
-                .Concat(catalog.Others(language))
-                .Select(t => t.ToLowerInvariant())
-                .ToList();
-            // 너무 짧으면 지도 이름(무작위 희귀 이름)에 걸릴 수 있어 영문 4글자, 한글 3글자부터 쓴다.
-            var tokens = CoverTokens(avoid, others, language == MapLanguage.Korean ? 3 : 4);
-            groups.Add("\"!" + string.Join("|", tokens) + "\"");
+            var tokens = Tokens(want, catalog, language, merge: !request.WantAll);
+            if (request.WantAll)
+                groups.AddRange(tokens.Select(t => "\"" + t + "\""));
+            else
+                groups.Add("\"" + string.Join("|", tokens) + "\"");
         }
 
-        // 머리 줄 수치: "Atlas Drops: +86%" → "drops: .(8[6-9]|9[0-9]|[1-9][0-9][0-9])%"
-        foreach (var header in headers)
+        // 머리 줄 수치: "Atlas Drops: +86%" → "drops:.*(9.|8[6-9]|\d..)%"
+        var headerList = headers.ToList();
+        var headerGroups = new List<string>();
+        foreach (var header in headerList)
         {
             if (!request.HeaderMins.TryGetValue(header.Id, out var min) || min <= 0)
                 continue;
@@ -67,11 +74,70 @@ public static class MapRegexBuilder
                 skipped.Add(header.Label);
                 continue;
             }
-            var key = label.Trim().Split(' ')[^1].ToLowerInvariant();
-            groups.Add($"\"{key}: .({AtLeast(min)})%\"");
+            headerGroups.Add($"{HeaderKey(label, headerList, catalog, language)}.*({AtLeast(min)})%");
         }
+        if (request.HeaderAny && headerGroups.Count > 1)
+            groups.Add("\"" + string.Join("|", headerGroups) + "\"");
+        else
+            groups.AddRange(headerGroups.Select(g => "\"" + g + "\""));
 
         return new MapRegexResult(string.Join(" ", groups), skipped);
+    }
+
+    /// <summary>
+    /// 머리 줄 이름의 짧은 끝부분 + ":"(예: "drops:", "획득물:"). 콜론을 붙여서 "Quality (Rarity): +20%" 같은
+    /// 품질 줄에는 걸리지 않고, 다른 머리 줄(":"을 붙인 것)과 지도 옵션 글자에는 없는 것 중 가장 짧은 것을 쓴다.
+    /// </summary>
+    private static string HeaderKey(string label, IReadOnlyList<GameData.MapHeaderDefinition> headers, MapModCatalog catalog,
+                                    MapLanguage language)
+    {
+        var lower = label.Trim().ToLowerInvariant();
+        var others = headers.Select(h => language == MapLanguage.Korean ? h.Ko : h.En)
+            .Where(t => !string.IsNullOrWhiteSpace(t) && !string.Equals(t.Trim(), label.Trim(), StringComparison.OrdinalIgnoreCase))
+            .Select(t => t!.Trim().ToLowerInvariant() + ":")
+            .Concat(catalog.Mods.Select(m => m.Text(language)).OfType<string>().Select(t => t.ToLowerInvariant()))
+            .Concat(catalog.Others(language).Select(t => t.ToLowerInvariant()))
+            .ToList();
+        // 짧으면 모르는 줄("Quality: +20%" 등)에 걸릴 수 있어 영문 5글자, 한글 3글자부터.
+        int minLength = language == MapLanguage.Korean ? 3 : 5;
+        for (int length = Math.Min(minLength, lower.Length); length < lower.Length; length++)
+        {
+            var key = lower[^length..] + ":";
+            if (key[0] != ' ' && !others.Any(o => o.Contains(key, StringComparison.Ordinal)))
+                return key;
+        }
+        return lower + ":";
+    }
+
+    private static List<string> Texts(IEnumerable<MapModEntry> mods, MapLanguage language, List<string> skipped)
+    {
+        var texts = new List<string>();
+        foreach (var mod in mods)
+        {
+            if (mod.Text(language) is { } text) texts.Add(text);
+            else skipped.Add(mod.DisplayText);
+        }
+        return texts;
+    }
+
+    /// <summary>
+    /// 고른 문구들의 조각. 조각은 고르지 않은 옵션과 다른 지도 줄에는 없어야 한다.
+    /// <paramref name="merge"/>가 false면(원하는 옵션 "모두") 문구마다 따로 조각을 만든다.
+    /// </summary>
+    private static IReadOnlyList<string> Tokens(List<string> texts, MapModCatalog catalog, MapLanguage language, bool merge)
+    {
+        var selected = texts.ToHashSet();
+        var others = catalog.Mods.Select(m => m.Text(language)).OfType<string>()
+            .Where(t => !selected.Contains(t))
+            .Concat(catalog.Others(language))
+            .Select(t => t.ToLowerInvariant())
+            .ToList();
+        // 너무 짧으면 지도 이름(무작위 희귀 이름)에 걸릴 수 있어 영문 4글자, 한글 3글자부터 쓴다.
+        int minLength = language == MapLanguage.Korean ? 3 : 4;
+        if (merge)
+            return CoverTokens(texts, others, minLength);
+        return texts.Select(t => t.ToLowerInvariant()).Distinct()
+            .Select(t => ShortestUnique(t, others, minLength)).Distinct().ToList();
     }
 
     /// <summary>
@@ -100,6 +166,8 @@ public static class MapRegexBuilder
     /// <paramref name="text"/>의 고정 글자(숫자, #, 정규식 기호 사이) 중 <paramref name="others"/> 어디에도 없는
     /// 가장 짧은 조각. 한 조각으로 안 되면(예: "물리 피해의 #%를 반사"와 "물리 피해의 #%를 추가 카오스...")
     /// 숫자 앞뒤 조각을 ".*"로 잇는다("피해의.*를 반사"). 그래도 없으면 가장 긴 고정 글자를 쓴다.
+    /// 줄 끝 조각은 "$"를 붙여 그 글자로 끝나는 줄만 잡을 수 있다: "Players cannot Block"은
+    /// "Players cannot Block Spell Damage" 안에 통째로 들어 있지만 "lock$"으로 구분된다.
     /// </summary>
     public static string ShortestUnique(string text, IReadOnlyList<string> others, int minLength)
     {
@@ -108,7 +176,7 @@ public static class MapRegexBuilder
         int longest = fragments.Count == 0 ? 0 : fragments.Max(f => f.Text.Length);
         for (int length = Math.Min(minLength, longest); length <= longest; length++)
         {
-            foreach (var (fragment, _) in fragments)
+            foreach (var (fragment, _, _) in fragments)
             {
                 for (int start = 0; start + length <= fragment.Length; start++)
                 {
@@ -118,6 +186,15 @@ public static class MapRegexBuilder
                     if (!others.Any(o => o.Contains(piece, StringComparison.Ordinal)))
                         return piece;
                 }
+            }
+            // 같은 길이의 줄 끝 조각 + "$" (한 글자 더 길다)
+            foreach (var (fragment, _, endsLine) in fragments)
+            {
+                if (!endsLine || length > fragment.Length)
+                    continue;
+                var token = fragment[^length..] + "$";
+                if (token[0] != ' ' && !others.Any(o => Matches(o, token)))
+                    return token;
             }
         }
 
@@ -155,24 +232,38 @@ public static class MapRegexBuilder
         return whole.Length > 0 ? whole : lower;
     }
 
-    /// <summary>조각(".*"로 이은 것 포함)이 글자에 들어 있는지. 대소문자는 이미 맞췄다고 본다.</summary>
+    /// <summary>
+    /// 조각(".*"로 이은 것, 끝의 "$" 포함)이 글자에 들어 있는지. 대소문자는 이미 맞췄다고 본다.
+    /// "$"는 줄 끝(줄바꿈 앞이나 글자 끝)에 맞는다.
+    /// </summary>
     public static bool Matches(string text, string token)
     {
+        bool anchored = token.EndsWith('$');
+        var parts = (anchored ? token[..^1] : token).Split(".*");
         int at = 0;
-        foreach (var part in token.Split(".*"))
+        for (int i = 0; i < parts.Length; i++)
         {
+            var part = parts[i];
+            bool last = i == parts.Length - 1;
             int found = text.IndexOf(part, at, StringComparison.Ordinal);
-            // ".*"의 "."은 줄바꿈에 맞지 않는다.
-            if (found < 0 || (at > 0 && text.IndexOf('\n', at, found - at) >= 0))
-                return false;
+            while (true)
+            {
+                // ".*"의 "."은 줄바꿈에 맞지 않는다.
+                if (found < 0 || (i > 0 && text.IndexOf('\n', at, found - at) >= 0))
+                    return false;
+                int end = found + part.Length;
+                if (!(last && anchored) || end == text.Length || text[end] == '\n')
+                    break;
+                found = text.IndexOf(part, found + 1, StringComparison.Ordinal);
+            }
             at = found + part.Length;
         }
         return true;
     }
 
     // 게임에서는 # 자리에 숫자가, 줄바꿈 자리에 다른 줄이 오므로 그 사이의 고정 글자만 쓴다.
-    // JoinsPrevious = 앞 조각과 같은 줄이라 ".*"로 이을 수 있다.
-    private static IEnumerable<(string Text, bool JoinsPrevious)> Fragments(string text)
+    // JoinsPrevious = 앞 조각과 같은 줄이라 ".*"로 이을 수 있다. EndsLine = 조각 바로 뒤가 줄 끝이다.
+    private static IEnumerable<(string Text, bool JoinsPrevious, bool EndsLine)> Fragments(string text)
     {
         var current = new StringBuilder();
         bool sameLine = false;
@@ -182,7 +273,7 @@ public static class MapRegexBuilder
             {
                 if (current.Length > 0)
                 {
-                    yield return (current.ToString(), sameLine);
+                    yield return (current.ToString(), sameLine, c == '\n');
                     sameLine = true;
                     current.Clear();
                 }
@@ -192,12 +283,13 @@ public static class MapRegexBuilder
             }
             current.Append(c);
         }
-        if (current.Length > 0) yield return (current.ToString(), sameLine);
+        if (current.Length > 0) yield return (current.ToString(), sameLine, true);
     }
 
     /// <summary>
-    /// <paramref name="min"/> 이상인 1~3자리 정수에 맞는 정규식(괄호 없이 |로 이은 것).
-    /// 예: 86 → "[1-9][0-9][0-9]|8[6-9]|9[0-9]". 뒤에 "%"가 붙으므로 순서는 결과에 상관없다.
+    /// <paramref name="min"/> 이상인 1~3자리 정수에 맞는 짧은 정규식(괄호 없이 |로 이은 것).
+    /// 예: 86 → "9.|8[6-9]|\d..". 뒤에 "%"가 붙으므로 맞는 글자는 늘 수의 끝자리들이고, 수의 끝자리는
+    /// 그 수보다 크지 않으므로 맞으면 그 수도 <paramref name="min"/> 이상이다. 그래서 "."과 "\d"로 줄여도 된다.
     /// </summary>
     public static string AtLeast(int min)
     {
@@ -209,28 +301,21 @@ public static class MapRegexBuilder
         for (int i = 0; i < k; i++)
         {
             var prefix = digits[..i];
-            // 남은 자리가 모두 0이면 그 뒤는 아무 숫자나 된다.
-            if (digits[i..].All(c => c == '0'))
-            {
-                alternatives.Add(prefix + Repeat("[0-9]", k - i));
-                break;
-            }
             int d = digits[i] - '0';
-            if (i == k - 1)
+            // 뒤 자리가 모두 0이면(마지막 자리 포함) 이 자리부터 d 이상, 뒤는 아무 글자.
+            if (digits[(i + 1)..].All(c => c == '0'))
             {
-                alternatives.Add(prefix + Range(d, 9));
+                alternatives.Add(prefix + Range(d, 9) + new string('.', k - i - 1));
                 break;
             }
             if (d < 9)
-                alternatives.Add(prefix + Range(d + 1, 9) + Repeat("[0-9]", k - i - 1));
+                alternatives.Add(prefix + Range(d + 1, 9) + new string('.', k - i - 1));
         }
         for (int length = k + 1; length <= 3; length++)
-            alternatives.Add("[1-9]" + Repeat("[0-9]", length - 1));
+            alternatives.Add("\\d" + new string('.', length - 1));
 
-        alternatives.Reverse();
         return string.Join("|", alternatives);
     }
 
-    private static string Range(int lo, int hi) => lo == hi ? lo.ToString() : $"[{lo}-{hi}]";
-    private static string Repeat(string s, int n) => string.Concat(Enumerable.Repeat(s, n));
+    private static string Range(int lo, int hi) => lo == hi ? lo.ToString() : lo == 0 && hi == 9 ? "\\d" : $"[{lo}-{hi}]";
 }

@@ -3,7 +3,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:conv="clr-namespace:PoETradeSearch.App.Converters"
         xmlns:vm="clr-namespace:PoETradeSearch.App.ViewModels"
-        Title="지도 탐색기 - PoE Trade Search" Width="760" Height="760" MinWidth="620" MinHeight="480"
+        Title="지도 탐색기 - PoE Trade Search" Width="1000" Height="780" MinWidth="760" MinHeight="480"
         Icon="/Assets/app.ico"
         Background="{StaticResource Bg}" Foreground="{StaticResource Text}"
         FontFamily="{StaticResource UiFont}" FontSize="13.5">
@@ -160,7 +160,17 @@
                 <!-- 머리 줄 최소값 -->
                 <Border DockPanel.Dock="Top" Style="{StaticResource Card}" Margin="0,10,0,0">
                     <StackPanel>
-                        <TextBlock Text="최소 수치 (비우면 조건 없음)" Style="{StaticResource Caption}" />
+                        <DockPanel>
+                            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Top">
+                                <RadioButton Style="{StaticResource Segment}" GroupName="HeaderMode" Content="모두" FontSize="12"
+                                             IsChecked="{Binding HeaderAny, Converter={StaticResource Not}}"
+                                             ToolTip="적은 수치를 모두 넘는 지도만 밝게 표시" />
+                                <RadioButton Style="{StaticResource Segment}" GroupName="HeaderMode" Content="하나라도" FontSize="12" Margin="4,0,0,0"
+                                             IsChecked="{Binding HeaderAny}"
+                                             ToolTip="적은 수치 중 하나라도 넘는 지도를 밝게 표시" />
+                            </StackPanel>
+                            <TextBlock Text="최소 수치 (비우면 조건 없음)" Style="{StaticResource Caption}" />
+                        </DockPanel>
                         <ItemsControl ItemsSource="{Binding RegexHeaders}">
                             <ItemsControl.ItemsPanel>
                                 <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
@@ -178,33 +188,79 @@
                     </StackPanel>
                 </Border>
 
-                <!-- 피할 옵션 -->
+                <!-- 옵션: 피할 옵션 | 원하는 옵션 -->
                 <Border Style="{StaticResource Card}" Margin="0,10,0,0">
                     <DockPanel>
-                        <DockPanel DockPanel.Dock="Top" Margin="0,0,0,8">
-                            <Button DockPanel.Dock="Right" Content="모두 해제" Padding="10,3" FontSize="12" Command="{Binding ClearAvoidCommand}" />
-                            <TextBlock Text="{Binding CheckedCount, StringFormat='피할 옵션 (체크한 옵션이 있는 지도는 밝게 표시되지 않음) · {0}개'}"
-                                       Style="{StaticResource Caption}" VerticalAlignment="Center" Margin="0" />
-                        </DockPanel>
-                        <DockPanel DockPanel.Dock="Top" Margin="0,0,0,8">
+                        <DockPanel DockPanel.Dock="Top" Margin="0,0,0,10">
+                            <Button DockPanel.Dock="Right" Content="모두 해제" Padding="10,3" FontSize="12" Margin="10,0,0,0" Command="{Binding ClearModsCommand}" />
                             <TextBlock Text="찾기" Style="{StaticResource FieldLabel}" />
                             <TextBox Text="{Binding ModFilter, UpdateSourceTrigger=PropertyChanged}" HorizontalContentAlignment="Left" TextAlignment="Left" ToolTip="한글이나 영문 몇 글자로 옵션을 찾습니다 (예: 반사, reflect)" />
                         </DockPanel>
-                        <ScrollViewer VerticalScrollBarVisibility="Auto">
-                            <ItemsControl ItemsSource="{Binding VisibleMods}">
-                                <ItemsControl.ItemTemplate>
-                                    <DataTemplate DataType="{x:Type vm:MapModRow}">
-                                        <CheckBox IsChecked="{Binding IsChecked}" Margin="0,0,0,5">
-                                            <StackPanel>
-                                                <TextBlock Text="{Binding Text}" TextWrapping="Wrap" />
-                                                <TextBlock Text="{Binding EnglishText}" FontSize="11.5" Foreground="{StaticResource TextFaint}" TextWrapping="Wrap"
-                                                           Visibility="{Binding EnglishText, Converter={StaticResource NotEmptyToVis}}" />
-                                            </StackPanel>
-                                        </CheckBox>
-                                    </DataTemplate>
-                                </ItemsControl.ItemTemplate>
-                            </ItemsControl>
-                        </ScrollViewer>
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="12" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <DockPanel Grid.Column="0">
+                                <DockPanel DockPanel.Dock="Top" Margin="0,0,0,6">
+                                    <TextBlock Text="{Binding AvoidCount, StringFormat='피할 옵션 · {0}개'}" FontWeight="SemiBold"
+                                               Foreground="{StaticResource Danger}" VerticalAlignment="Center" />
+                                </DockPanel>
+                                <TextBlock DockPanel.Dock="Top" Text="하나라도 있는 지도는 밝게 표시되지 않습니다." FontSize="11.5" Foreground="{StaticResource TextFaint}"
+                                           TextWrapping="Wrap" Margin="0,0,0,6" />
+                                <Border BorderBrush="{StaticResource Border}" BorderThickness="1" CornerRadius="4" Padding="8,6,4,6">
+                                    <ScrollViewer VerticalScrollBarVisibility="Auto">
+                                        <ItemsControl ItemsSource="{Binding VisibleMods}">
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate DataType="{x:Type vm:MapModRow}">
+                                                    <CheckBox IsChecked="{Binding IsAvoid}" Margin="0,0,0,5">
+                                                        <StackPanel>
+                                                            <TextBlock Text="{Binding Text}" TextWrapping="Wrap" />
+                                                            <TextBlock Text="{Binding EnglishText}" FontSize="11.5" Foreground="{StaticResource TextFaint}" TextWrapping="Wrap"
+                                                                       Visibility="{Binding EnglishText, Converter={StaticResource NotEmptyToVis}}" />
+                                                        </StackPanel>
+                                                    </CheckBox>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                    </ScrollViewer>
+                                </Border>
+                            </DockPanel>
+                            <DockPanel Grid.Column="2">
+                                <DockPanel DockPanel.Dock="Top" Margin="0,0,0,6">
+                                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                                        <RadioButton Style="{StaticResource Segment}" GroupName="WantMode" Content="하나라도" FontSize="12"
+                                                     IsChecked="{Binding WantAll, Converter={StaticResource Not}}"
+                                                     ToolTip="고른 옵션 중 하나라도 있는 지도를 밝게 표시" />
+                                        <RadioButton Style="{StaticResource Segment}" GroupName="WantMode" Content="모두" FontSize="12" Margin="4,0,0,0"
+                                                     IsChecked="{Binding WantAll}"
+                                                     ToolTip="고른 옵션이 모두 있는 지도만 밝게 표시" />
+                                    </StackPanel>
+                                    <TextBlock Text="{Binding WantCount, StringFormat='원하는 옵션 · {0}개'}" FontWeight="SemiBold"
+                                               Foreground="{StaticResource Online}" VerticalAlignment="Center" />
+                                </DockPanel>
+                                <TextBlock DockPanel.Dock="Top" Text="있는 지도만 밝게 표시됩니다. (한 옵션은 한쪽에만 고를 수 있음)" FontSize="11.5" Foreground="{StaticResource TextFaint}"
+                                           TextWrapping="Wrap" Margin="0,0,0,6" />
+                                <Border BorderBrush="{StaticResource Border}" BorderThickness="1" CornerRadius="4" Padding="8,6,4,6">
+                                    <ScrollViewer VerticalScrollBarVisibility="Auto">
+                                        <ItemsControl ItemsSource="{Binding VisibleMods}">
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate DataType="{x:Type vm:MapModRow}">
+                                                    <CheckBox IsChecked="{Binding IsWant}" Margin="0,0,0,5">
+                                                        <StackPanel>
+                                                            <TextBlock Text="{Binding Text}" TextWrapping="Wrap" />
+                                                            <TextBlock Text="{Binding EnglishText}" FontSize="11.5" Foreground="{StaticResource TextFaint}" TextWrapping="Wrap"
+                                                                       Visibility="{Binding EnglishText, Converter={StaticResource NotEmptyToVis}}" />
+                                                        </StackPanel>
+                                                    </CheckBox>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                    </ScrollViewer>
+                                </Border>
+                            </DockPanel>
+                        </Grid>
                     </DockPanel>
                 </Border>
             </DockPanel>

@@ -60,7 +60,9 @@ internal static class DevTools
 
         explorer.RegexTab = true;
         foreach (var row in explorer.VisibleMods.Take(5))
-            row.IsChecked = true;
+            row.IsAvoid = true;
+        foreach (var row in explorer.VisibleMods.Where(r => r.Entry.English.Contains("Mirage") || r.Entry.English.Contains("Evocator")))
+            row.IsWant = true;
         if (explorer.RegexHeaders.FirstOrDefault() is { } atlas)
             atlas.MinText = "80";
         await Task.Delay(300);

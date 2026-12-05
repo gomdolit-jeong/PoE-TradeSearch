@@ -78,11 +78,15 @@ public class MapExplorerTests
     [InlineData(105, new[] { 105, 109, 110, 200 }, new[] { 104, 100, 99, 15 })]
     [InlineData(5, new[] { 5, 9, 10, 55, 300 }, new[] { 0, 4 })]
     [InlineData(90, new[] { 90, 95, 100 }, new[] { 89, 9 })]
+    [InlineData(20, new[] { 20, 29, 30, 99, 120 }, new[] { 19, 2, 9, 0 })]
     public void AtLeast_matches_exactly_the_numbers_at_or_above(int min, int[] yes, int[] no)
     {
-        var regex = new System.Text.RegularExpressions.Regex($"^({MapRegexBuilder.AtLeast(min)})$");
-        Assert.All(yes, n => Assert.Matches(regex, n.ToString()));
-        Assert.All(no, n => Assert.DoesNotMatch(regex, n.ToString()));
+        // 게임처럼 머리 줄 한 줄 전체에서 찾는다("."과 "\d"로 줄인 정규식이 작은 수에 걸리지 않는지).
+        var regex = new System.Text.RegularExpressions.Regex($"drops:.*({MapRegexBuilder.AtLeast(min)})%");
+        string Line(int n) => $"atlas drops: +{n}% (augmented)";
+        Assert.All(yes, n => Assert.Matches(regex, Line(n)));
+        Assert.All(no, n => Assert.DoesNotMatch(regex, Line(n)));
+        Assert.Equal(@"9.|8[6-9]|\d..", MapRegexBuilder.AtLeast(86));
     }
 
     [Theory]
@@ -111,33 +115,141 @@ public class MapExplorerTests
             Assert.DoesNotContain(tokens, t => MapRegexBuilder.Matches(other.ToLowerInvariant(), t));
     }
 
+    // 정규식 묶음 하나("..." 안)를 게임처럼 한 줄씩 찾는 .NET 정규식으로.
+    private static System.Text.RegularExpressions.Regex Group(string group) =>
+        new(group.Trim('"'), System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.Multiline);
+
     [Fact]
     public void Header_minimums_become_separate_and_groups()
     {
         var request = new MapRegexRequest();
         request.HeaderMins["atlas"] = 86;
-        request.HeaderMins["pack"] = 20;
+        request.HeaderMins["rarity"] = 50;
         var headers = GameData.BuiltIn().MapExplorer.Headers;
 
-        var korean = MapRegexBuilder.Build(request, MapLanguage.Korean, Catalog(), headers);
-        Assert.Equal("\"획득물: .([1-9][0-9][0-9]|8[6-9]|9[0-9])%\" \"규모: .([1-9][0-9][0-9]|2[0-9]|[3-9][0-9])%\"", korean.Regex);
-
-        var english = MapRegexBuilder.Build(request, MapLanguage.English, Catalog(), headers);
-        Assert.StartsWith("\"drops: .(", english.Regex);
-        // 실제 3.30 머리 줄 글자에 맞는지
-        var atlas = new System.Text.RegularExpressions.Regex(english.Regex[1..english.Regex.IndexOf("%\"", StringComparison.Ordinal)] + "%", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
-        Assert.Matches(atlas, "Atlas Drops: +86% (augmented)");
-        Assert.DoesNotMatch(atlas, "Atlas Drops: +58% (augmented)");
+        foreach (var (language, atlasLine, rarityLine, qualityLine) in new[]
+                 {
+                     (MapLanguage.English, "Atlas Drops: +{0}% (augmented)", "Item Rarity: +{0}% (augmented)", "Quality (Item Rarity): +{0}% (augmented)"),
+                     (MapLanguage.Korean, "아틀라스 획득물: +{0}% (증대됨)", "아이템 희귀도: +{0}% (증대됨)", "품질 (아이템 희귀도): +{0}% (증대됨)"),
+                 })
+        {
+            var regex = MapRegexBuilder.Build(request, language, Catalog(), headers).Regex;
+            var groups = regex.Split("\" \"");
+            Assert.Equal(2, groups.Length);
+            var atlas = Group(groups[0]);
+            var rarity = Group(groups[1]);
+            Assert.Matches(atlas, string.Format(atlasLine, 86));
+            Assert.Matches(atlas, string.Format(atlasLine, 120));
+            Assert.DoesNotMatch(atlas, string.Format(atlasLine, 58));
+            Assert.Matches(rarity, string.Format(rarityLine, 50));
+            Assert.DoesNotMatch(rarity, string.Format(rarityLine, 49));
+            // 콜론을 붙이므로 품질 줄에는 걸리지 않는다.
+            Assert.DoesNotMatch(rarity, string.Format(qualityLine, 90));
+            Assert.DoesNotMatch(atlas, string.Format(rarityLine, 99));
+        }
     }
 
     [Fact]
-    public void Header_without_korean_label_is_reported_as_skipped()
+    public void Header_any_puts_all_header_minimums_in_one_group()
     {
+        var request = new MapRegexRequest { HeaderAny = true };
+        request.HeaderMins["atlas"] = 86;
+        request.HeaderMins["currency"] = 50;
+        var regex = MapRegexBuilder.Build(request, MapLanguage.English, Catalog(), GameData.BuiltIn().MapExplorer.Headers).Regex;
+        Assert.DoesNotContain("\" \"", regex);
+        var group = Group(regex);
+        Assert.Matches(group, "Atlas Drops: +90%");
+        Assert.Matches(group, "More Currency: +60%");
+        Assert.DoesNotMatch(group, "More Maps: +60%");
+    }
+
+    [Fact]
+    public void Header_without_label_in_that_language_is_reported_as_skipped()
+    {
+        var headers = new[] { new GameData.MapHeaderDefinition("x", "영문만", En: "Only English") };
+        var request = new MapRegexRequest();
+        request.HeaderMins["x"] = 20;
+        var result = MapRegexBuilder.Build(request, MapLanguage.Korean, Catalog(), headers);
+        Assert.Equal("", result.Regex);
+        Assert.Equal(["영문만"], result.Skipped);
+    }
+
+    [Fact]
+    public void More_x_headers_are_told_apart_and_divination_is_english_only()
+    {
+        var headers = GameData.BuiltIn().MapExplorer.Headers;
         var request = new MapRegexRequest();
         request.HeaderMins["threads"] = 20;
-        var result = MapRegexBuilder.Build(request, MapLanguage.Korean, Catalog(), GameData.BuiltIn().MapExplorer.Headers);
-        Assert.Equal("", result.Regex);
-        Assert.Single(result.Skipped);
+        request.HeaderMins["divination"] = 30;
+
+        var korean = MapRegexBuilder.Build(request, MapLanguage.Korean, Catalog(), headers);
+        var threads = Group(korean.Regex);
+        Assert.Matches(threads, "실낱 더 많음: +20%");
+        Assert.DoesNotMatch(threads, "화폐 더 많음: +90%");
+        Assert.DoesNotMatch(threads, "지도 더 많음: +90%");
+        Assert.Equal(["점술 카드"], korean.Skipped);
+
+        var english = MapRegexBuilder.Build(request, MapLanguage.English, Catalog(), headers);
+        Assert.Empty(english.Skipped);
+        var groups = english.Regex.Split("\" \"").Select(Group).ToList();
+        Assert.Matches(groups[0], "More Threads: +25%");
+        Assert.DoesNotMatch(groups[0], "More Currency: +25%");
+        Assert.Matches(groups[1], "More Divination Cards: +30%");
+    }
+
+    [Fact]
+    public void Line_end_anchor_separates_a_mod_contained_in_another()
+    {
+        var token = MapRegexBuilder.ShortestUnique("Players cannot Block", ["players cannot block spell damage"], 4);
+        Assert.EndsWith("$", token);
+        Assert.True(MapRegexBuilder.Matches("players cannot block", token));
+        Assert.True(MapRegexBuilder.Matches("area is x\nplayers cannot block\nmonsters y", token));
+        Assert.False(MapRegexBuilder.Matches("players cannot block spell damage", token));
+        // 게임 정규식으로도 같은지(줄마다 $)
+        var regex = Group(token);
+        Assert.Matches(regex, "Area is x\nPlayers cannot Block\nMonsters y");
+        Assert.DoesNotMatch(regex, "Players cannot Block Spell Damage");
+    }
+
+    [Theory]
+    [InlineData(MapLanguage.English)]
+    [InlineData(MapLanguage.Korean)]
+    public void Want_any_is_one_group_and_want_all_is_one_group_per_mod(MapLanguage language)
+    {
+        var catalog = Catalog();
+        var want = new[] { "Players are Cursed with Temporal Chains", "#% increased Monster Damage" }.Select(e => Mod(catalog, e)).ToList();
+        string Shown(MapModEntry m) => m.Text(language)!.Replace("#", "20").ToLowerInvariant();
+
+        var any = new MapRegexRequest();
+        any.Want.AddRange(want);
+        var anyResult = MapRegexBuilder.Build(any, language, catalog, []);
+        Assert.DoesNotContain("\" \"", anyResult.Regex);
+        Assert.DoesNotContain("!", anyResult.Regex);
+        var anyTokens = anyResult.Regex.Trim('"').Split('|');
+        foreach (var mod in want)
+            Assert.Contains(anyTokens, t => MapRegexBuilder.Matches(Shown(mod), t));
+
+        var all = new MapRegexRequest { WantAll = true };
+        all.Want.AddRange(want);
+        var groups = MapRegexBuilder.Build(all, language, catalog, []).Regex.Split("\" \"").Select(g => g.Trim('"')).ToList();
+        Assert.Equal(2, groups.Count);
+        // 묶음마다 옵션 하나에만 맞는다.
+        foreach (var group in groups)
+            Assert.Single(want, m => MapRegexBuilder.Matches(Shown(m), group));
+        foreach (var mod in catalog.Mods.Except(want))
+            Assert.DoesNotContain(groups, g => MapRegexBuilder.Matches(Shown(mod), g));
+    }
+
+    [Fact]
+    public void Avoid_and_want_together_make_avoid_group_first()
+    {
+        var catalog = Catalog();
+        var request = new MapRegexRequest();
+        request.Avoid.Add(Mod(catalog, "Monsters Reflect Hexes"));
+        request.Want.Add(Mod(catalog, "#% increased Monster Damage"));
+        var regex = MapRegexBuilder.Build(request, MapLanguage.English, catalog, []).Regex;
+        Assert.StartsWith("\"!", regex);
+        Assert.Equal(2, regex.Split("\" \"").Length);
     }
 
     [Fact]

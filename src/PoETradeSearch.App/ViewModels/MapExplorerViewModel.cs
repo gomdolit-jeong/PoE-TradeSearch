@@ -29,7 +29,7 @@ public sealed partial class MapHeaderRow(GameData.MapHeaderDefinition definition
     public int? Min => int.TryParse(MinText.Trim(), out var v) && v > 0 ? v : null;
 }
 
-/// <summary>정규식에서 피할 지도 옵션 한 줄(체크 상자).</summary>
+/// <summary>지도 옵션 한 줄. 피할 목록과 원하는 목록에 같은 줄이 나오고, 한쪽을 켜면 다른 쪽은 꺼진다.</summary>
 public sealed partial class MapModRow(MapModEntry entry, Action changed) : ObservableObject
 {
     public MapModEntry Entry { get; } = entry;
@@ -38,8 +38,20 @@ public sealed partial class MapModRow(MapModEntry entry, Action changed) : Obser
 
     /// <summary>한글 아래에 작게 붙이는 영문 문구(TFT 같은 영문 판매자와 맞춰 볼 때). 한글이 없으면 비운다.</summary>
     public string EnglishText => Entry.Korean is null ? "" : Entry.English;
-    [ObservableProperty] private bool _isChecked;
-    partial void OnIsCheckedChanged(bool value) => changed();
+    [ObservableProperty] private bool _isAvoid;
+    [ObservableProperty] private bool _isWant;
+
+    partial void OnIsAvoidChanged(bool value)
+    {
+        if (value) IsWant = false;
+        changed();
+    }
+
+    partial void OnIsWantChanged(bool value)
+    {
+        if (value) IsAvoid = false;
+        changed();
+    }
 }
 
 /// <summary>판매자 한 명의 줄: 몇 개를 얼마에 파는지.</summary>
@@ -90,6 +102,8 @@ public sealed partial class MapExplorerViewModel : ObservableObject
         var saved = settings.MapExplorer;
         _selectedModCount = ModCountOptions.FirstOrDefault(o => o.Value == saved.ModCount) ?? ModCountOptions[0];
         // 기본은 즉시 구매만: 거래소 웹의 "은신처 방문"으로 바로 갈 수 있는 매물이다.
+        _wantAll = saved.WantAll;
+        _headerAny = saved.HeaderAny;
         _selectedMode = ModeOptions.First(o => o.Value == TradeMode.InstantOnly);
         _selectedCorrupted = CorruptedOptions[0];
         _tierMinText = saved.TierMin?.ToString(CultureInfo.InvariantCulture) ?? "";
@@ -141,10 +155,11 @@ public sealed partial class MapExplorerViewModel : ObservableObject
             return;
         }
         var avoid = _settings.MapExplorer.Avoid.ToHashSet();
+        var want = _settings.MapExplorer.Want.ToHashSet();
         _loading = true;
         _allMods.Clear();
         foreach (var mod in _catalog.Mods)
-            _allMods.Add(new MapModRow(mod, RegexChanged) { IsChecked = avoid.Contains(mod.English) });
+            _allMods.Add(new MapModRow(mod, RegexChanged) { IsAvoid = avoid.Contains(mod.English), IsWant = want.Contains(mod.English) });
         _loading = false;
         ApplyLanguage();
         RebuildRegex();
@@ -385,7 +400,18 @@ public sealed partial class MapExplorerViewModel : ObservableObject
     public ObservableCollection<MapModRow> VisibleMods { get; } = [];
     public ObservableCollection<MapHeaderRow> RegexHeaders { get; } = [];
 
-    public int CheckedCount => _allMods.Count(m => m.IsChecked);
+    public int AvoidCount => _allMods.Count(m => m.IsAvoid);
+    public int WantCount => _allMods.Count(m => m.IsWant);
+
+    /// <summary>원하는 옵션: false = 하나라도 있으면, true = 모두 있어야.</summary>
+    [ObservableProperty] private bool _wantAll;
+
+    partial void OnWantAllChanged(bool value) => RegexChanged();
+
+    /// <summary>최소 수치: false = 모두 맞아야, true = 하나라도 맞으면.</summary>
+    [ObservableProperty] private bool _headerAny;
+
+    partial void OnHeaderAnyChanged(bool value) => RegexChanged();
 
     partial void OnSelectedLanguageChanged(Choice<MapLanguage> value)
     {
@@ -418,7 +444,10 @@ public sealed partial class MapExplorerViewModel : ObservableObject
         if (_loading)
             return;
         var s = _settings.MapExplorer;
-        s.Avoid = _allMods.Where(m => m.IsChecked).Select(m => m.Entry.English).ToList();
+        s.Avoid = _allMods.Where(m => m.IsAvoid).Select(m => m.Entry.English).ToList();
+        s.Want = _allMods.Where(m => m.IsWant).Select(m => m.Entry.English).ToList();
+        s.WantAll = WantAll;
+        s.HeaderAny = HeaderAny;
         s.RegexMins = RegexHeaders.Where(r => r.Min is not null).ToDictionary(r => r.Definition.Id, r => r.Min!.Value);
         _settings.Save();
         RebuildRegex();
@@ -427,7 +456,10 @@ public sealed partial class MapExplorerViewModel : ObservableObject
     private void RebuildRegex()
     {
         var request = new MapRegexRequest();
-        request.Avoid.AddRange(_allMods.Where(m => m.IsChecked).Select(m => m.Entry));
+        request.Avoid.AddRange(_allMods.Where(m => m.IsAvoid).Select(m => m.Entry));
+        request.Want.AddRange(_allMods.Where(m => m.IsWant).Select(m => m.Entry));
+        request.WantAll = WantAll;
+        request.HeaderAny = HeaderAny;
         foreach (var row in RegexHeaders)
             if (row.Min is { } min)
                 request.HeaderMins[row.Definition.Id] = min;
@@ -435,11 +467,12 @@ public sealed partial class MapExplorerViewModel : ObservableObject
         var result = MapRegexBuilder.Build(request, SelectedLanguage.Value, _catalog, _data.Headers);
         RegexText = result.Regex;
         RegexTooLong = result.TooLong;
-        var info = $"{result.Length}/{MapRegexResult.GameLimit}자 · 피할 옵션 {request.Avoid.Count}개";
+        var info = $"{result.Length}/{MapRegexResult.GameLimit}자 · 피할 옵션 {request.Avoid.Count}개 · 원하는 옵션 {request.Want.Count}개";
         if (result.TooLong) info += " · 게임 검색창 글자 수를 넘었습니다. 옵션을 줄이세요";
         if (result.Skipped.Count > 0) info += " · 이 언어 글자를 몰라 뺀 조건: " + string.Join(", ", result.Skipped);
         RegexInfo = info;
-        OnPropertyChanged(nameof(CheckedCount));
+        OnPropertyChanged(nameof(AvoidCount));
+        OnPropertyChanged(nameof(WantCount));
     }
 
     [RelayCommand]
@@ -459,11 +492,14 @@ public sealed partial class MapExplorerViewModel : ObservableObject
     }
 
     [RelayCommand]
-    private void ClearAvoid()
+    private void ClearMods()
     {
         _loading = true;
         foreach (var row in _allMods)
-            row.IsChecked = false;
+        {
+            row.IsAvoid = false;
+            row.IsWant = false;
+        }
         _loading = false;
         RegexChanged();
     }

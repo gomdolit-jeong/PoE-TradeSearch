@@ -51,8 +51,13 @@ public sealed class AppSettings
         public string? RegexLanguage { get; set; }
         /// <summary>정규식에서 피할 옵션(거래소 영문 문구).</summary>
         public List<string> Avoid { get; set; } = [];
+        /// <summary>정규식에서 원하는 옵션(거래소 영문 문구)과, 모두 있어야 하는지(false = 하나라도).</summary>
+        public List<string> Want { get; set; } = [];
+        public bool WantAll { get; set; }
         /// <summary>정규식의 머리 줄 최소값(머리 줄 id → 값).</summary>
         public Dictionary<string, int> RegexMins { get; set; } = [];
+        /// <summary>정규식의 머리 줄 최소값을 하나라도 맞으면 되는지(false = 모두).</summary>
+        public bool HeaderAny { get; set; }
     }
 
     private static string FilePath => Path.Combine(TradeDataCache.CacheDirectory, "settings.json");

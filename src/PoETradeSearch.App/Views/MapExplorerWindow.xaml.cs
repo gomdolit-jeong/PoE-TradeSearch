@@ -10,7 +10,7 @@ namespace PoETradeSearch.App.Views;
 /// </summary>
 public partial class MapExplorerWindow : Window
 {
-    private const double BaseWidth = 760, BaseHeight = 760;
+    private const double BaseWidth = 1000, BaseHeight = 780;
 
     public MapExplorerWindow(MapExplorerViewModel viewModel)
     {
