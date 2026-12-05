@@ -146,14 +146,17 @@
     "살덩이": "viscera"
   },
 
-  "_mapExplorer": "지도 탐색기. mods = 정규식에서 고를 수 있는 지도 옵션(거래소 영문 문구, 한글은 같은 거래소 옵션 id의 한글 문구를 씀). headers = 지도 머리 줄 수치. en/ko = 정규식에 쓰는 게임 글자(콜론 앞까지, 비면 그 언어에서는 쓸 수 없음), tradeFilter = 거래소 지도 필터 id(비면 거래소 검색에 안 씀)",
+  "_mapExplorer": "지도 탐색기. mods = 목록 위에 먼저 보이는 자주 쓰는 지도 옵션(거래소 영문 문구, 한글은 같은 거래소 옵션 id의 한글 문구를 씀). autoStarts/autoExclude = 그 밖의 지도 옵션(17티어 등)을 거래소 옵션에서 자동으로 더하는 규칙(이 말로 시작하고, 저 말이 없는 옵션). headers = 지도 머리 줄 수치. en/ko = 정규식에 쓰는 게임 글자(콜론 앞까지, 비면 그 언어에서는 쓸 수 없음), tradeFilter = 거래소 지도 필터 id(비면 거래소 검색에 안 씀)",
   "mapExplorer": {
     "headers": [
       { "id": "atlas", "label": "아틀라스 획득물", "en": "Atlas Drops", "ko": "아틀라스 획득물", "tradeFilter": "map_bonus" },
       { "id": "rarity", "label": "아이템 희귀도", "en": "Item Rarity", "ko": "아이템 희귀도", "tradeFilter": "map_iir" },
       { "id": "pack", "label": "몬스터 무리 규모", "en": "Monster Pack Size", "ko": "몬스터 무리 규모", "tradeFilter": "map_packsize" },
-      { "id": "threads", "label": "실낱 추가(More Threads)", "en": "More Threads", "ko": "" }
+      { "id": "threads", "label": "실낱 획득량", "en": "More Threads", "ko": "",
+        "hint": "3.30 지도 머리 줄의 'More Threads: +20%' 수치. 이 지도에서 얻는 실낱(Thread)이 그만큼 늘어납니다. 한글 클라이언트의 이 줄 글자를 아직 몰라 영문 정규식에서만 씁니다" }
     ],
+    "autoStarts": ["Monster", "Players", "Player ", "Players'", "Area ", "Rare Monsters", "Unique Boss", "Map Boss", "Magic Monsters", "Buffs on Players", "+#% Monster", "#% more Monster", "#% increased Monster", "#% increased Magic Monsters", "#% increased number of Rare"],
+    "autoExclude": ["in your Maps", "Your Maps", "your Maps", "Talisman", "Silver Coin", "Perandus", "Bloodline", "Warband", "Fishing", "Radius", "Passive", "Wildwood", "Cadiro", "Bismuth", "Yama", "Stone Circle", "Mysterious Barrels", "Prismatic Ring", "Inner Treasure", "Pack of Wealth", "Threads", "Vaal Side", "Ultimatum", "Harvest", "Ritual", "Abyss", "Breach", "Delirium Monsters", "Smuggler", "Strongbox", "Imprisoned", "Beasts", "Sacred", "Oils", "Labyrinth", "Conqueror Map", "increased Experience", "Monsters from Beyond", "Map Bosses have #% chance", "drops", "drop ", "Monster Level:", "is inhabited by", "Area contains The ", "Evocator", "Pandemonium", "buried", "Legion", "Expedition", "Blight Encounter", "Mirage", "Hidden", "waves", "Flask, ", "Alert Level", "Synthesis", "Gigantic", "Shrine", "Harbinger", "Tormented", "Rogue Exile", "Essence", "Sentinel"],
     "mods": [
       "Monsters reflect #% of Physical Damage",
       "Monsters reflect #% of Elemental Damage",

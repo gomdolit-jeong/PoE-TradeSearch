@@ -54,6 +54,24 @@ public class MapExplorerTests
         Assert.Contains("Atlas Drops", catalog.OtherEnglish);
     }
 
+    [Fact]
+    public void Catalog_adds_other_map_mods_like_tier_17_ones_automatically()
+    {
+        StatDefinition[] global = [.. Global,
+            new("explicit.stat_t17", "Players are assaulted by Bloodstained Sawblades", "explicit"),
+            new("explicit.stat_scarab", "Rare Monsters in your Maps have #% chance to drop an additional Rare Weapon", "explicit"),
+            new("explicit.stat_jewel", "#% increased Area Damage", "explicit")];
+        var data = GameData.BuiltIn().MapExplorer;
+        var catalog = MapModCatalog.Build(Chosen, global, Kakao, data.Headers, data.AutoStarts, data.AutoExclude);
+
+        Assert.Contains(catalog.Mods, m => m.English == "Players are assaulted by Bloodstained Sawblades");
+        // 아틀라스/갑충석의 "in your Maps" 옵션과 지도 옵션이 아닌 것은 넣지 않는다
+        Assert.DoesNotContain(catalog.Mods, m => m.English.Contains("in your Maps"));
+        Assert.DoesNotContain(catalog.Mods, m => m.English == "#% increased Area Damage");
+        // 자주 쓰는 옵션이 먼저
+        Assert.Equal("Monsters reflect #% of Physical Damage", catalog.Mods[0].English);
+    }
+
     [Theory]
     [InlineData(86, new[] { 86, 99, 100, 250, 999 }, new[] { 0, 5, 85, 9, 10 })]
     [InlineData(100, new[] { 100, 101, 199, 200, 999 }, new[] { 99, 10, 1, 50 })]

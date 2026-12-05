@@ -22,6 +22,8 @@ public sealed partial class MapHeaderRow(GameData.MapHeaderDefinition definition
 {
     public GameData.MapHeaderDefinition Definition { get; } = definition;
     public string Label => Definition.Label;
+    /// <summary>이 수치가 무엇인지 설명(마우스를 올리면 보임). 없으면 null.</summary>
+    public string? Hint => Definition.Hint;
     [ObservableProperty] private string _minText = "";
     partial void OnMinTextChanged(string value) => changed();
     public int? Min => int.TryParse(MinText.Trim(), out var v) && v > 0 ? v : null;
@@ -31,7 +33,11 @@ public sealed partial class MapHeaderRow(GameData.MapHeaderDefinition definition
 public sealed partial class MapModRow(MapModEntry entry, Action changed) : ObservableObject
 {
     public MapModEntry Entry { get; } = entry;
-    [ObservableProperty] private string _text = entry.DisplayText;
+    /// <summary>목록에는 늘 한글(없으면 영문)로 보여준다. 정규식 언어와 상관없다.</summary>
+    public string Text => Entry.DisplayText;
+
+    /// <summary>한글 아래에 작게 붙이는 영문 문구(TFT 같은 영문 판매자와 맞춰 볼 때). 한글이 없으면 비운다.</summary>
+    public string EnglishText => Entry.Korean is null ? "" : Entry.English;
     [ObservableProperty] private bool _isChecked;
     partial void OnIsCheckedChanged(bool value) => changed();
 }
@@ -101,7 +107,8 @@ public sealed partial class MapExplorerViewModel : ObservableObject
                     MinText = saved.TradeMins.TryGetValue(filter, out var tm) ? tm.ToString(CultureInfo.InvariantCulture) : "",
                 });
         }
-        var language = saved.RegexLanguage ?? (api.Server.Id == "kakao" ? "ko" : "en");
+        // 기본은 영문: TFT 같은 곳의 판매자는 영문 클라이언트라 영문 정규식을 받는다.
+        var language = saved.RegexLanguage ?? "en";
         _selectedLanguage = LanguageOptions.FirstOrDefault(o => o.Value == (language == "ko" ? MapLanguage.Korean : MapLanguage.English))
                             ?? LanguageOptions[0];
         _loading = false;
@@ -125,7 +132,7 @@ public sealed partial class MapExplorerViewModel : ObservableObject
         try
         {
             var (global, kakao) = await _loadStats();
-            _catalog = MapModCatalog.Build(_data.Mods, global, kakao, _data.Headers);
+            _catalog = MapModCatalog.Build(_data.Mods, global, kakao, _data.Headers, _data.AutoStarts, _data.AutoExclude);
         }
         catch (Exception ex)
         {
@@ -363,7 +370,7 @@ public sealed partial class MapExplorerViewModel : ObservableObject
     // ---------------- 정규식 ----------------
 
     public IReadOnlyList<Choice<MapLanguage>> LanguageOptions { get; } =
-        [new(MapLanguage.Korean, "한글 클라이언트"), new(MapLanguage.English, "영문 클라이언트")];
+        [new(MapLanguage.English, "영문 클라이언트"), new(MapLanguage.Korean, "한글 클라이언트")];
 
     [ObservableProperty] private Choice<MapLanguage> _selectedLanguage;
     [ObservableProperty] private string _modFilter = "";
@@ -394,8 +401,6 @@ public sealed partial class MapExplorerViewModel : ObservableObject
 
     private void ApplyLanguage()
     {
-        foreach (var row in _allMods)
-            row.Text = row.Entry.Text(SelectedLanguage.Value) ?? row.Entry.English;
         RefreshVisibleMods();
     }
 

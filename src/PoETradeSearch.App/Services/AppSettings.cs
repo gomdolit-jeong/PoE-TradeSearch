@@ -47,7 +47,7 @@ public sealed class AppSettings
         /// <summary>판매자 찾기의 머리 줄 최소값(거래소 필터 id → 값).</summary>
         public Dictionary<string, int> TradeMins { get; set; } = [];
 
-        /// <summary>정규식: "ko" 또는 "en". null이면 지금 서버 언어.</summary>
+        /// <summary>정규식: "ko" 또는 "en". null이면 영문.</summary>
         public string? RegexLanguage { get; set; }
         /// <summary>정규식에서 피할 옵션(거래소 영문 문구).</summary>
         public List<string> Avoid { get; set; } = [];

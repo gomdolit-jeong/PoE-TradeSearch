@@ -77,14 +77,22 @@ public sealed class GameData
     /// <summary>옵션이 아니라 사용법을 설명하는 줄의 시작("Place into...", "마을이나 은신처에...").</summary>
     public IReadOnlyList<string> UsageHints { get; init; } = [];
 
-    /// <summary>지도 머리 줄 수치 하나("Atlas Drops: +86%"). En/Ko는 콜론 앞 글자, 비면 그 언어에서 못 쓴다.</summary>
-    public sealed record MapHeaderDefinition(string Id, string Label, string? En = null, string? Ko = null, string? TradeFilter = null);
+    /// <summary>지도 머리 줄 수치 하나("Atlas Drops: +86%"). En/Ko는 콜론 앞 글자, 비면 그 언어에서 못 쓴다. Hint는 화면 설명.</summary>
+    public sealed record MapHeaderDefinition(string Id, string Label, string? En = null, string? Ko = null, string? TradeFilter = null,
+                                              string? Hint = null);
 
     /// <summary>지도 탐색기 데이터: 정규식에서 고를 옵션(거래소 영문 문구)과 머리 줄 수치.</summary>
-    public sealed record MapExplorerData(IReadOnlyList<MapHeaderDefinition>? Headers = null, IReadOnlyList<string>? Mods = null)
+    /// <remarks>
+    /// Mods는 목록 위에 먼저 보이는 자주 쓰는 옵션. 그 밖의 지도 옵션(17티어 등)은 거래소 옵션 중
+    /// AutoStarts로 시작하고 AutoExclude 말이 없는 것을 자동으로 더한다.
+    /// </remarks>
+    public sealed record MapExplorerData(IReadOnlyList<MapHeaderDefinition>? Headers = null, IReadOnlyList<string>? Mods = null,
+                                         IReadOnlyList<string>? AutoStarts = null, IReadOnlyList<string>? AutoExclude = null)
     {
         public IReadOnlyList<MapHeaderDefinition> Headers { get; init; } = Headers ?? [];
         public IReadOnlyList<string> Mods { get; init; } = Mods ?? [];
+        public IReadOnlyList<string> AutoStarts { get; init; } = AutoStarts ?? [];
+        public IReadOnlyList<string> AutoExclude { get; init; } = AutoExclude ?? [];
     }
 
     public MapExplorerData MapExplorer { get; init; } = new();

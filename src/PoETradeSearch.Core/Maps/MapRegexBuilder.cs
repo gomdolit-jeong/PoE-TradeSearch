@@ -146,7 +146,13 @@ public static class MapRegexBuilder
                     break;
             }
         }
-        return best ?? fragments.OrderByDescending(f => f.Text.Length).FirstOrDefault().Text?.Trim() ?? lower;
+        if (best is not null)
+            return best;
+        // 다른 옵션 글자 안에 통째로 들어 있는 옵션(예: "Players cannot Block" ⊂ "... Block Spell Damage")은
+        // 구분할 수 없다. 그래도 첫 줄 전체를 ".*"로 이어서 최대한 좁게 잡는다("지역 .* 증가").
+        var firstLine = fragments.TakeWhile((f, i) => i == 0 || f.JoinsPrevious).Select(f => f.Text);
+        var whole = string.Join(".*", firstLine).Trim();
+        return whole.Length > 0 ? whole : lower;
     }
 
     /// <summary>조각(".*"로 이은 것 포함)이 글자에 들어 있는지. 대소문자는 이미 맞췄다고 본다.</summary>

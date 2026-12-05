@@ -47,8 +47,11 @@ public sealed class MapModCatalog
     /// <param name="englishTexts">game-data.json의 mapExplorer.mods (거래소 영문 문구).</param>
     /// <param name="global">영문 서버 거래소 옵션 데이터.</param>
     /// <param name="kakao">카카오 서버 거래소 옵션 데이터. 없으면 한글 문구 없이 만든다.</param>
+    /// <param name="autoStarts">이 말로 시작하는 거래소 옵션도 지도 옵션으로 더한다(17티어 옵션 등). 비면 더하지 않는다.</param>
+    /// <param name="autoExclude">이 말이 들어 있으면 자동으로 더하지 않는다(아틀라스 패시브, 갑충석 옵션 등).</param>
     public static MapModCatalog Build(IEnumerable<string> englishTexts, IReadOnlyList<StatDefinition> global,
-                                      IReadOnlyList<StatDefinition>? kakao, IEnumerable<GameData.MapHeaderDefinition>? headers = null)
+                                      IReadOnlyList<StatDefinition>? kakao, IEnumerable<GameData.MapHeaderDefinition>? headers = null,
+                                      IReadOnlyList<string>? autoStarts = null, IReadOnlyList<string>? autoExclude = null)
     {
         var explicitGlobal = global.Where(s => s.Type == "explicit").ToList();
         var idsByEnglish = explicitGlobal
@@ -59,8 +62,14 @@ public sealed class MapModCatalog
             if (s.Type == "explicit")
                 koreanById.TryAdd(s.Id, s.Text);
 
+        // 자주 쓰는 옵션 먼저, 그다음 자동으로 모은 나머지 지도 옵션(한 줄짜리만).
+        var autoTexts = autoStarts is { Count: > 0 }
+            ? explicitGlobal.Select(s => s.Text)
+                .Where(t => !t.Contains('\n') && autoStarts.Any(p => t.StartsWith(p, StringComparison.Ordinal))
+                            && !(autoExclude ?? []).Any(x => t.Contains(x, StringComparison.Ordinal)))
+            : [];
         var mods = new List<MapModEntry>();
-        foreach (var text in englishTexts.Distinct())
+        foreach (var text in englishTexts.Concat(autoTexts).Distinct())
         {
             // 거래소 데이터에 없는 문구(시즌에 바뀐 옵션)는 건너뛴다.
             if (!idsByEnglish.TryGetValue(text, out var ids))

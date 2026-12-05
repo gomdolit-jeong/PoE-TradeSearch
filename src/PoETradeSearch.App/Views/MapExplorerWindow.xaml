@@ -137,7 +137,7 @@
                         <DockPanel Margin="0,8,0,0">
                             <Button DockPanel.Dock="Right" Content="복사" Style="{StaticResource PrimaryButton}" Margin="8,0,0,0"
                                     Command="{Binding CopyRegexCommand}" VerticalAlignment="Top" />
-                            <TextBox Text="{Binding RegexText, Mode=OneWay}" IsReadOnly="True" TextWrapping="Wrap" MinHeight="44"
+                            <TextBox Text="{Binding RegexText, Mode=OneWay}" IsReadOnly="True" HorizontalContentAlignment="Left" TextAlignment="Left" TextWrapping="Wrap" MinHeight="44"
                                      FontFamily="Consolas, Malgun Gothic" Foreground="{StaticResource GoldBright}" />
                         </DockPanel>
                         <TextBlock Text="{Binding RegexInfo}" FontSize="12" Margin="0,6,0,0" TextWrapping="Wrap">
@@ -167,7 +167,7 @@
                             </ItemsControl.ItemsPanel>
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate DataType="{x:Type vm:MapHeaderRow}">
-                                    <StackPanel Orientation="Horizontal" Margin="0,0,16,4">
+                                    <StackPanel Orientation="Horizontal" Margin="0,0,16,4" ToolTip="{Binding Hint}">
                                         <TextBlock Text="{Binding Label}" Style="{StaticResource FieldLabel}" />
                                         <TextBox Width="48" Text="{Binding MinText, UpdateSourceTrigger=PropertyChanged}" />
                                         <TextBlock Text="% 이상" Style="{StaticResource FieldLabel}" Margin="4,0,0,0" />
@@ -188,14 +188,18 @@
                         </DockPanel>
                         <DockPanel DockPanel.Dock="Top" Margin="0,0,0,8">
                             <TextBlock Text="찾기" Style="{StaticResource FieldLabel}" />
-                            <TextBox Text="{Binding ModFilter, UpdateSourceTrigger=PropertyChanged}" ToolTip="한글이나 영문 몇 글자로 옵션을 찾습니다 (예: 반사, reflect)" />
+                            <TextBox Text="{Binding ModFilter, UpdateSourceTrigger=PropertyChanged}" HorizontalContentAlignment="Left" TextAlignment="Left" ToolTip="한글이나 영문 몇 글자로 옵션을 찾습니다 (예: 반사, reflect)" />
                         </DockPanel>
                         <ScrollViewer VerticalScrollBarVisibility="Auto">
                             <ItemsControl ItemsSource="{Binding VisibleMods}">
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate DataType="{x:Type vm:MapModRow}">
-                                        <CheckBox IsChecked="{Binding IsChecked}" Margin="0,0,0,5" ToolTip="{Binding Entry.English}">
-                                            <TextBlock Text="{Binding Text}" TextWrapping="Wrap" />
+                                        <CheckBox IsChecked="{Binding IsChecked}" Margin="0,0,0,5">
+                                            <StackPanel>
+                                                <TextBlock Text="{Binding Text}" TextWrapping="Wrap" />
+                                                <TextBlock Text="{Binding EnglishText}" FontSize="11.5" Foreground="{StaticResource TextFaint}" TextWrapping="Wrap"
+                                                           Visibility="{Binding EnglishText, Converter={StaticResource NotEmptyToVis}}" />
+                                            </StackPanel>
                                         </CheckBox>
                                     </DataTemplate>
                                 </ItemsControl.ItemTemplate>
