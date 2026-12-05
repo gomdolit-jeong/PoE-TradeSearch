@@ -46,7 +46,9 @@
                             <TextBlock Text="~" Style="{StaticResource FieldLabel}" Margin="0,0,4,0" />
                             <TextBox Width="44" Text="{Binding TierMaxText, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,16,6" />
                             <ComboBox Width="120" ItemsSource="{Binding CorruptedOptions}" SelectedItem="{Binding SelectedCorrupted}" Margin="0,0,8,6" />
-                            <ComboBox Width="170" ItemsSource="{Binding ModeOptions}" SelectedItem="{Binding SelectedMode}" Margin="0,0,0,6" />
+                            <ComboBox Width="170" ItemsSource="{Binding ModeOptions}" SelectedItem="{Binding SelectedMode}" Margin="0,0,16,6" />
+                            <CheckBox Content="발도 지도 제외" IsChecked="{Binding ExcludeValdo}" VerticalAlignment="Center" Margin="0,0,0,6"
+                                      ToolTip="반짝이 지도(발도 지도)를 뺍니다. 거래소의 '반짝이 변형: 없음' 조건입니다." />
                         </WrapPanel>
                         <ItemsControl ItemsSource="{Binding TradeHeaders}">
                             <ItemsControl.ItemsPanel>

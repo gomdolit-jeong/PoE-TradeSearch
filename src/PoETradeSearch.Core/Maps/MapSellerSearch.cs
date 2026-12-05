@@ -23,6 +23,11 @@ public sealed class MapSellerSearch
     /// <summary>null = 상관없음, true = 타락만, false = 타락 제외.</summary>
     public bool? Corrupted { get; set; }
 
+    /// <summary>
+    /// 발도 지도(반짝이, 거래소 "Valdo Map")를 뺀다. 거래소의 반짝이 변형 필터를 "없음"으로 건다.
+    /// </summary>
+    public bool ExcludeValdo { get; set; } = true;
+
     public TradeMode Mode { get; set; } = TradeMode.InstantAndInPerson;
 
     /// <summary>POST /api/trade/search/{league} 본문. 가격 낮은 순.</summary>
@@ -53,11 +58,13 @@ public sealed class MapSellerSearch
         };
         if (mapFilters.Count > 0)
             filters["map_filters"] = new JsonObject { ["filters"] = mapFilters };
+        var miscFilters = new JsonObject();
         if (Corrupted is { } corrupted)
-            filters["misc_filters"] = new JsonObject
-            {
-                ["filters"] = new JsonObject { ["corrupted"] = new JsonObject { ["option"] = corrupted ? "true" : "false" } },
-            };
+            miscFilters["corrupted"] = new JsonObject { ["option"] = corrupted ? "true" : "false" };
+        if (ExcludeValdo)
+            miscFilters["foil_variation"] = new JsonObject { ["option"] = "none" };
+        if (miscFilters.Count > 0)
+            filters["misc_filters"] = new JsonObject { ["filters"] = miscFilters };
 
         var statFilters = new JsonArray();
         if (ModCount is { } count)

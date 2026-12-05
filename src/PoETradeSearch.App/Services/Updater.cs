@@ -25,6 +25,7 @@ public static class Updater
 
     private static string ExePath => Environment.ProcessPath!;
     private static string OldExePath => ExePath + ".old";
+    private static string NewExePath => ExePath + ".new";
     private static string WorkDirectory => Path.Combine(TradeDataCache.CacheDirectory, "update");
 
     private static HttpClient CreateHttpClient()
@@ -76,33 +77,66 @@ public static class Updater
     {
         Directory.CreateDirectory(WorkDirectory);
         var zipPath = Path.Combine(WorkDirectory, $"PoETradeSearch-{release.Version}.zip");
-        var newExe = Path.Combine(WorkDirectory, "PoETradeSearch.exe.new");
+        // 새 exe는 원래 exe와 같은 폴더에 푼다: 드라이브가 달라 복사+삭제가 되지 않고 이름만 바뀌도록.
+        var newExe = NewExePath;
 
         await DownloadAsync(release, zipPath, progress, ct);
         await VerifyAsync(release, zipPath, ct);
 
-        using (var zip = ZipFile.OpenRead(zipPath))
+        await RetryAsync(() =>
         {
+            using var zip = ZipFile.OpenRead(zipPath);
             var entry = zip.Entries.FirstOrDefault(e => e.Name.Equals("PoETradeSearch.exe", StringComparison.OrdinalIgnoreCase))
                         ?? throw new InvalidDataException("받은 파일에 PoETradeSearch.exe가 없습니다");
             entry.ExtractToFile(newExe, overwrite: true);
-        }
+        }, ct);
 
         // 교체: 실행 중인 exe의 이름을 바꿔 비키고 새 exe를 그 자리에 놓는다. 실패하면 되돌린다.
-        if (File.Exists(OldExePath))
-            File.Delete(OldExePath);
-        File.Move(ExePath, OldExePath);
+        // 막 만든 exe는 백신이 몇 초 동안 검사하며 잡고 있을 수 있어 잠깐씩 기다리며 다시 시도한다.
+        var oldExe = OldExePath;
+        if (File.Exists(oldExe))
+        {
+            try
+            {
+                await RetryAsync(() => File.Delete(oldExe), ct);
+            }
+            catch (IOException)
+            {
+                // 예전 파일이 계속 잡혀 있으면 다른 이름으로 비킨다. 다음 시작 때 지운다.
+                oldExe = $"{ExePath}.old-{DateTime.Now:yyyyMMddHHmmss}";
+            }
+        }
+        await RetryAsync(() => File.Move(ExePath, oldExe), ct);
         try
         {
-            File.Move(newExe, ExePath);
+            await RetryAsync(() => File.Move(newExe, ExePath), ct);
         }
         catch
         {
-            File.Move(OldExePath, ExePath);
+            File.Move(oldExe, ExePath);
             throw;
         }
 
         Process.Start(new ProcessStartInfo(ExePath, $"{AfterUpdateArg} {Environment.ProcessId}") { UseShellExecute = false });
+    }
+
+    /// <summary>파일이 잠깐 잡혀 있을 때(백신 검사 등) 0.5초씩 기다리며 약 10초 동안 다시 시도한다.</summary>
+    private static async Task RetryAsync(Action action, CancellationToken ct)
+    {
+        for (int attempt = 1; ; attempt++)
+        {
+            try
+            {
+                action();
+                return;
+            }
+            catch (Exception ex) when (attempt < 20 && ex is IOException or UnauthorizedAccessException
+                                       && ex is not FileNotFoundException and not DirectoryNotFoundException)
+            {
+                Log.Warn($"업데이트 파일이 사용 중이라 다시 시도합니다({attempt}): {ex.Message}");
+                await Task.Delay(500, ct);
+            }
+        }
     }
 
     private static async Task DownloadAsync(ReleaseInfo release, string path, IProgress<double>? progress, CancellationToken ct)
@@ -163,13 +197,27 @@ public static class Updater
             }
         }
 
-        if (File.Exists(OldExePath))
+        // 이전 exe(.old, 잡혀 있어 다른 이름으로 비킨 .old-시각)와 다 바꾸지 못한 .new를 지운다.
+        var leftovers = new List<string>();
+        try
+        {
+            var dir = Path.GetDirectoryName(ExePath)!;
+            var name = Path.GetFileName(ExePath);
+            leftovers.AddRange(Directory.GetFiles(dir, name + ".old*"));
+            if (File.Exists(NewExePath))
+                leftovers.Add(NewExePath);
+        }
+        catch (Exception ex)
+        {
+            Log.Warn("업데이트 남은 파일 찾기 실패: " + ex.Message);
+        }
+        foreach (var file in leftovers)
         {
             for (int attempt = 0; attempt < 10; attempt++)
             {
                 try
                 {
-                    File.Delete(OldExePath);
+                    File.Delete(file);
                     break;
                 }
                 catch

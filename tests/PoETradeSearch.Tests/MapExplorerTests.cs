@@ -279,6 +279,16 @@ public class MapExplorerTests
     }
 
     [Fact]
+    public void Seller_search_excludes_valdo_maps_by_foil_variation_by_default()
+    {
+        var query = new MapSellerSearch { ModCount = 8 }.BuildQuery()["query"]!;
+        Assert.Equal("none", (string?)query["filters"]!["misc_filters"]!["filters"]!["foil_variation"]!["option"]);
+
+        var withValdo = new MapSellerSearch { ModCount = 8, ExcludeValdo = false }.BuildQuery()["query"]!;
+        Assert.Null(withValdo["filters"]!["misc_filters"]);
+    }
+
+    [Fact]
     public void Listings_are_grouped_by_seller_with_bulk_whisper()
     {
         TradeListing L(string account, double price, string currency, bool online = true) => new()

@@ -106,6 +106,7 @@ public sealed partial class MapExplorerViewModel : ObservableObject
         _headerAny = saved.HeaderAny;
         _selectedMode = ModeOptions.First(o => o.Value == TradeMode.InstantOnly);
         _selectedCorrupted = CorruptedOptions[0];
+        _excludeValdo = saved.ExcludeValdo;
         _tierMinText = saved.TierMin?.ToString(CultureInfo.InvariantCulture) ?? "";
         _tierMaxText = saved.TierMax?.ToString(CultureInfo.InvariantCulture) ?? "";
         foreach (var h in _data.Headers)
@@ -183,6 +184,8 @@ public sealed partial class MapExplorerViewModel : ObservableObject
     [ObservableProperty] private Choice<int> _selectedModCount;
     [ObservableProperty] private Choice<TradeMode>? _selectedMode;
     [ObservableProperty] private Choice<bool?>? _selectedCorrupted;
+    /// <summary>발도 지도(반짝이) 제외. 6모드·8모드를 사는 사람은 발도 지도를 사지 않는다.</summary>
+    [ObservableProperty] private bool _excludeValdo;
     [ObservableProperty] private string _tierMinText;
     [ObservableProperty] private string _tierMaxText;
     public ObservableCollection<MapHeaderRow> TradeHeaders { get; } = [];
@@ -205,6 +208,7 @@ public sealed partial class MapExplorerViewModel : ObservableObject
             TierMin = ParseInt(TierMinText),
             TierMax = ParseInt(TierMaxText),
             Corrupted = SelectedCorrupted?.Value,
+            ExcludeValdo = ExcludeValdo,
             Mode = SelectedMode?.Value ?? TradeMode.InstantAndInPerson,
         };
         foreach (var row in TradeHeaders)
@@ -377,6 +381,7 @@ public sealed partial class MapExplorerViewModel : ObservableObject
         s.ModCount = SelectedModCount.Value;
         s.TierMin = ParseInt(TierMinText);
         s.TierMax = ParseInt(TierMaxText);
+        s.ExcludeValdo = ExcludeValdo;
         s.TradeMins = TradeHeaders.Where(r => r.Min is not null && r.Definition.TradeFilter is not null)
             .ToDictionary(r => r.Definition.TradeFilter!, r => r.Min!.Value);
         _settings.Save();

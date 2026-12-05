@@ -46,6 +46,8 @@ public sealed class AppSettings
         public int? TierMax { get; set; }
         /// <summary>판매자 찾기의 머리 줄 최소값(거래소 필터 id → 값).</summary>
         public Dictionary<string, int> TradeMins { get; set; } = [];
+        /// <summary>판매자 찾기에서 발도 지도(반짝이)를 뺀다.</summary>
+        public bool ExcludeValdo { get; set; } = true;
 
         /// <summary>정규식: "ko" 또는 "en". null이면 영문.</summary>
         public string? RegexLanguage { get; set; }
