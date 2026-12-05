@@ -62,6 +62,19 @@
             </DockPanel>
         </Border>
 
+        <!-- 지도 탐색기: 6모드/8모드 지도 판매자 찾기, 지도 정규식 만들기 -->
+        <Border Style="{StaticResource Card}" Margin="0,10,0,0">
+            <DockPanel>
+                <Button DockPanel.Dock="Right" Content="지도 탐색기 열기" Style="{StaticResource PrimaryButton}" VerticalAlignment="Center"
+                        Margin="12,0,0,0" Command="{Binding OpenMapExplorerCommand}" />
+                <StackPanel>
+                    <TextBlock Text="지도 탐색기" FontWeight="SemiBold" />
+                    <TextBlock Foreground="{StaticResource TextMuted}" FontSize="12.5" Margin="0,3,0,0" TextWrapping="Wrap"
+                               Text="옵션 6개·8개 지도를 많이 파는 판매자를 찾고, 피할 옵션과 최소 수치로 창고 검색 정규식을 만듭니다." />
+                </StackPanel>
+            </DockPanel>
+        </Border>
+
         <!-- 설정 -->
         <Border Style="{StaticResource Card}" Margin="0,10,0,0">
             <Grid>

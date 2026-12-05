@@ -52,6 +52,7 @@ src/PoETradeSearch.App/
 | `currencyNames`, `itemCategories` | 결과의 화폐 이름, 아이템 종류 → 거래소 분류 |
 | `itemClassRules` | 아이템 종류별 규칙. 예: 살덩이는 "상위/하위"를 떼고 검색, 희귀도 줄이 없으면 일반, 고정 옵션 기본 체크 |
 | `usageHints` | "마을이나 은신처에…" 같은 사용 안내 문장의 시작. 옵션으로 읽지 않습니다 |
+| `mapExplorer` | 지도 탐색기: 정규식에서 고를 지도 옵션(거래소 영문 문구, 한글은 같은 옵션의 한글 문구를 씀)과 머리 줄 수치(아틀라스 획득물 등)의 게임 글자, 거래소 지도 필터 |
 
 새 시즌 메커니즘이 생기면 보통 `itemFlags`에 한 줄을 추가하면 끝입니다(게임이 복사하는 글자, 거래소 필터 id, 칩 이름). 거래소 필터 id는 `https://poe.kakaogames.com/api/trade/data/filters`에서 찾을 수 있습니다.
 

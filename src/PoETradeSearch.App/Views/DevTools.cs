@@ -11,6 +11,7 @@ namespace PoETradeSearch.App.Views;
 /// "--item 파일"은 파일에 담긴 아이템 글자로 검색 창을 연다.
 /// "--snapshot 폴더"는 창들을 PNG로 저장하고 종료한다(화면이 잠겨 있어도 동작).
 /// "--install-update"는 새 릴리스를 찾자마자 업데이트 버튼을 누른다.
+/// "--map-explorer"는 지도 탐색기를 연다(--snapshot과 같이 쓰면 판매자 찾기와 정규식 화면도 저장).
 /// </summary>
 internal static class DevTools
 {
@@ -26,7 +27,15 @@ internal static class DevTools
             await vm.InstallUpdateCommand.ExecuteAsync(null);
 
         int s = Array.IndexOf(args, "--snapshot");
-        if (s >= 0 && s + 1 < args.Length)
+        bool snapshot = s >= 0 && s + 1 < args.Length;
+        if (args.Contains("--map-explorer"))
+        {
+            vm.OpenMapExplorerCommand.Execute(null);
+            if (snapshot && Application.Current.Windows.OfType<MapExplorerWindow>().FirstOrDefault() is { } explorer)
+                await SnapshotMapExplorerAsync(explorer, args[s + 1]);
+        }
+
+        if (snapshot)
         {
             await Task.Delay(TimeSpan.FromSeconds(6)); // 검색이 끝나기를 기다린다
             Directory.CreateDirectory(args[s + 1]);
@@ -38,6 +47,25 @@ internal static class DevTools
                     SaveSnapshot(overlay, Path.Combine(args[s + 1], "overlay.png"));
             main.Close();
         }
+    }
+
+    // 판매자 찾기를 실제로 한 번 돌리고, 정규식 화면은 예시 조건(옵션 몇 개, 최소값)으로 저장한다.
+    private static async Task SnapshotMapExplorerAsync(MapExplorerWindow window, string folder)
+    {
+        Directory.CreateDirectory(folder);
+        var explorer = window.ViewModel;
+        await Task.Delay(TimeSpan.FromSeconds(2)); // 옵션 목록 불러오기
+        await explorer.FindSellersAsync();
+        SaveSnapshot(window, Path.Combine(folder, "map-sellers.png"));
+
+        explorer.RegexTab = true;
+        foreach (var row in explorer.VisibleMods.Take(5))
+            row.IsChecked = true;
+        if (explorer.RegexHeaders.FirstOrDefault() is { } atlas)
+            atlas.MinText = "80";
+        await Task.Delay(300);
+        SaveSnapshot(window, Path.Combine(folder, "map-regex.png"));
+        window.Close();
     }
 
     private static void SaveSnapshot(Window window, string path)

@@ -62,6 +62,9 @@ public sealed partial class MainViewModel : ObservableObject
     /// <summary>이 아이템으로 검색 창을 열어야 한다.</summary>
     public event Action<SearchViewModel>? SearchRequested;
 
+    /// <summary>지도 탐색기 창을 열어야 한다.</summary>
+    public event Action<MapExplorerViewModel>? MapExplorerRequested;
+
     /// <summary>게임이 종료됐고 "게임을 종료하면 같이 종료"가 켜져 있다.</summary>
     public event Action? ExitRequested;
 
@@ -382,6 +385,35 @@ public sealed partial class MainViewModel : ObservableObject
             Log.Warn("파우스트 시세 실패: " + ex.Message);
             return null;
         }
+    }
+
+    // ---------------- 지도 탐색기 ----------------
+
+    /// <summary>
+    /// 지도 탐색기를 연다. 판매자는 지금 고른 서버와 리그에서 찾고, 정규식용 옵션 문구는 두 서버(영문, 한글)의
+    /// 거래소 옵션 데이터에서 가져온다.
+    /// </summary>
+    [RelayCommand]
+    private void OpenMapExplorer()
+    {
+        if (SelectedLeague is not { } league)
+        {
+            StatusText = "리그를 선택해야 지도 탐색기를 열 수 있습니다";
+            return;
+        }
+        var ctx = Current;
+        var vm = new MapExplorerViewModel(Settings, ctx.Api, league.Id, league.Text, CurrenciesFor(ctx.Server), LoadMapStatsAsync);
+        MapExplorerRequested?.Invoke(vm);
+    }
+
+    private async Task<(IReadOnlyList<StatDefinition> Global, IReadOnlyList<StatDefinition> Kakao)> LoadMapStatsAsync()
+    {
+        var global = _servers[TradeServer.Global.Id];
+        var kakao = _servers[TradeServer.Kakao.Id];
+        await global.GetMatcherAsync(); // 영문 문구가 기준이라 없으면 실패
+        try { await kakao.GetMatcherAsync(); }
+        catch { /* 한글 문구 없이 영문만 쓴다 */ }
+        return (global.Stats, kakao.Stats);
     }
 
     // ---------------- 게임 프로세스 ----------------

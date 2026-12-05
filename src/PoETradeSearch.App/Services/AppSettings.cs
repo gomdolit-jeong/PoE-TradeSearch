@@ -35,6 +35,26 @@ public sealed class AppSettings
 
     public static readonly double[] UiScales = [0.75, 0.85, 0.9, 1.0, 1.15, 1.3, 1.5, 1.75, 2.0];
 
+    /// <summary>지도 탐색기에서 마지막으로 쓴 조건.</summary>
+    public MapExplorerSettings MapExplorer { get; set; } = new();
+
+    public sealed class MapExplorerSettings
+    {
+        /// <summary>판매자 찾기: 옵션 개수(6, 8, 0 = 상관없음).</summary>
+        public int ModCount { get; set; } = 8;
+        public int? TierMin { get; set; } = 16;
+        public int? TierMax { get; set; }
+        /// <summary>판매자 찾기의 머리 줄 최소값(거래소 필터 id → 값).</summary>
+        public Dictionary<string, int> TradeMins { get; set; } = [];
+
+        /// <summary>정규식: "ko" 또는 "en". null이면 지금 서버 언어.</summary>
+        public string? RegexLanguage { get; set; }
+        /// <summary>정규식에서 피할 옵션(거래소 영문 문구).</summary>
+        public List<string> Avoid { get; set; } = [];
+        /// <summary>정규식의 머리 줄 최소값(머리 줄 id → 값).</summary>
+        public Dictionary<string, int> RegexMins { get; set; } = [];
+    }
+
     private static string FilePath => Path.Combine(TradeDataCache.CacheDirectory, "settings.json");
 
     public static AppSettings Load()

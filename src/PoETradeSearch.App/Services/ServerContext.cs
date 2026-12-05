@@ -25,6 +25,9 @@ public sealed class ServerContext
 
     /// <summary>불러오기가 끝나면 채워진다. 불러오는 중이거나 실패하면 null.</summary>
     public StatMatcher? Matcher { get; private set; }
+
+    /// <summary>거래소 옵션 원본 목록(지도 탐색기가 영문/한글 문구를 짝지을 때 쓴다). 불러오기 전에는 비어 있다.</summary>
+    public IReadOnlyList<StatDefinition> Stats { get; private set; } = [];
     public string StatusText { get; private set; } = "불러오는 중...";
 
     /// <summary>매처를 (한 번만) 불러와 돌려준다. 이후 호출은 같은 작업을 다시 쓴다.</summary>
@@ -39,7 +42,9 @@ public sealed class ServerContext
         {
             var (json, source) = await TradeDataCache.GetAsync(Http, Server.StatsUrl, $"stats-{Server.Id}.json",
                 j => TradeDataCache.TryParse(j, TradeStatsLoader.Parse));
-            var matcher = await Task.Run(() => new StatMatcher(TradeStatsLoader.Parse(json)));
+            var stats = await Task.Run(() => TradeStatsLoader.Parse(json));
+            var matcher = await Task.Run(() => new StatMatcher(stats));
+            Stats = stats;
             Matcher = matcher;
             StatusText = $"{matcher.StatCount:N0}개 ({source})";
             Log.Info($"{Server.Id} 옵션 데이터: {StatusText}");

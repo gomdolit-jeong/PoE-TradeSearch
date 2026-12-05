@@ -20,6 +20,7 @@ public partial class MainWindow : Window
     private readonly StatusOverlay _overlay;
     private GlobalHotkey? _hotkey;
     private SearchWindow? _searchWindow;
+    private MapExplorerWindow? _mapExplorer;
 
     public MainWindow()
     {
@@ -36,6 +37,7 @@ public partial class MainWindow : Window
         };
 
         _vm.SearchRequested += OpenSearchWindow;
+        _vm.MapExplorerRequested += OpenMapExplorer;
         _vm.ExitRequested += Close;
         _vm.PropertyChanged += Vm_PropertyChanged;
 
@@ -141,6 +143,22 @@ public partial class MainWindow : Window
         _searchWindow.PlaceNearCursor();
         _searchWindow.Show();
         _searchWindow.Activate();
+    }
+
+    /// <summary>지도 탐색기는 하나만 띄운다. 이미 열려 있으면 앞으로 가져온다.</summary>
+    private void OpenMapExplorer(MapExplorerViewModel explorer)
+    {
+        if (_mapExplorer is not null)
+        {
+            if (_mapExplorer.WindowState == WindowState.Minimized)
+                _mapExplorer.WindowState = WindowState.Normal;
+            _mapExplorer.Activate();
+            return;
+        }
+        _mapExplorer = new MapExplorerWindow(explorer);
+        _mapExplorer.Closed += (_, _) => _mapExplorer = null;
+        _mapExplorer.ApplyScale(_vm.SelectedScale.Value);
+        _mapExplorer.Show();
     }
 
     // ---------------- 단축키 ----------------

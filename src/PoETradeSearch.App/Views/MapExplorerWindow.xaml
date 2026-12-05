@@ -1,0 +1,209 @@
+<Window x:Class="PoETradeSearch.App.Views.MapExplorerWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:conv="clr-namespace:PoETradeSearch.App.Converters"
+        xmlns:vm="clr-namespace:PoETradeSearch.App.ViewModels"
+        Title="지도 탐색기 - PoE Trade Search" Width="760" Height="760" MinWidth="620" MinHeight="480"
+        Icon="/Assets/app.ico"
+        Background="{StaticResource Bg}" Foreground="{StaticResource Text}"
+        FontFamily="{StaticResource UiFont}" FontSize="13.5">
+    <Window.Resources>
+        <conv:BoolToVisibilityConverter x:Key="BoolToVis" />
+        <conv:BoolToVisibilityConverter x:Key="BoolToVisInverted" Invert="True" />
+        <conv:InverseBoolConverter x:Key="Not" />
+        <conv:NotEmptyToVisibilityConverter x:Key="NotEmptyToVis" />
+        <Style x:Key="FieldLabel" TargetType="TextBlock">
+            <Setter Property="Foreground" Value="{StaticResource TextMuted}" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="Margin" Value="0,0,8,0" />
+        </Style>
+    </Window.Resources>
+
+    <!-- DataContext: ViewModels.MapExplorerViewModel -->
+    <DockPanel x:Name="RootPanel" Margin="14">
+        <!-- 화면 고르기 -->
+        <DockPanel DockPanel.Dock="Top" Margin="0,0,0,10">
+            <TextBlock DockPanel.Dock="Right" VerticalAlignment="Center" Foreground="{StaticResource TextFaint}" FontSize="12"
+                       Text="{Binding LeagueText, StringFormat='리그: {0}'}" />
+            <StackPanel Orientation="Horizontal">
+                <RadioButton Style="{StaticResource Segment}" GroupName="Tab" Content="판매자 찾기 (6모드 · 8모드)" FontSize="13.5"
+                             IsChecked="{Binding RegexTab, Converter={StaticResource Not}}" />
+                <RadioButton Style="{StaticResource Segment}" GroupName="Tab" Content="정규식 만들기" FontSize="13.5" Margin="6,0,0,0"
+                             IsChecked="{Binding RegexTab}" />
+            </StackPanel>
+        </DockPanel>
+
+        <Grid>
+            <!-- ================= 판매자 찾기 ================= -->
+            <DockPanel Visibility="{Binding RegexTab, Converter={StaticResource BoolToVisInverted}}">
+                <Border DockPanel.Dock="Top" Style="{StaticResource Card}">
+                    <StackPanel>
+                        <WrapPanel>
+                            <TextBlock Text="옵션 개수" Style="{StaticResource FieldLabel}" />
+                            <ComboBox Width="130" ItemsSource="{Binding ModCountOptions}" SelectedItem="{Binding SelectedModCount}" Margin="0,0,16,6" />
+                            <TextBlock Text="지도 등급" Style="{StaticResource FieldLabel}" />
+                            <TextBox Width="44" Text="{Binding TierMinText, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,4,6" />
+                            <TextBlock Text="~" Style="{StaticResource FieldLabel}" Margin="0,0,4,0" />
+                            <TextBox Width="44" Text="{Binding TierMaxText, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,16,6" />
+                            <ComboBox Width="120" ItemsSource="{Binding CorruptedOptions}" SelectedItem="{Binding SelectedCorrupted}" Margin="0,0,8,6" />
+                            <ComboBox Width="170" ItemsSource="{Binding ModeOptions}" SelectedItem="{Binding SelectedMode}" Margin="0,0,0,6" />
+                        </WrapPanel>
+                        <ItemsControl ItemsSource="{Binding TradeHeaders}">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate DataType="{x:Type vm:MapHeaderRow}">
+                                    <StackPanel Orientation="Horizontal" Margin="0,0,16,6">
+                                        <TextBlock Text="{Binding Label, StringFormat={}{0} 최소}" Style="{StaticResource FieldLabel}" />
+                                        <TextBox Width="48" Text="{Binding MinText, UpdateSourceTrigger=PropertyChanged}" />
+                                        <TextBlock Text="%" Style="{StaticResource FieldLabel}" Margin="4,0,0,0" />
+                                    </StackPanel>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                        <DockPanel Margin="0,4,0,0">
+                            <Button DockPanel.Dock="Right" Content="판매자 찾기" Style="{StaticResource PrimaryButton}" IsDefault="True"
+                                    Command="{Binding FindSellersCommand}" />
+                            <TextBlock Text="{Binding SellerStatus}" Foreground="{StaticResource TextMuted}" TextWrapping="Wrap"
+                                       VerticalAlignment="Center" Margin="0,0,12,0" />
+                        </DockPanel>
+                    </StackPanel>
+                </Border>
+
+                <TextBlock DockPanel.Dock="Bottom" Foreground="{StaticResource TextFaint}" FontSize="12" TextWrapping="Wrap" Margin="2,8,0,0"
+                           Text="'귓속말 복사'는 그 판매자의 지도를 모두 사겠다는 귓속말을 복사합니다. '거래소에서 보기'는 그 판매자 매물만 거래소 웹에 엽니다. 즉시 구매 매물은 웹에서 로그인한 뒤 '은신처 방문'을 누르면 게임에서 판매자 은신처로 이동합니다." />
+
+                <ScrollViewer VerticalScrollBarVisibility="Auto" Margin="0,10,0,0">
+                    <StackPanel>
+                        <ItemsControl ItemsSource="{Binding Sellers}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate DataType="{x:Type vm:MapSellerView}">
+                                    <Border x:Name="Card" CornerRadius="6" Background="{StaticResource Panel}" BorderBrush="{StaticResource Border}"
+                                            BorderThickness="1" Margin="0,0,0,4" Padding="10,6">
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="Auto" />
+                                                <ColumnDefinition Width="56" />
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="Auto" />
+                                            </Grid.ColumnDefinitions>
+                                            <Ellipse Width="8" Height="8" Fill="{Binding OnlineColor}" VerticalAlignment="Center" Margin="0,0,10,0"
+                                                     ToolTip="초록 = 판매자 접속 중" />
+                                            <TextBlock Grid.Column="1" Text="{Binding CountText}" FontSize="16" FontWeight="Bold"
+                                                       Foreground="{StaticResource GoldBright}" VerticalAlignment="Center" />
+                                            <StackPanel Grid.Column="2" VerticalAlignment="Center" Margin="0,0,10,0">
+                                                <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                                                <TextBlock FontSize="12" TextTrimming="CharacterEllipsis">
+                                                    <Run Text="{Binding TotalText, Mode=OneWay, StringFormat='합계 {0}'}" Foreground="{StaticResource Price}" />
+                                                    <Run Text="  " />
+                                                    <Run Text="{Binding CheapestText, Mode=OneWay}" Foreground="{StaticResource TextMuted}" />
+                                                </TextBlock>
+                                            </StackPanel>
+                                            <StackPanel Grid.Column="3" Orientation="Horizontal" VerticalAlignment="Center">
+                                                <Button Content="귓속말 복사" Padding="10,3" FontSize="12"
+                                                        Command="{Binding DataContext.CopyWhisperCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                                        CommandParameter="{Binding}" />
+                                                <Button Content="거래소에서 보기" Padding="10,3" FontSize="12" Margin="6,0,0,0"
+                                                        Command="{Binding DataContext.OpenSellerCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                                        CommandParameter="{Binding}" />
+                                            </StackPanel>
+                                        </Grid>
+                                    </Border>
+                                    <DataTemplate.Triggers>
+                                        <Trigger SourceName="Card" Property="IsMouseOver" Value="True">
+                                            <Setter TargetName="Card" Property="BorderBrush" Value="{StaticResource BorderStrong}" />
+                                        </Trigger>
+                                    </DataTemplate.Triggers>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                        <Button Content="매물 50개 더 불러오기" HorizontalAlignment="Center" Margin="0,4,0,10" Padding="10,3" FontSize="12"
+                                Command="{Binding LoadMoreSellersCommand}"
+                                Visibility="{Binding HasMore, Converter={StaticResource BoolToVis}}" />
+                    </StackPanel>
+                </ScrollViewer>
+            </DockPanel>
+
+            <!-- ================= 정규식 만들기 ================= -->
+            <DockPanel Visibility="{Binding RegexTab, Converter={StaticResource BoolToVis}}">
+                <!-- 결과 -->
+                <Border DockPanel.Dock="Top" Style="{StaticResource Card}">
+                    <StackPanel>
+                        <DockPanel>
+                            <ComboBox DockPanel.Dock="Right" Width="150" ItemsSource="{Binding LanguageOptions}" SelectedItem="{Binding SelectedLanguage}" />
+                            <TextBlock Text="게임 창고 · 상점 검색창에 붙여 넣을 정규식" Style="{StaticResource Caption}" VerticalAlignment="Center" Margin="0" />
+                        </DockPanel>
+                        <DockPanel Margin="0,8,0,0">
+                            <Button DockPanel.Dock="Right" Content="복사" Style="{StaticResource PrimaryButton}" Margin="8,0,0,0"
+                                    Command="{Binding CopyRegexCommand}" VerticalAlignment="Top" />
+                            <TextBox Text="{Binding RegexText, Mode=OneWay}" IsReadOnly="True" TextWrapping="Wrap" MinHeight="44"
+                                     FontFamily="Consolas, Malgun Gothic" Foreground="{StaticResource GoldBright}" />
+                        </DockPanel>
+                        <TextBlock Text="{Binding RegexInfo}" FontSize="12" Margin="0,6,0,0" TextWrapping="Wrap">
+                            <TextBlock.Style>
+                                <Style TargetType="TextBlock">
+                                    <Setter Property="Foreground" Value="{StaticResource TextMuted}" />
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding RegexTooLong}" Value="True">
+                                            <Setter Property="Foreground" Value="{StaticResource Danger}" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </TextBlock.Style>
+                        </TextBlock>
+                        <TextBlock Text="{Binding RegexNote}" FontSize="12" Foreground="{StaticResource Online}" Margin="0,4,0,0" TextWrapping="Wrap"
+                                   Visibility="{Binding RegexNote, Converter={StaticResource NotEmptyToVis}}" />
+                    </StackPanel>
+                </Border>
+
+                <!-- 머리 줄 최소값 -->
+                <Border DockPanel.Dock="Top" Style="{StaticResource Card}" Margin="0,10,0,0">
+                    <StackPanel>
+                        <TextBlock Text="최소 수치 (비우면 조건 없음)" Style="{StaticResource Caption}" />
+                        <ItemsControl ItemsSource="{Binding RegexHeaders}">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate DataType="{x:Type vm:MapHeaderRow}">
+                                    <StackPanel Orientation="Horizontal" Margin="0,0,16,4">
+                                        <TextBlock Text="{Binding Label}" Style="{StaticResource FieldLabel}" />
+                                        <TextBox Width="48" Text="{Binding MinText, UpdateSourceTrigger=PropertyChanged}" />
+                                        <TextBlock Text="% 이상" Style="{StaticResource FieldLabel}" Margin="4,0,0,0" />
+                                    </StackPanel>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </Border>
+
+                <!-- 피할 옵션 -->
+                <Border Style="{StaticResource Card}" Margin="0,10,0,0">
+                    <DockPanel>
+                        <DockPanel DockPanel.Dock="Top" Margin="0,0,0,8">
+                            <Button DockPanel.Dock="Right" Content="모두 해제" Padding="10,3" FontSize="12" Command="{Binding ClearAvoidCommand}" />
+                            <TextBlock Text="{Binding CheckedCount, StringFormat='피할 옵션 (체크한 옵션이 있는 지도는 밝게 표시되지 않음) · {0}개'}"
+                                       Style="{StaticResource Caption}" VerticalAlignment="Center" Margin="0" />
+                        </DockPanel>
+                        <DockPanel DockPanel.Dock="Top" Margin="0,0,0,8">
+                            <TextBlock Text="찾기" Style="{StaticResource FieldLabel}" />
+                            <TextBox Text="{Binding ModFilter, UpdateSourceTrigger=PropertyChanged}" ToolTip="한글이나 영문 몇 글자로 옵션을 찾습니다 (예: 반사, reflect)" />
+                        </DockPanel>
+                        <ScrollViewer VerticalScrollBarVisibility="Auto">
+                            <ItemsControl ItemsSource="{Binding VisibleMods}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate DataType="{x:Type vm:MapModRow}">
+                                        <CheckBox IsChecked="{Binding IsChecked}" Margin="0,0,0,5" ToolTip="{Binding Entry.English}">
+                                            <TextBlock Text="{Binding Text}" TextWrapping="Wrap" />
+                                        </CheckBox>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </ScrollViewer>
+                    </DockPanel>
+                </Border>
+            </DockPanel>
+        </Grid>
+    </DockPanel>
+</Window>

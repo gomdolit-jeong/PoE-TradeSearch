@@ -1,0 +1,91 @@
+using PoETradeSearch.Core.Data;
+using PoETradeSearch.Core.Trade;
+
+namespace PoETradeSearch.Core.Maps;
+
+/// <summary>정규식을 만들 게임 클라이언트 언어. 게임 검색창은 화면에 보이는 글자로 찾는다.</summary>
+public enum MapLanguage { Korean, English }
+
+/// <summary>지도 옵션 하나: 거래소 영문/한글 문구와 같은 글자를 가진 거래소 옵션 id들.</summary>
+public sealed record MapModEntry(string English, string? Korean, IReadOnlyList<string> StatIds)
+{
+    /// <summary>그 언어의 문구. 한글 문구가 없으면 null.</summary>
+    public string? Text(MapLanguage language) => language == MapLanguage.Korean ? Korean : English;
+
+    /// <summary>목록에 보여줄 이름: 한글이 있으면 한글, 없으면 영문.</summary>
+    public string DisplayText => Korean ?? English;
+}
+
+/// <summary>
+/// 지도 탐색기의 옵션 목록. game-data.json의 영문 문구를 거래소 옵션 데이터(영문 서버)에서 찾아 id를 얻고,
+/// 같은 id의 한글 문구를 카카오 서버 데이터에서 가져온다. 정규식이 다른 지도 줄에 잘못 걸리지 않게
+/// 목록에 없는 지도 옵션 글자도 함께 모아 둔다.
+/// </summary>
+public sealed class MapModCatalog
+{
+    private MapModCatalog(IReadOnlyList<MapModEntry> mods, IReadOnlyList<string> otherEnglish, IReadOnlyList<string> otherKorean)
+    {
+        Mods = mods;
+        OtherEnglish = otherEnglish;
+        OtherKorean = otherKorean;
+    }
+
+    public IReadOnlyList<MapModEntry> Mods { get; }
+
+    /// <summary>목록 밖의 지도 줄(다른 지도 옵션, 머리 줄 이름). 정규식 글자가 여기에 들어 있으면 안 된다.</summary>
+    public IReadOnlyList<string> OtherEnglish { get; }
+    public IReadOnlyList<string> OtherKorean { get; }
+
+    public IReadOnlyList<string> Others(MapLanguage language) => language == MapLanguage.Korean ? OtherKorean : OtherEnglish;
+
+    public static readonly MapModCatalog Empty = new([], [], []);
+
+    // 지도 옵션으로 보이는 영문 문구의 시작. 목록 밖 옵션과 겹치지 않는 글자를 고를 때만 쓰므로 넉넉하게 잡는다.
+    private static readonly string[] MapLikeStarts =
+        ["Monster", "Player", "Area ", "Rare Monsters", "Unique ", "Map ", "Magic Monsters", "Buffs on Players", "+#% Monster"];
+
+    /// <param name="englishTexts">game-data.json의 mapExplorer.mods (거래소 영문 문구).</param>
+    /// <param name="global">영문 서버 거래소 옵션 데이터.</param>
+    /// <param name="kakao">카카오 서버 거래소 옵션 데이터. 없으면 한글 문구 없이 만든다.</param>
+    public static MapModCatalog Build(IEnumerable<string> englishTexts, IReadOnlyList<StatDefinition> global,
+                                      IReadOnlyList<StatDefinition>? kakao, IEnumerable<GameData.MapHeaderDefinition>? headers = null)
+    {
+        var explicitGlobal = global.Where(s => s.Type == "explicit").ToList();
+        var idsByEnglish = explicitGlobal
+            .GroupBy(s => s.Text)
+            .ToDictionary(g => g.Key, g => g.Select(s => s.Id).Distinct().ToList());
+        var koreanById = new Dictionary<string, string>();
+        foreach (var s in kakao ?? [])
+            if (s.Type == "explicit")
+                koreanById.TryAdd(s.Id, s.Text);
+
+        var mods = new List<MapModEntry>();
+        foreach (var text in englishTexts.Distinct())
+        {
+            // 거래소 데이터에 없는 문구(시즌에 바뀐 옵션)는 건너뛴다.
+            if (!idsByEnglish.TryGetValue(text, out var ids))
+                continue;
+            var korean = ids.Select(id => koreanById.GetValueOrDefault(id)).FirstOrDefault(t => t is not null);
+            mods.Add(new MapModEntry(text, korean, ids));
+        }
+
+        var chosenIds = mods.SelectMany(m => m.StatIds).ToHashSet();
+        var otherEnglish = new List<string>();
+        var otherKorean = new List<string>();
+        foreach (var s in explicitGlobal)
+        {
+            if (chosenIds.Contains(s.Id) || !MapLikeStarts.Any(p => s.Text.StartsWith(p, StringComparison.Ordinal)))
+                continue;
+            otherEnglish.Add(s.Text);
+            if (koreanById.GetValueOrDefault(s.Id) is { } k)
+                otherKorean.Add(k);
+        }
+        foreach (var h in headers ?? [])
+        {
+            if (!string.IsNullOrEmpty(h.En)) otherEnglish.Add(h.En);
+            if (!string.IsNullOrEmpty(h.Ko)) otherKorean.Add(h.Ko);
+        }
+
+        return new MapModCatalog(mods, otherEnglish.Distinct().ToList(), otherKorean.Distinct().ToList());
+    }
+}
