@@ -61,13 +61,15 @@
   "itemClassRules": [
     { "itemClass": ["Viscera", "살덩이"], "basePrefixes": ["Greater ", "Lesser ", "상위 ", "하위 "], "rarity": "Normal",
       "checkImplicits": true, "modsAreImplicit": true, "maxModSections": 1 },
-    { "itemClass": ["Maps", "지도"], "checkImplicits": true, "rareBaseTypes": ["Shaper Guardian Map", "쉐이퍼 수호자 지도", "Valdo Map", "발도 지도"] }
+    { "itemClass": ["Maps", "지도"], "checkImplicits": true, "rareBaseTypes": ["Shaper Guardian Map", "쉐이퍼 수호자 지도", "Valdo Map", "발도 지도"] },
+    { "itemClass": ["Waystones", "경로석"], "rareSearchByBase": true }
   ],
 
   "_usageHints": "아이템 사용 안내 문장의 시작. 이 문장이 있는 구역은 옵션이 아니라고 보고 건너뜁니다",
   "usageHints": [
     "Place into", "Right click", "Bring to", "Take this", "Travel to this",
-    "아이템 홈에 장착하여", "우클릭", "마을이나 은신처에", "전용 지도 장치에서"
+    "아이템 홈에 장착하여", "우클릭", "마을이나 은신처에", "전용 지도 장치에서",
+    "Can be used in a Map Device", "Grants Skill:", "지도 장치에서 사용하면", "스킬 부여:"
   ],
 
   "_itemCategories": "아이템 종류 줄 → 거래소 분류",
@@ -144,6 +146,31 @@
     "플라스크": "flask",
     "지도": "map",
     "살덩이": "viscera"
+  },
+
+  "_poe2ItemCategories": "PoE2 아이템 종류 줄 → PoE2 거래소 분류(/api/trade2/data/filters). 한글은 카카오 PoE2 거래소 분류 이름 기준, 영문 아이템 종류 이름은 확인 전",
+  "poe2ItemCategories": {
+    "Claws": "weapon.claw", "Daggers": "weapon.dagger", "One Hand Swords": "weapon.onesword",
+    "One Hand Axes": "weapon.oneaxe", "One Hand Maces": "weapon.onemace", "Spears": "weapon.spear",
+    "Flails": "weapon.flail", "Two Hand Swords": "weapon.twosword", "Two Hand Axes": "weapon.twoaxe",
+    "Two Hand Maces": "weapon.twomace", "Quarterstaves": "weapon.warstaff", "Talismans": "weapon.talisman",
+    "Bows": "weapon.bow", "Crossbows": "weapon.crossbow", "Wands": "weapon.wand", "Sceptres": "weapon.sceptre",
+    "Staves": "weapon.staff", "Fishing Rods": "weapon.rod",
+    "Helmets": "armour.helmet", "Body Armours": "armour.chest", "Gloves": "armour.gloves", "Boots": "armour.boots",
+    "Quivers": "armour.quiver", "Shields": "armour.shield", "Foci": "armour.focus", "Bucklers": "armour.buckler",
+    "Amulets": "accessory.amulet", "Belts": "accessory.belt", "Rings": "accessory.ring", "Jewels": "jewel",
+    "Life Flasks": "flask.life", "Mana Flasks": "flask.mana", "Charms": "flask.charm",
+    "Waystones": "map.waystone", "Tablet": "map.tablet", "Relics": "sanctum.relic",
+    "클로": "weapon.claw", "단검": "weapon.dagger", "한손검": "weapon.onesword", "한손 도끼": "weapon.oneaxe",
+    "한손 철퇴": "weapon.onemace", "창": "weapon.spear", "도리깨": "weapon.flail", "양손검": "weapon.twosword",
+    "양손 도끼": "weapon.twoaxe", "양손 철퇴": "weapon.twomace", "육척봉": "weapon.warstaff", "부적": "weapon.talisman",
+    "활": "weapon.bow", "석궁": "weapon.crossbow", "마법봉": "weapon.wand", "셉터": "weapon.sceptre",
+    "지팡이": "weapon.staff", "낚싯대": "weapon.rod",
+    "투구": "armour.helmet", "갑옷": "armour.chest", "장갑": "armour.gloves", "장화": "armour.boots",
+    "화살통": "armour.quiver", "방패": "armour.shield", "집중구": "armour.focus", "버클러": "armour.buckler",
+    "목걸이": "accessory.amulet", "허리띠": "accessory.belt", "반지": "accessory.ring", "주얼": "jewel",
+    "생명력 플라스크": "flask.life", "마나 플라스크": "flask.mana", "호신부": "flask.charm",
+    "경로석": "map.waystone", "서판": "map.tablet", "유물": "sanctum.relic"
   },
 
   "_mapExplorer": "지도 탐색기. mods = 목록 위에 먼저 보이는 자주 쓰는 지도 옵션(거래소 영문 문구, 한글은 같은 거래소 옵션 id의 한글 문구를 씀). autoStarts/autoExclude = 그 밖의 지도 옵션(17티어 등)을 거래소 옵션에서 자동으로 더하는 규칙(이 말로 시작하고, 저 말이 없는 옵션). headers = 지도 머리 줄 수치. en/ko = 정규식에 쓰는 게임 글자(콜론 앞까지, 비면 그 언어에서는 쓸 수 없음), tradeFilter = 거래소 지도 필터 id(비면 거래소 검색에 안 씀)",

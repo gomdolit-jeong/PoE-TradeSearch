@@ -11,6 +11,9 @@ public sealed class AppSettings
 
     public string? League { get; set; }
 
+    /// <summary>PoE2 리그. PoE1과 따로 기억해서 두 게임을 번갈아 써도 리그가 섞이지 않는다.</summary>
+    public string? Poe2League { get; set; }
+
     /// <summary>"kakao" 또는 "global". 복사한 아이템의 언어에 맞춰 자동으로 바뀐다.</summary>
     public string? Server { get; set; }
 

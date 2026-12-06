@@ -44,8 +44,9 @@ public sealed partial class SearchViewModel : ObservableObject
             IsExchangeItem = true;
             ExchangePriceText = price;
             ExchangeChangeText = exchangePrices.Change7DaysText(exchangeId) is { } change ? $"7일 변화 {change}" : "";
-            if (exchangePrices.DivineChaos is { } div && exchangeId != "divine") // 디바인은 자기 가격이 이미 그 값이다
-                ExchangeDivineText = $"기준: 1 디바인 = 약 {div:0} 카오스";
+            // 디바인과 기준 화폐(PoE1 카오스, PoE2 엑잘티드)는 자기 가격이 이미 그 값이다
+            if (exchangePrices.DivineChaos is { } div && exchangeId != "divine" && exchangeId != exchangePrices.BaseCurrency)
+                ExchangeDivineText = $"기준: 1 디바인 = 약 {div:0} {exchangePrices.BaseName}";
         }
 
         var defaults = TradeQueryOptions.DefaultsFor(item, gems);
@@ -56,7 +57,7 @@ public sealed partial class SearchViewModel : ObservableObject
         ItemName = (item.Foulborn ? "삿된 " : "") + (item.Name ?? item.DisplayBaseType ?? "알 수 없는 아이템");
         RarityBrush = Palette.Rarity(item.Rarity);
         RarityText = RarityName(item.Rarity);
-        ItemInfo = BuildItemInfo(item, $"{leagueText} · {(api.Server == TradeServer.Kakao ? "카카오" : "글로벌")}");
+        ItemInfo = BuildItemInfo(item, $"{leagueText} · {api.Server.ShortName}");
         NameTooltip = item.Rarity == ItemRarity.Unique
             ? "고유 아이템은 이름과 베이스로 검색합니다. 옵션을 체크하면 그 수치 이상으로 굴린 것만 찾습니다."
             : null;
@@ -126,6 +127,9 @@ public sealed partial class SearchViewModel : ObservableObject
         QualityMinText = item.Quality?.ToString() ?? "";
 
         // 홈
+        // PoE2 홈은 룬 홈이라 색과 연결이 없다. 개수만 검색한다.
+        IsPoe1 = item.Game == GameVersion.Poe1;
+        SocketLabel = IsPoe1 ? "홈" : "룬 홈";
         ShowSockets = item.SocketCount > 0;
         SocketsOn = defaults.SocketsMin is not null || defaults.SocketColours.Any;
         SocketCountText = defaults.SocketsMin?.ToString() ?? "";
@@ -133,7 +137,7 @@ public sealed partial class SearchViewModel : ObservableObject
         SocketGreenText = defaults.SocketColours.Green?.ToString() ?? "";
         SocketBlueText = defaults.SocketColours.Blue?.ToString() ?? "";
         SocketWhiteText = defaults.SocketColours.White?.ToString() ?? "";
-        ShowLinks = item.MaxLinks > 0;
+        ShowLinks = IsPoe1 && item.MaxLinks > 0;
         LinksOn = defaults.LinksMin is not null;
         LinksText = item.MaxLinks > 0 ? item.MaxLinks.ToString() : "";
 
@@ -215,6 +219,12 @@ public sealed partial class SearchViewModel : ObservableObject
     [ObservableProperty] private string _qualityMaxText = "";
 
     public bool ShowSockets { get; }
+
+    /// <summary>PoE1 아이템. 홈 색 칸과 연결은 PoE1에만 있다.</summary>
+    public bool IsPoe1 { get; }
+
+    /// <summary>홈 줄 이름("홈" / PoE2 "룬 홈").</summary>
+    public string SocketLabel { get; }
     public bool ShowLinks { get; }
     public bool ShowSocketRow => ShowSockets || ShowLinks;
     [ObservableProperty] private bool _socketsOn;
@@ -347,7 +357,7 @@ public sealed partial class SearchViewModel : ObservableObject
             QualityMax = ShowQuality && QualityOn ? ParseInt(QualityMaxText) : null,
             LinksMin = ShowLinks && LinksOn ? ParseInt(LinksText) : null,
             SocketsMin = ShowSockets && SocketsOn ? ParseInt(SocketCountText) : null,
-            SocketColours = ShowSockets && SocketsOn
+            SocketColours = IsPoe1 && ShowSockets && SocketsOn
                 ? new SocketColours(ParseInt(SocketRedText), ParseInt(SocketGreenText), ParseInt(SocketBlueText), ParseInt(SocketWhiteText))
                 : default,
             TransfiguredGem = _transfiguredGem,
@@ -503,7 +513,7 @@ public sealed partial class SearchViewModel : ObservableObject
         strict.AddRange(Chips.Where(c => c.IsChecked && c.Kind != ChipViewModel.ChipKind.Influence).Select(c => c.Label));
         if (Chips.Any(c => c.IsChecked && c.Kind == ChipViewModel.ChipKind.Influence)) strict.Add("영향력");
         if (ShowLinks && LinksOn) strict.Add("링크");
-        if (ShowSockets && SocketsOn) strict.Add("홈");
+        if (ShowSockets && SocketsOn) strict.Add(SocketLabel);
         if (ShowGemLevel && GemLevelOn) strict.Add("젬 레벨");
         if (ShowQuality && QualityOn) strict.Add("퀄리티");
         if (Mode == TradeMode.InstantOnly) strict.Add("즉시 구매만");

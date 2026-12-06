@@ -1,9 +1,13 @@
 using System.Globalization;
 using System.Text.Json;
+using PoETradeSearch.Core.Parsing;
 
 namespace PoETradeSearch.Core.Trade;
 
-/// <summary>poe.ninja에서 받은 아이템 하나의 최근 화폐 거래소(파우스트) 시세, 카오스 기준.</summary>
+/// <summary>
+/// poe.ninja에서 받은 아이템 하나의 최근 화폐 거래소(파우스트) 시세. 값은 기준 화폐 단위다:
+/// PoE1은 카오스, PoE2는 엑잘티드(<see cref="ExchangePrices.BaseCurrency"/>).
+/// </summary>
 public sealed record ExchangePrice(string Id, double ChaosValue, double? Change7Days);
 
 /// <summary>
@@ -24,40 +28,83 @@ public sealed class ExchangePrices
         "DivinationCard", "AllflameEmber", "Artifact", "Runegraft", "Thread",
     ];
 
-    public static string OverviewUrl(string league, string type) =>
-        $"https://poe.ninja/poe1/api/economy/exchange/current/overview?league={Uri.EscapeDataString(league)}&type={type}";
+    /// <summary>PoE2 분류(poe.ninja/poe2). 2026-12 확인: 경로석·징조·서판은 따로 없다(징조는 Ritual에 있음).</summary>
+    public static readonly string[] Poe2Types =
+    [
+        "Currency", "Fragments", "Abyss", "UncutGems", "LineageSupportGems", "Essences", "SoulCores", "Idols",
+        "Runes", "Ritual", "Expedition", "Delirium", "Breach", "Verisium",
+    ];
+
+    public static IReadOnlyList<string> TypesFor(GameVersion game) => game == GameVersion.Poe2 ? Poe2Types : Types;
+
+    public static string OverviewUrl(string league, string type) => OverviewUrl(GameVersion.Poe1, league, type);
+
+    public static string OverviewUrl(GameVersion game, string league, string type) =>
+        $"https://poe.ninja/{(game == GameVersion.Poe2 ? "poe2" : "poe1")}/api/economy/exchange/current/overview" +
+        $"?league={Uri.EscapeDataString(league)}&type={type}";
 
     private readonly Dictionary<string, ExchangePrice> _byId;
 
-    private ExchangePrices(Dictionary<string, ExchangePrice> byId, double? divineChaos)
+    private ExchangePrices(Dictionary<string, ExchangePrice> byId, double? divineChaos, GameVersion game)
     {
         _byId = byId;
         DivineChaos = divineChaos;
+        BaseCurrency = BaseCurrencyOf(game);
+        BaseName = game == GameVersion.Poe2 ? "엑잘티드" : "카오스";
     }
 
-    public static ExchangePrices Empty { get; } = new([], null);
+    public static ExchangePrices Empty { get; } = new([], null, GameVersion.Poe1);
 
-    /// <summary>디바인 오브 1개가 몇 카오스인지(알 때).</summary>
+    /// <summary>값의 기준 화폐 id: PoE1 "chaos", PoE2 "exalted"(PoE2에서 카오스는 기준 화폐가 아니다).</summary>
+    public string BaseCurrency { get; }
+
+    /// <summary>화면에 쓰는 기준 화폐 이름: "카오스" / "엑잘티드".</summary>
+    public string BaseName { get; }
+
+    private static string BaseCurrencyOf(GameVersion game) => game == GameVersion.Poe2 ? "exalted" : "chaos";
+
+    /// <summary>디바인 오브 1개가 기준 화폐 몇 개인지(알 때). PoE1이면 카오스 개수.</summary>
     public double? DivineChaos { get; }
 
     public int Count => _byId.Count;
 
     public ExchangePrice? Find(string? id) => id is not null && _byId.TryGetValue(id, out var p) ? p : null;
 
-    /// <summary>여러 분류의 overview 응답을 합친다.</summary>
-    public static ExchangePrices Parse(IEnumerable<string> overviewJsons)
+    /// <summary>
+    /// 여러 분류의 overview 응답을 합친다. poe.ninja 값은 core.primary 화폐 단위다(PoE1 카오스, PoE2 디바인).
+    /// core.rates는 1 primary가 다른 화폐 몇 개인지라서, 그걸로 기준 화폐 단위로 바꾼다.
+    /// </summary>
+    public static ExchangePrices Parse(IEnumerable<string> overviewJsons, GameVersion game = GameVersion.Poe1)
     {
+        var baseCurrency = BaseCurrencyOf(game);
         var byId = new Dictionary<string, ExchangePrice>(StringComparer.OrdinalIgnoreCase);
         double? divineChaos = null;
+        string primary = game == GameVersion.Poe2 ? "divine" : "chaos";
+        double? factor = primary == baseCurrency ? 1 : null; // 1 primary = 기준 화폐 factor개
         foreach (var json in overviewJsons)
         {
             using var doc = JsonDocument.Parse(json);
             var root = doc.RootElement;
-            // core.rates.divine = 1카오스당 디바인
-            if (divineChaos is null && root.TryGetProperty("core", out var core)
-                && core.TryGetProperty("rates", out var rates) && rates.TryGetProperty("divine", out var d)
-                && d.ValueKind == JsonValueKind.Number && d.GetDouble() > 0)
-                divineChaos = 1 / d.GetDouble();
+            if (root.TryGetProperty("core", out var core))
+            {
+                if (core.TryGetProperty("primary", out var pr) && pr.GetString() is { Length: > 0 } p)
+                    primary = p;
+                if (core.TryGetProperty("rates", out var rates))
+                {
+                    if (primary == baseCurrency)
+                        factor = 1;
+                    else if (rates.TryGetProperty(baseCurrency, out var b) && b.ValueKind == JsonValueKind.Number && b.GetDouble() > 0)
+                        factor = b.GetDouble();
+                    // 디바인 1개 = 기준 화폐 몇 개. PoE1: rates.divine = 1카오스당 디바인. PoE2: primary가 디바인이다.
+                    if (divineChaos is null && primary == baseCurrency && rates.TryGetProperty("divine", out var d)
+                        && d.ValueKind == JsonValueKind.Number && d.GetDouble() > 0)
+                        divineChaos = 1 / d.GetDouble();
+                    else if (divineChaos is null && primary == "divine" && factor is { } f)
+                        divineChaos = f;
+                }
+            }
+            if (factor is not { } toBase)
+                continue; // 기준 화폐로 바꿀 비율을 모른다
 
             if (!root.TryGetProperty("lines", out var lines) || lines.ValueKind != JsonValueKind.Array)
                 continue;
@@ -70,18 +117,18 @@ public sealed class ExchangePrices
                                  && s.TryGetProperty("totalChange", out var c) && c.ValueKind == JsonValueKind.Number
                     ? c.GetDouble()
                     : null;
-                byId.TryAdd(id, new ExchangePrice(id, v.GetDouble(), change));
+                byId.TryAdd(id, new ExchangePrice(id, v.GetDouble() * toBase, change));
             }
         }
-        return new ExchangePrices(byId, divineChaos);
+        return new ExchangePrices(byId, divineChaos, game);
     }
 
-    /// <summary>거래소 가격("199 chaos", "1.5 divine", "970 alt")을 파우스트 비율로 환산한 카오스. 모르면 null.</summary>
+    /// <summary>거래소 가격("199 chaos", "1.5 divine", "970 alt")을 파우스트 비율로 환산한 기준 화폐 값(PoE1 카오스). 모르면 null.</summary>
     public double? ChaosValueOf(double? amount, string? currency)
     {
         if (amount is not { } a || currency is null)
             return null;
-        if (currency.Equals("chaos", StringComparison.OrdinalIgnoreCase))
+        if (currency.Equals(BaseCurrency, StringComparison.OrdinalIgnoreCase))
             return a;
         if (Find(currency) is { ChaosValue: > 0 } p)
             return a * p.ChaosValue;
@@ -104,24 +151,24 @@ public sealed class ExchangePrices
         return result;
     }
 
-    /// <summary>"약 3.2 디바인 (548 카오스) · 7일 +12%" 같은 짧은 설명. 카오스 자신이거나 시세가 없으면 null.</summary>
+    /// <summary>"약 3.2 디바인 (548 카오스) · 7일 +12%" 같은 짧은 설명. 기준 화폐 자신이거나 시세가 없으면 null.</summary>
     public string? Describe(string? id) =>
         DescribeValue(id) is not { } value ? null
         : Change7DaysText(id) is { } change ? $"{value} · 7일 {change}"
         : value;
 
-    /// <summary>가격만: "약 3.2 디바인 (548 카오스)", "약 12 카오스", "1 카오스에 약 8개".</summary>
+    /// <summary>가격만: "약 3.2 디바인 (548 카오스)", "약 12 카오스", "1 카오스에 약 8개". PoE2는 카오스 대신 엑잘티드.</summary>
     public string? DescribeValue(string? id)
     {
-        if (Find(id) is not { } p || p.ChaosValue <= 0 || p.Id.Equals("chaos", StringComparison.OrdinalIgnoreCase))
+        if (Find(id) is not { } p || p.ChaosValue <= 0 || p.Id.Equals(BaseCurrency, StringComparison.OrdinalIgnoreCase))
             return null;
 
         var c = p.ChaosValue;
         if (DivineChaos is { } div && c >= div * 0.8 && !p.Id.Equals("divine", StringComparison.OrdinalIgnoreCase))
-            return $"약 {Num(c / div)} 디바인 ({c.ToString("N0", CultureInfo.InvariantCulture)} 카오스)";
+            return $"약 {Num(c / div)} 디바인 ({c.ToString("N0", CultureInfo.InvariantCulture)} {BaseName})";
         if (c >= 1)
-            return $"약 {Num(c)} 카오스";
-        return $"1 카오스에 약 {Num(1 / c)}개";
+            return $"약 {Num(c)} {BaseName}";
+        return $"1 {BaseName}에 약 {Num(1 / c)}개";
     }
 
     /// <summary>최근 7일 변화 "+12%" / "-3%". 모르거나 (거의) 그대로면 null.</summary>

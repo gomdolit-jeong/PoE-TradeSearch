@@ -1,4 +1,5 @@
 using PoETradeSearch.Core.Data;
+using PoETradeSearch.Core.Parsing;
 
 namespace PoETradeSearch.Core.Trade;
 
@@ -8,15 +9,16 @@ namespace PoETradeSearch.Core.Trade;
 /// </summary>
 public static class ItemCategories
 {
-    public static string? FromItemClass(string? itemClass)
+    public static string? FromItemClass(string? itemClass, GameVersion game = GameVersion.Poe1)
     {
         if (itemClass is null)
             return null;
         var key = itemClass.Trim();
-        return GameData.Current.ItemCategories.FirstOrDefault(c => string.Equals(c.Key, key, StringComparison.OrdinalIgnoreCase)).Value;
+        var table = game == GameVersion.Poe2 ? GameData.Current.Poe2ItemCategories : GameData.Current.ItemCategories;
+        return table.FirstOrDefault(c => string.Equals(c.Key, key, StringComparison.OrdinalIgnoreCase)).Value;
     }
 
-    /// <summary><see cref="FromItemClass"/>와 같지만 스킬 군 주얼(아이템 종류 "주얼")은 따로 분류한다.</summary>
-    public static string? For(Parsing.ParsedItem item) =>
-        ModDefaults.IsClusterJewel(item) ? "jewel.cluster" : FromItemClass(item.ItemClass);
+    /// <summary><see cref="FromItemClass"/>와 같지만 스킬 군 주얼(아이템 종류 "주얼", PoE1)은 따로 분류한다.</summary>
+    public static string? For(ParsedItem item) =>
+        item.Game == GameVersion.Poe1 && ModDefaults.IsClusterJewel(item) ? "jewel.cluster" : FromItemClass(item.ItemClass, item.Game);
 }

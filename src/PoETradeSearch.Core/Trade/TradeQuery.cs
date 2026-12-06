@@ -113,13 +113,15 @@ public sealed class TradeQueryOptions
     public static TradeQueryOptions DefaultsFor(ParsedItem item, GemCatalog? gems = null)
     {
         bool gem = item.Rarity == ItemRarity.Gem;
+        // PoE2 홈("S S")은 색과 연결이 없다. 룬 홈 개수는 기본으로 조건에 넣지 않는다.
+        bool poe1 = item.Game == GameVersion.Poe1;
         var options = new TradeQueryOptions
         {
             Item = item,
             UseBaseType = item.Rarity is not (ItemRarity.Rare or ItemRarity.Magic) || IsRareSearchedByBase(item),
-            LinksMin = item.MaxLinks >= 5 ? item.MaxLinks : null,
+            LinksMin = poe1 && item.MaxLinks >= 5 ? item.MaxLinks : null,
             // 흰 홈은 드물고 비싸서(예: 디알라의 악의) 기본으로 유지한다.
-            SocketColours = item.SocketsOfColour('W') > 0 ? new SocketColours(null, null, null, item.SocketsOfColour('W')) : default,
+            SocketColours = poe1 && item.SocketsOfColour('W') > 0 ? new SocketColours(null, null, null, item.SocketsOfColour('W')) : default,
             Corrupted = item.Rarity is ItemRarity.Unique or ItemRarity.Gem ? item.Corrupted : null,
             Foulborn = item.Rarity == ItemRarity.Unique && !item.Unidentified ? item.Foulborn : null,
             MapReward = item.MapReward,
@@ -141,9 +143,11 @@ public sealed class TradeQueryOptions
     private static bool HasFracturedMod(ParsedItem item) => item.Mods.Any(m => m.Type == ModType.Fractured);
 
     // 희귀 지도는 보통 "지도" 분류로만 찾지만 "쉐이퍼 수호자 지도"는 거래소에서 따로 된 베이스다.
+    // PoE2 경로석은 등급이 베이스 이름에 있어서("경로석 (15등급)") 희귀도 늘 베이스로 찾는다.
     private static bool IsRareSearchedByBase(ParsedItem item) =>
         item.Rarity == ItemRarity.Rare && item.BaseType is { } baseType
-        && GameData.Current.ClassRule(item.ItemClass)?.RareBaseTypes.Contains(baseType) == true;
+        && GameData.Current.ClassRule(item.ItemClass) is { } rule
+        && (rule.RareSearchByBase || rule.RareBaseTypes.Contains(baseType));
 }
 
 public static class TradeQueryBuilder
@@ -199,13 +203,18 @@ public static class TradeQueryBuilder
         if (typeFilters.Count > 0)
             filters["type_filters"] = new JsonObject { ["filters"] = typeFilters };
 
+        bool poe2 = item.Game == GameVersion.Poe2;
         var miscFilters = new JsonObject();
+        // PoE2는 아이템 레벨과 퀄리티가 type_filters에 있다(PoE1은 misc_filters).
+        var levelFilters = poe2 ? typeFilters : miscFilters;
         if (options.ItemLevelMin is { } ilvl)
-            miscFilters["ilvl"] = new JsonObject { ["min"] = ilvl };
+            levelFilters["ilvl"] = new JsonObject { ["min"] = ilvl };
         if (MinMax(options.GemLevelMin, options.GemLevelMax) is { } gemLevel)
             miscFilters["gem_level"] = gemLevel;
         if (MinMax(options.QualityMin, options.QualityMax) is { } quality)
-            miscFilters["quality"] = quality;
+            levelFilters["quality"] = quality;
+        if (poe2 && typeFilters.Count > 0 && !filters.ContainsKey("type_filters"))
+            filters["type_filters"] = new JsonObject { ["filters"] = typeFilters };
         if (options.Corrupted is { } corrupted)
             miscFilters["corrupted"] = Option(corrupted);
         foreach (var id in options.RequiredFlags)
@@ -220,6 +229,19 @@ public static class TradeQueryBuilder
             {
                 ["filters"] = new JsonObject { ["map_completion_reward"] = new JsonObject { ["option"] = reward } },
             };
+
+        // PoE2 홈은 룬 홈 개수 하나뿐이다(equipment_filters.rune_sockets). 색, 연결, 영향력은 없다.
+        if (poe2)
+        {
+            if (options.SocketsMin is { } runeSockets)
+                filters["equipment_filters"] = new JsonObject
+                {
+                    ["filters"] = new JsonObject { ["rune_sockets"] = new JsonObject { ["min"] = runeSockets } },
+                };
+            if (filters.Count > 0)
+                query["filters"] = filters;
+            return Finish(query, options, influences: false);
+        }
 
         var socketFilters = new JsonObject();
         if (options.SocketsMin is not null || options.SocketColours.Any)
@@ -240,6 +262,12 @@ public static class TradeQueryBuilder
         if (filters.Count > 0)
             query["filters"] = filters;
 
+        return Finish(query, options, influences: true);
+    }
+
+    /// <summary>옵션 조건을 붙이고 정렬을 정해 요청 본문을 마무리한다. 영향력은 PoE1에만 있다.</summary>
+    private static JsonObject Finish(JsonObject query, TradeQueryOptions options, bool influences)
+    {
         var statFilters = new JsonArray();
         var anyOfGroups = new List<JsonObject>();
         foreach (var stat in options.Stats.Where(s => s.Enabled))
@@ -256,8 +284,9 @@ public static class TradeQueryBuilder
             anyOfGroups.Add(new JsonObject { ["type"] = "count", ["value"] = new JsonObject { ["min"] = 1 }, ["filters"] = any });
         }
         // 영향력은 값 없는 pseudo stat으로 검색한다.
-        foreach (var influence in options.Influences)
-            statFilters.Add(new JsonObject { ["id"] = $"pseudo.pseudo_has_{influence}_influence" });
+        if (influences)
+            foreach (var influence in options.Influences)
+                statFilters.Add(new JsonObject { ["id"] = $"pseudo.pseudo_has_{influence}_influence" });
         var stats = new JsonArray(new JsonObject { ["type"] = "and", ["filters"] = statFilters });
         foreach (var group in anyOfGroups)
             stats.Add(group);

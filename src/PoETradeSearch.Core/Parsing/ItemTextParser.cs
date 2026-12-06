@@ -21,12 +21,14 @@ public static partial class ItemTextParser
         ["fractured"] = ModType.Fractured,
         ["scourge"] = ModType.Scourge,
         ["crucible"] = ModType.Crucible,
+        ["rune"] = ModType.Rune,
+        ["desecrated"] = ModType.Desecrated,
     };
 
     [GeneratedRegex(@"[+-]?\d+(?:\.\d+)?")]
     private static partial Regex NumberRegex();
 
-    [GeneratedRegex(@"^(?<text>.*?)\s*\((?<kind>implicit|crafted|enchant|fractured|scourge|crucible)\)$", RegexOptions.IgnoreCase)]
+    [GeneratedRegex(@"^(?<text>.*?)\s*\((?<kind>implicit|crafted|enchant|fractured|scourge|crucible|rune|desecrated)\)$", RegexOptions.IgnoreCase)]
     private static partial Regex ModSuffixRegex();
 
     [GeneratedRegex(@"^(?<key>[^:]+):\s*(?<value>.*)$")]
@@ -45,7 +47,11 @@ public static partial class ItemTextParser
             throw new FormatException("Clipboard text is not a Path of Exile item.");
 
         var strings = ClientStrings.Detect(text)!;
-        var item = new ParsedItem { RawText = text, Language = strings.Language };
+        var item = new ParsedItem
+        {
+            RawText = text, Language = strings.Language,
+            Game = GameDetector.FromItemText(text) ?? GameVersion.Poe1,
+        };
         var sections = SplitSections(text);
 
         ParseHeader(sections[0], item, strings);
@@ -137,10 +143,11 @@ public static partial class ItemTextParser
                         mod = mod with { Type = ModType.Crafted };
                     if (mutatedHeader)
                         mod = mod with { Mutated = true };
-                    if (affix != ModAffix.Unknown && mod.Type is not (ModType.Implicit or ModType.Enchant))
+                    if (affix != ModAffix.Unknown && mod.Type is not (ModType.Implicit or ModType.Enchant or ModType.Rune))
                         mod = mod with { Affix = affix };
                     item.Mods.Add(mod);
-                    hasExplicit |= mod.Type is not (ModType.Implicit or ModType.Enchant);
+                    // 룬 옵션 구역(PoE2)은 고정 옵션처럼 직접 옵션 앞에 온다.
+                    hasExplicit |= mod.Type is not (ModType.Implicit or ModType.Enchant or ModType.Rune);
                 }
                 explicitSectionSeen |= hasExplicit;
             }

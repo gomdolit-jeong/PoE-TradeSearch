@@ -78,8 +78,8 @@ public static class ModDefaults
 
         // 희귀/마법/일반: 아이템이 굴린 옵션과 베이스 고정 옵션. 고정 옵션은 베이스마다 달라서
         // (톱니바퀴 반지처럼) 분류로 검색할 때 빠지면 엉뚱하게 싼 매물과 비교된다.
-        // 제작 옵션은 끈다(사는 사람이 작업대로 붙일 수 있음).
-        return type is ModType.Explicit or ModType.Fractured or ModType.Implicit;
+        // 제작 옵션은 끈다(사는 사람이 작업대로 붙일 수 있음). PoE2 룬 옵션도 홈에 룬을 박아 바꿀 수 있어서 끈다.
+        return type is ModType.Explicit or ModType.Fractured or ModType.Implicit or ModType.Desecrated;
     }
 
     /// <summary>변종 개수는 정확한 값으로 검색한다("3 이상"이 아니라 홈 3개).</summary>

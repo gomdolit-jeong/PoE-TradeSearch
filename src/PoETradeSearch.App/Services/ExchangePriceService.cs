@@ -1,4 +1,5 @@
 using System.Net.Http;
+using PoETradeSearch.Core.Parsing;
 using PoETradeSearch.Core.Trade;
 
 namespace PoETradeSearch.App.Services;
@@ -10,27 +11,27 @@ namespace PoETradeSearch.App.Services;
 public sealed class ExchangePriceService(HttpClient http)
 {
     private static readonly TimeSpan MaxAge = TimeSpan.FromMinutes(15);
-    private readonly Dictionary<string, (DateTime Loaded, Task<ExchangePrices> Task)> _byLeague = [];
+    private readonly Dictionary<(GameVersion, string), (DateTime Loaded, Task<ExchangePrices> Task)> _byLeague = [];
     private readonly Lock _lock = new();
 
-    public Task<ExchangePrices> GetAsync(string league)
+    public Task<ExchangePrices> GetAsync(GameVersion game, string league)
     {
         lock (_lock)
         {
-            if (_byLeague.TryGetValue(league, out var e) && DateTime.UtcNow - e.Loaded < MaxAge
+            if (_byLeague.TryGetValue((game, league), out var e) && DateTime.UtcNow - e.Loaded < MaxAge
                 && !e.Task.IsFaulted && !(e.Task.IsCompletedSuccessfully && e.Task.Result.Count == 0))
                 return e.Task;
-            var task = LoadAsync(league);
-            _byLeague[league] = (DateTime.UtcNow, task);
+            var task = LoadAsync(game, league);
+            _byLeague[(game, league)] = (DateTime.UtcNow, task);
             return task;
         }
     }
 
-    private async Task<ExchangePrices> LoadAsync(string league)
+    private async Task<ExchangePrices> LoadAsync(GameVersion game, string league)
     {
-        var jsons = await Task.WhenAll(ExchangePrices.Types.Select(async type =>
+        var jsons = await Task.WhenAll(ExchangePrices.TypesFor(game).Select(async type =>
         {
-            try { return await http.GetStringAsync(ExchangePrices.OverviewUrl(league, type)); }
+            try { return await http.GetStringAsync(ExchangePrices.OverviewUrl(game, league, type)); }
             catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)
             {
                 Log.Warn($"파우스트 시세({type}) 로드 실패: {ex.Message}");
@@ -39,8 +40,8 @@ public sealed class ExchangePriceService(HttpClient http)
         }));
         try
         {
-            var prices = ExchangePrices.Parse(jsons.OfType<string>());
-            Log.Info($"파우스트 시세 {league}: {prices.Count}개");
+            var prices = ExchangePrices.Parse(jsons.OfType<string>(), game);
+            Log.Info($"파우스트 시세 {game} {league}: {prices.Count}개");
             return prices;
         }
         catch (Exception ex)

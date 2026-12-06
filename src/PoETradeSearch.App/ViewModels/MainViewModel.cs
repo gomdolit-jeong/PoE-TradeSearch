@@ -95,9 +95,12 @@ public sealed partial class MainViewModel : ObservableObject
 
     partial void OnSelectedLeagueChanged(League? value)
     {
-        if (_loading || value is null || value.Id == Settings.League)
+        if (_loading || value is null || value.Id == LeagueSettingFor(SelectedServer))
             return;
-        Settings.League = value.Id;
+        if (SelectedServer.Game == GameVersion.Poe2)
+            Settings.Poe2League = value.Id;
+        else
+            Settings.League = value.Id;
         Settings.Save();
     }
 
@@ -235,6 +238,10 @@ public sealed partial class MainViewModel : ObservableObject
     private CurrencyCatalog CurrenciesFor(TradeServer server) =>
         _currencies.GetValueOrDefault(server.Id) ?? CurrencyCatalog.Empty;
 
+    /// <summary>게임별로 저장한 리그 id(PoE1과 PoE2는 리그가 다르다).</summary>
+    private string? LeagueSettingFor(TradeServer server) =>
+        server.Game == GameVersion.Poe2 ? Settings.Poe2League : Settings.League;
+
     private async Task LoadLeaguesAsync()
     {
         var server = SelectedServer;
@@ -248,7 +255,7 @@ public sealed partial class MainViewModel : ObservableObject
             foreach (var l in leagues)
                 Leagues.Add(l);
             // API는 지금 도전 리그를 먼저, 그다음 스탠다드 등을 준다. 리그 id는 두 서버가 같다.
-            SelectedLeague = leagues.FirstOrDefault(l => l.Id == Settings.League) ?? leagues.FirstOrDefault();
+            SelectedLeague = leagues.FirstOrDefault(l => l.Id == LeagueSettingFor(server)) ?? leagues.FirstOrDefault();
             _loading = false;
             LeagueStatus = "";
         }
@@ -301,7 +308,7 @@ public sealed partial class MainViewModel : ObservableObject
                     : "아이템을 복사하지 못했습니다. 마우스가 아이템 위에 있었나요?";
                 return;
             }
-            await ShowItemAsync(text);
+            await ShowItemAsync(text, fg.Game);
         }
         catch (Exception ex)
         {
@@ -314,13 +321,18 @@ public sealed partial class MainViewModel : ObservableObject
         }
     }
 
-    /// <summary>아이템 글자를 읽고, 언어에 맞는 서버를 고른 뒤 뷰에 검색 창을 열라고 알린다.</summary>
-    public async Task ShowItemAsync(string text)
+    /// <summary>
+    /// 아이템 글자를 읽고, 게임과 언어에 맞는 서버를 고른 뒤 뷰에 검색 창을 열라고 알린다.
+    /// 게임은 앞 창 제목(<paramref name="game"/>)을 먼저 믿고, 모르면 아이템 글자 모양으로 정한다.
+    /// </summary>
+    public async Task ShowItemAsync(string text, GameVersion? game = null)
     {
         try
         {
             var item = ItemTextParser.Parse(text);
-            var wanted = TradeServer.ForLanguage(item.Language);
+            if (game is { } g)
+                item.Game = g;
+            var wanted = TradeServer.For(item.Language, item.Game);
             if (wanted != SelectedServer)
             {
                 _loading = true;
@@ -351,10 +363,10 @@ public sealed partial class MainViewModel : ObservableObject
 
             StatusText = $"검색: {item.Name ?? item.BaseType}";
             var currencies = CurrenciesFor(ctx.Server);
-            var exchange = SearchViewModel.ExchangeItemIdFor(item, currencies) is null ? null : await GetExchangePricesAsync(league.Id);
+            var exchange = SearchViewModel.ExchangeItemIdFor(item, currencies) is null ? null : await GetExchangePricesAsync(item.Game, league.Id);
             // 모든 검색에 파우스트 비율도 넘겨 결과를 환산·재정렬하게 한다(그 사이 받아진다).
             var search = new SearchViewModel(item, matches, ctx.Api, currencies, await ctx.GetGemsAsync(),
-                                             league.Id, league.Text, exchange, _exchangePrices.GetAsync(league.Id));
+                                             league.Id, league.Text, exchange, _exchangePrices.GetAsync(item.Game, league.Id));
             SearchRequested?.Invoke(search);
         }
         catch (Exception ex)
@@ -368,11 +380,11 @@ public sealed partial class MainViewModel : ObservableObject
     /// 화폐류 아이템의 파우스트 시세. 최대 몇 초만 기다린다(리그별 첫 로드만 그만큼 걸린다).
     /// 받지 못하면 예전처럼 거래소에서 검색한다.
     /// </summary>
-    private async Task<ExchangePrices?> GetExchangePricesAsync(string league)
+    private async Task<ExchangePrices?> GetExchangePricesAsync(GameVersion game, string league)
     {
         try
         {
-            var task = _exchangePrices.GetAsync(league);
+            var task = _exchangePrices.GetAsync(game, league);
             if (await Task.WhenAny(task, Task.Delay(TimeSpan.FromSeconds(6))) != task)
             {
                 Log.Warn("파우스트 시세가 늦어 거래소 검색으로 진행");
@@ -399,6 +411,11 @@ public sealed partial class MainViewModel : ObservableObject
         if (SelectedLeague is not { } league)
         {
             StatusText = "리그를 선택해야 지도 탐색기를 열 수 있습니다";
+            return;
+        }
+        if (SelectedServer.Game != GameVersion.Poe1)
+        {
+            StatusText = "지도 탐색기는 PoE1 거래소에서만 쓸 수 있습니다. 서버를 PoE1으로 바꿔 주세요";
             return;
         }
         var ctx = Current;

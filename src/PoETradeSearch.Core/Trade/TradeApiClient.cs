@@ -11,7 +11,7 @@ public sealed record League(string Id, string Text)
     public override string ToString() => Text;
 }
 
-/// <summary>PoE1 거래소 사이트(글로벌 또는 카카오) 하나의 클라이언트. 서버마다 요청 제한이 따로 있다.</summary>
+/// <summary>거래소 사이트(PoE1/PoE2, 글로벌/카카오) 하나의 클라이언트. 서버마다 요청 제한이 따로 있다.</summary>
 public sealed class TradeApiClient(HttpClient http, RateLimiter limiter, TradeServer server) : ITradeSearchApi
 {
     /// <summary>fetch 주소는 한 번에 결과 ID를 최대 10개까지 받는다.</summary>
@@ -29,8 +29,8 @@ public sealed class TradeApiClient(HttpClient http, RateLimiter limiter, TradeSe
         var leagues = new List<League>();
         foreach (var l in doc.RootElement.GetProperty("result").EnumerateArray())
         {
-            // 목록에는 콘솔 리그도 있다. 여기서는 PC 리그만 검색할 수 있다.
-            if (l.TryGetProperty("realm", out var realm) && realm.GetString() != "pc")
+            // 목록에는 콘솔 리그도 있다. 여기서는 PC 리그(PoE2는 "poe2" 렐름)만 검색할 수 있다.
+            if (l.TryGetProperty("realm", out var realm) && realm.GetString() != Server.LeagueRealm)
                 continue;
             leagues.Add(new League(l.GetProperty("id").GetString()!, l.GetProperty("text").GetString()!));
         }
@@ -41,7 +41,7 @@ public sealed class TradeApiClient(HttpClient http, RateLimiter limiter, TradeSe
     {
         await limiter.WaitAsync("search", ct);
         using var content = new StringContent(body.ToJsonString(), Encoding.UTF8, "application/json");
-        using var response = await http.PostAsync($"{BaseUrl}/api/trade/search/{Uri.EscapeDataString(league)}", content, ct);
+        using var response = await http.PostAsync(Server.SearchUrl(league), content, ct);
         limiter.Update("search", response.StatusCode, response.Headers);
 
         var json = await response.Content.ReadAsStringAsync(ct);
@@ -62,7 +62,7 @@ public sealed class TradeApiClient(HttpClient http, RateLimiter limiter, TradeSe
             return [];
 
         await limiter.WaitAsync("fetch", ct);
-        using var response = await http.GetAsync($"{BaseUrl}/api/trade/fetch/{string.Join(",", ids)}?query={queryId}", ct);
+        using var response = await http.GetAsync(Server.FetchUrl(ids, queryId), ct);
         limiter.Update("fetch", response.StatusCode, response.Headers);
 
         var json = await response.Content.ReadAsStringAsync(ct);

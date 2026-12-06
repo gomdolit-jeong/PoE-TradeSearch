@@ -58,7 +58,8 @@ public sealed class GameData
         bool CheckImplicits = false,
         bool ModsAreImplicit = false,
         int? MaxModSections = null,
-        IReadOnlyList<string>? RareBaseTypes = null)
+        IReadOnlyList<string>? RareBaseTypes = null,
+        bool RareSearchByBase = false)
     {
         public IReadOnlyList<string> BasePrefixes { get; init; } = BasePrefixes ?? [];
         public IReadOnlyList<string> RareBaseTypes { get; init; } = RareBaseTypes ?? [];
@@ -72,6 +73,9 @@ public sealed class GameData
     public IReadOnlyList<int> ClusterItemLevelSteps { get; init; } = [];
     public IReadOnlyDictionary<string, string> CurrencyNames { get; init; } = new Dictionary<string, string>();
     public IReadOnlyDictionary<string, string> ItemCategories { get; init; } = new Dictionary<string, string>();
+
+    /// <summary>PoE2 아이템 종류 → PoE2 거래소 분류(/api/trade2/data/filters). PoE1과 분류 id가 다르다.</summary>
+    public IReadOnlyDictionary<string, string> Poe2ItemCategories { get; init; } = new Dictionary<string, string>();
     public IReadOnlyList<ItemClassRule> ItemClassRules { get; init; } = [];
 
     /// <summary>옵션이 아니라 사용법을 설명하는 줄의 시작("Place into...", "마을이나 은신처에...").</summary>

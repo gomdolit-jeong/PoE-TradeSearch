@@ -44,13 +44,15 @@ public sealed partial class ModFilterRow : ObservableObject
         ModType.Enchant => "인챈트",
         ModType.Scourge => "스컬지",
         ModType.Crucible => "도가니",
+        ModType.Rune => "룬",
+        ModType.Desecrated => "모독",
         _ => "",
     };
 
     public bool HasTag => Tag.Length > 0;
 
     /// <summary>고정 옵션(인챈트, 내재)이 먼저 오고, 아이템 자체 옵션은 따로 묶인다.</summary>
-    public bool IsFixedMod => Match.Source[0].Type is ModType.Implicit or ModType.Enchant;
+    public bool IsFixedMod => Match.Source[0].Type is ModType.Implicit or ModType.Enchant or ModType.Rune;
 
     /// <summary>접두어/접미어(상세 복사에서만 알 수 있다). 옵션 머리의 묶음 체크박스가 쓴다.</summary>
     public ModAffix Affix => IsFixedMod ? ModAffix.Unknown : Match.Source[0].Affix;

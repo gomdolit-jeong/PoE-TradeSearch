@@ -17,6 +17,9 @@ public sealed record ForegroundInfo(string Title, uint ProcessId, string? Proces
         ProcessName?.StartsWith("PathOfExile", StringComparison.OrdinalIgnoreCase) == true ||
         Title.StartsWith("Path of Exile", StringComparison.OrdinalIgnoreCase);
 
+    /// <summary>창 제목으로 본 게임("Path of Exile 2" / "Path of Exile"). 두 게임의 실행 파일 이름이 같아서 제목으로 가른다.</summary>
+    public GameVersion? Game => GameDetector.FromWindowTitle(Title);
+
     public override string ToString() =>
         $"title='{Title}' pid={ProcessId} process={ProcessName ?? "?"} elevated={Elevated?.ToString() ?? "?"}";
 

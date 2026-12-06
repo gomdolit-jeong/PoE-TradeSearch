@@ -23,6 +23,10 @@ public enum ModType
     Fractured,
     Scourge,
     Crucible,
+    /// <summary>PoE2 홈에 박은 룬/증강물이 주는 옵션: "냉기 피해 12~20 추가 (rune)".</summary>
+    Rune,
+    /// <summary>PoE2 모독된 옵션: "(desecrated)".</summary>
+    Desecrated,
 }
 
 /// <summary>옵션이 붙은 자리. 상세 복사의 머리 줄("접두어 속성 부여")에서만 알 수 있다.</summary>
@@ -64,6 +68,12 @@ public sealed class ParsedItem
 {
     /// <summary>글자가 온 클라이언트 언어: 영문(글로벌) 또는 한글(카카오).</summary>
     public ClientLanguage Language { get; set; }
+
+    /// <summary>
+    /// 아이템이 나온 게임. 해석기는 복사 글자로 짐작하고(모르면 PoE1), 단축키로 복사했을 때는
+    /// 앞에 있던 게임 창 제목으로 정한다.
+    /// </summary>
+    public GameVersion Game { get; set; }
 
     public string? ItemClass { get; set; }
     public ItemRarity Rarity { get; set; }
