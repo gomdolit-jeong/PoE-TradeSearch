@@ -111,6 +111,24 @@ public class Poe2Tests
     public void Detects_game_from_window_title(string title, GameVersion? expected) =>
         Assert.Equal(expected, GameDetector.FromWindowTitle(title));
 
+    [Theory]
+    [InlineData("HC Runes of Aldur", true)]
+    [InlineData("Hardcore", true)]
+    [InlineData("Hardcore Covens", true)]
+    [InlineData("HC Ruthless Covens", true)]
+    [InlineData("Runes of Aldur", false)]
+    [InlineData("Ruthless Covens", false)]
+    [InlineData("Standard", false)]
+    public void Detects_hardcore_leagues(string leagueId, bool expected) =>
+        Assert.Equal(expected, PoETradeSearch.App.ViewModels.SearchViewModel.IsHardcoreLeague(leagueId));
+
+    [Theory]
+    [InlineData("HC Ruthless Covens", true)]
+    [InlineData("Ruthless", true)]
+    [InlineData("Hardcore Covens", false)]
+    public void Detects_ruthless_leagues(string leagueId, bool expected) =>
+        Assert.Equal(expected, PoETradeSearch.App.ViewModels.SearchViewModel.IsRuthlessLeague(leagueId));
+
     [Fact]
     public void Detects_poe2_from_item_text_and_keeps_poe1_default()
     {

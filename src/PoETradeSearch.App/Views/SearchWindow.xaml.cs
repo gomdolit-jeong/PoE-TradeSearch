@@ -57,6 +57,34 @@ public partial class SearchWindow : Window
         Top = Math.Clamp(cursor.Y - 120, area.Top, Math.Max(area.Top, area.Bottom - Height));
     }
 
+    /// <summary>리그 표시를 눌렀다: 이 서버의 리그 목록을 띄우고, 고르면 그 리그에서 다시 찾는다.</summary>
+    private void LeagueButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (!ViewModel.CanChangeLeague)
+            return;
+        var menu = new System.Windows.Controls.ContextMenu
+        {
+            PlacementTarget = (UIElement)sender,
+            Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom,
+            LayoutTransform = RootBorder.LayoutTransform, // 화면 크기 배율을 메뉴에도
+        };
+        foreach (var league in ViewModel.Leagues)
+        {
+            var item = new System.Windows.Controls.MenuItem
+            {
+                Header = league.Text == league.Id ? league.Text : $"{league.Text}  ({league.Id})",
+                IsCheckable = false,
+                IsChecked = league.Id == ViewModel.LeagueId,
+                FontWeight = league.Id == ViewModel.LeagueId ? FontWeights.Bold : FontWeights.Normal,
+            };
+            if (SearchViewModel.IsHardcoreLeague(league.Id))
+                item.Foreground = Palette.Danger;
+            item.Click += async (_, _) => await ViewModel.ChangeLeagueAsync(league);
+            menu.Items.Add(item);
+        }
+        menu.IsOpen = true;
+    }
+
     private void Header_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
     {
         if (e.ButtonState == MouseButtonState.Pressed)

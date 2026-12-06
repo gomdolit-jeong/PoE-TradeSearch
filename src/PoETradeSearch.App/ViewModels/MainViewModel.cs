@@ -366,7 +366,11 @@ public sealed partial class MainViewModel : ObservableObject
             var exchange = SearchViewModel.ExchangeItemIdFor(item, currencies) is null ? null : await GetExchangePricesAsync(item.Game, league.Id);
             // 모든 검색에 파우스트 비율도 넘겨 결과를 환산·재정렬하게 한다(그 사이 받아진다).
             var search = new SearchViewModel(item, matches, ctx.Api, currencies, await ctx.GetGemsAsync(),
-                                             league.Id, league.Text, exchange, _exchangePrices.GetAsync(item.Game, league.Id));
+                                             league.Id, league.Text, exchange, _exchangePrices.GetAsync(item.Game, league.Id))
+            {
+                Leagues = Leagues.ToList(),
+                LeagueChanged = picked => OnSearchLeagueChanged(ctx.Server, picked),
+            };
             SearchRequested?.Invoke(search);
         }
         catch (Exception ex)
@@ -374,6 +378,17 @@ public sealed partial class MainViewModel : ObservableObject
             Log.Error("아이템 처리 실패. 원본:\n" + text, ex);
             StatusText = "아이템을 읽지 못했습니다: " + ex.Message;
         }
+    }
+
+    /// <summary>
+    /// 검색 창에서 리그를 바꿨다: 메인 창의 리그도 같은 리그로 바꿔(게임별로 저장된다) 다음 검색도
+    /// 그 리그에서 하고, 그 리그의 파우스트 시세를 돌려준다.
+    /// </summary>
+    private Task<ExchangePrices>? OnSearchLeagueChanged(TradeServer server, League picked)
+    {
+        if (server == SelectedServer && Leagues.FirstOrDefault(l => l.Id == picked.Id) is { } same)
+            SelectedLeague = same;
+        return _exchangePrices.GetAsync(server.Game, picked.Id);
     }
 
     /// <summary>

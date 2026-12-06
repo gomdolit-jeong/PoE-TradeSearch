@@ -37,6 +37,33 @@
                 <DockPanel>
                     <Button DockPanel.Dock="Right" Style="{StaticResource GhostButton}" Content="✕" FontSize="14"
                             VerticalAlignment="Top" Click="CloseButton_Click" ToolTip="닫기 (Esc)" />
+                    <!-- 오른쪽: 검색하는 게임과 리그. 누르면 리그 목록이 떠서 바로 바꿔 다시 찾는다. 하드코어는 빨간색 -->
+                    <Button DockPanel.Dock="Right" Margin="8,2,4,0" VerticalAlignment="Top" Cursor="Hand"
+                            ToolTip="{Binding LeagueBadgeTooltip}" Click="LeagueButton_Click" Focusable="False">
+                        <Button.Template>
+                            <ControlTemplate TargetType="Button">
+                                <Border x:Name="Bd" CornerRadius="8" Padding="7,2" BorderBrush="{Binding LeagueBadgeBrush}"
+                                        BorderThickness="1" Background="Transparent">
+                                    <ContentPresenter />
+                                </Border>
+                                <ControlTemplate.Triggers>
+                                    <Trigger Property="IsMouseOver" Value="True">
+                                        <Setter TargetName="Bd" Property="Background" Value="#14FFFFFF" />
+                                    </Trigger>
+                                </ControlTemplate.Triggers>
+                            </ControlTemplate>
+                        </Button.Template>
+                        <StackPanel>
+                            <TextBlock Foreground="{StaticResource TextMuted}" FontSize="10" HorizontalAlignment="Right">
+                                <Run Text="{Binding LeagueGameText, Mode=OneWay}" /><Run Text=" ▾" />
+                            </TextBlock>
+                            <TextBlock Text="{Binding LeagueText}" Foreground="{Binding LeagueBadgeBrush}" FontSize="12"
+                                       FontWeight="SemiBold" HorizontalAlignment="Right" />
+                            <TextBlock Text="{Binding LeagueModeText}" Foreground="{Binding LeagueBadgeBrush}" FontSize="11"
+                                       FontWeight="Bold" HorizontalAlignment="Right"
+                                       Visibility="{Binding HasLeagueMode, Converter={StaticResource BoolToVis}}" />
+                        </StackPanel>
+                    </Button>
                     <Image DockPanel.Dock="Left" Source="/Assets/app.png" Width="24" Height="24" Margin="0,1,9,0"
                            VerticalAlignment="Top" RenderOptions.BitmapScalingMode="HighQuality" />
                     <StackPanel>
@@ -48,8 +75,19 @@
                                 <TextBlock Text="{Binding RarityText}" Foreground="{Binding RarityBrush}" FontSize="11" />
                             </Border>
                         </StackPanel>
-                        <TextBlock Text="{Binding ItemInfo}" Foreground="{StaticResource TextMuted}" FontSize="11" Margin="0,1,0,0"
-                                   TextTrimming="CharacterEllipsis" ToolTip="{Binding ItemInfo}" />
+                        <!-- 길면 항목 단위로 다음 줄로 넘긴다(한 항목이 중간에서 끊기지 않는다) -->
+                        <ItemsControl ItemsSource="{Binding ItemInfoParts}" Margin="0,1,0,0" ToolTip="{Binding ItemInfo}" Focusable="False">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <WrapPanel />
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <TextBlock Text="{Binding}" Foreground="{StaticResource TextMuted}" FontSize="11" Margin="0,0,12,0" />
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
                     </StackPanel>
                 </DockPanel>
             </Border>

@@ -206,4 +206,29 @@ public class SearchViewModelTests
         vm.OpenWebCommand.Execute(null);
         Assert.Equal("https://example.test/Standard/q1", opened);
     }
+
+    [Fact]
+    public async Task Changing_league_searches_again_there_and_tells_the_main_window()
+    {
+        var api = new FakeApi();
+        var item = ItemTextParser.Parse(FracturedBoots);
+        var vm = new SearchViewModel(item, BootsMatcher.Match(item), api, CurrencyCatalog.Empty, null, "Covens", "마녀단");
+        League? told = null;
+        vm.Leagues = [new("Covens", "마녀단"), new("Hardcore Covens", "Hardcore Covens")];
+        vm.LeagueChanged = l => { told = l; return null; };
+        string? opened = null;
+        vm.OpenUrl = url => opened = url;
+        Assert.True(vm.CanChangeLeague);
+        Assert.False(vm.IsHardcore);
+
+        await vm.ChangeLeagueAsync(vm.Leagues[1]);
+
+        Assert.Equal("Hardcore Covens", told!.Id);
+        Assert.Equal("Hardcore Covens", vm.LeagueId);
+        Assert.True(vm.IsHardcore);
+        Assert.Equal("하드코어", vm.LeagueModeText);
+        Assert.Equal(2, vm.Results.Count);
+        vm.OpenWebCommand.Execute(null);
+        Assert.Equal("https://example.test/Hardcore Covens/q1", opened);
+    }
 }

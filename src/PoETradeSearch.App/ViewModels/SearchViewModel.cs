@@ -21,10 +21,11 @@ public sealed partial class SearchViewModel : ObservableObject
 {
     private readonly ITradeSearchApi _api;
     private readonly CurrencyCatalog _currencies;
-    private readonly string _league;
+    private string _league;
     private readonly GemCatalog.GemType? _transfiguredGem;
     private readonly string? _magicBaseType;
-    private readonly Task<ExchangePrices>? _rates;
+    private Task<ExchangePrices>? _rates;
+    private readonly string? _exchangeId;
     private TradeSearchResult? _lastSearch;
     private CancellationTokenSource? _cts;
 
@@ -39,14 +40,11 @@ public sealed partial class SearchViewModel : ObservableObject
         _rates = rates;
 
         if (exchangePrices is not null && ExchangeItemIdFor(item, currencies) is { } exchangeId
-            && exchangePrices.DescribeValue(exchangeId) is { } price)
+            && exchangePrices.DescribeValue(exchangeId) is not null)
         {
             IsExchangeItem = true;
-            ExchangePriceText = price;
-            ExchangeChangeText = exchangePrices.Change7DaysText(exchangeId) is { } change ? $"7일 변화 {change}" : "";
-            // 디바인과 기준 화폐(PoE1 카오스, PoE2 엑잘티드)는 자기 가격이 이미 그 값이다
-            if (exchangePrices.DivineChaos is { } div && exchangeId != "divine" && exchangeId != exchangePrices.BaseCurrency)
-                ExchangeDivineText = $"기준: 1 디바인 = 약 {div:0} {exchangePrices.BaseName}";
+            _exchangeId = exchangeId;
+            ShowExchangePrices(exchangePrices);
         }
 
         var defaults = TradeQueryOptions.DefaultsFor(item, gems);
@@ -57,7 +55,11 @@ public sealed partial class SearchViewModel : ObservableObject
         ItemName = (item.Foulborn ? "삿된 " : "") + (item.Name ?? item.DisplayBaseType ?? "알 수 없는 아이템");
         RarityBrush = Palette.Rarity(item.Rarity);
         RarityText = RarityName(item.Rarity);
-        ItemInfo = BuildItemInfo(item, $"{leagueText} · {api.Server.ShortName}");
+        // 리그와 서버는 머리 오른쪽에 따로 보인다. 항목마다 따로 놓아서 두 줄로 접혀도 항목 중간에서 끊기지 않는다.
+        ItemInfoParts = BuildItemInfo(item);
+        ItemInfo = string.Join(" · ", ItemInfoParts);
+        LeagueGameText = $"{(item.Game == GameVersion.Poe2 ? "PoE2" : "PoE1")} {api.Server.ShortName.Replace("PoE2 ", "")}";
+        ShowLeague(league, leagueText);
         NameTooltip = item.Rarity == ItemRarity.Unique
             ? "고유 아이템은 이름과 베이스로 검색합니다. 옵션을 체크하면 그 수치 이상으로 굴린 것만 찾습니다."
             : null;
@@ -169,6 +171,91 @@ public sealed partial class SearchViewModel : ObservableObject
     public string RarityText { get; }
     public Brush RarityBrush { get; }
     public string ItemInfo { get; }
+    public IReadOnlyList<string> ItemInfoParts { get; }
+
+    /// <summary>머리 오른쪽에 보이는 게임·서버("PoE2 카카오")와 리그("금단의 의식").</summary>
+    public string LeagueGameText { get; }
+    [ObservableProperty] private string _leagueText = "";
+
+    /// <summary>"하드코어", "무자비", "하드코어 · 무자비". 일반 리그는 빈 글자.</summary>
+    [ObservableProperty] [NotifyPropertyChangedFor(nameof(HasLeagueMode))] private string _leagueModeText = "";
+    public bool HasLeagueMode => LeagueModeText.Length > 0;
+    [ObservableProperty] private Brush _leagueBadgeBrush = Palette.Gold;
+    [ObservableProperty] private string _leagueBadgeTooltip = "";
+    [ObservableProperty] private bool _isHardcore;
+
+    /// <summary>지금 검색하는 리그 id.</summary>
+    public string LeagueId => _league;
+
+    /// <summary>리그 표시를 눌렀을 때 고를 수 있는 리그(이 서버의 리그 목록). 비면 바꿀 수 없다.</summary>
+    public IReadOnlyList<League> Leagues { get; set; } = [];
+
+    /// <summary>
+    /// 사용자가 이 창에서 리그를 바꿨다. 메인 창의 리그 선택도 같이 바꾸고, 그 리그의 파우스트 시세를 돌려준다.
+    /// </summary>
+    public Func<League, Task<ExchangePrices>?>? LeagueChanged { get; set; }
+
+    public bool CanChangeLeague => Leagues.Count > 1;
+
+    private void ShowLeague(string league, string leagueText)
+    {
+        // 어느 게임, 어느 리그에서 찾는지 머리 오른쪽에 보인다. 하드코어는 빨간색으로 눈에 띄게,
+        // 색만으로는 알아보기 어려워 "하드코어", "무자비" 글자도 함께 보인다.
+        IsHardcore = IsHardcoreLeague(league);
+        LeagueText = leagueText;
+        LeagueModeText = string.Join(" · ", new[] { IsHardcore ? "하드코어" : null, IsRuthlessLeague(league) ? "무자비" : null }.OfType<string>());
+        LeagueBadgeBrush = IsHardcore ? Palette.Danger : Palette.Gold;
+        LeagueBadgeTooltip = $"{leagueText} 리그에서 찾습니다. 눌러서 리그를 바꿀 수 있습니다.";
+    }
+
+    /// <summary>리그를 바꾸고 그 리그에서 다시 찾는다(파우스트 아이템은 그 리그 시세를 다시 보여준다).</summary>
+    [RelayCommand]
+    public async Task ChangeLeagueAsync(League league)
+    {
+        if (league.Id == _league)
+            return;
+        _league = league.Id;
+        ShowLeague(league.Id, league.Text);
+        _rates = LeagueChanged?.Invoke(league);
+
+        if (!IsExchangeItem)
+        {
+            await SearchAsync();
+            return;
+        }
+        ExchangePriceText = "시세 불러오는 중...";
+        ExchangeChangeText = "";
+        ExchangeDivineText = "";
+        try
+        {
+            if (_rates is not null)
+                ShowExchangePrices(await _rates);
+        }
+        catch (Exception ex)
+        {
+            ExchangePriceText = "시세를 받지 못했습니다: " + ex.Message;
+        }
+    }
+
+    private void ShowExchangePrices(ExchangePrices prices)
+    {
+        if (_exchangeId is not { } id)
+            return;
+        ExchangePriceText = prices.DescribeValue(id) ?? "이 리그의 시세가 없습니다";
+        ExchangeChangeText = prices.Change7DaysText(id) is { } change ? $"7일 변화 {change}" : "";
+        // 디바인과 기준 화폐(PoE1 카오스, PoE2 엑잘티드)는 자기 가격이 이미 그 값이다
+        ExchangeDivineText = prices.DivineChaos is { } div && id != "divine" && id != prices.BaseCurrency
+            ? $"기준: 1 디바인 = 약 {div:0} {prices.BaseName}"
+            : "";
+    }
+
+    /// <summary>리그 id로 하드코어인지 본다("Hardcore Covens", "HC Ruthless Covens", PoE2 "HC Runes of Aldur").</summary>
+    public static bool IsRuthlessLeague(string leagueId) =>
+        leagueId.Contains("Ruthless", StringComparison.OrdinalIgnoreCase);
+
+    public static bool IsHardcoreLeague(string leagueId) =>
+        leagueId.Contains("Hardcore", StringComparison.OrdinalIgnoreCase)
+        || leagueId.StartsWith("HC ", StringComparison.OrdinalIgnoreCase);
     public string? NameTooltip { get; }
 
     // ---------------- 파우스트(화폐 거래소) ----------------
@@ -179,10 +266,10 @@ public sealed partial class SearchViewModel : ObservableObject
     /// </summary>
     public bool IsExchangeItem { get; }
     public bool ShowTradeSearch => !IsExchangeItem;
-    public string ExchangePriceText { get; } = "";
-    public string ExchangeChangeText { get; } = "";
+    [ObservableProperty] private string _exchangePriceText = "";
+    [ObservableProperty] [NotifyPropertyChangedFor(nameof(HasExchangeChange))] private string _exchangeChangeText = "";
     public bool HasExchangeChange => ExchangeChangeText.Length > 0;
-    public string ExchangeDivineText { get; } = "";
+    [ObservableProperty] private string _exchangeDivineText = "";
 
     /// <summary>
     /// 파우스트에서 교환될 수 있는 아이템(화폐, 조각, 에센스, 카드...)이면 거래소 static id.
@@ -539,7 +626,7 @@ public sealed partial class SearchViewModel : ObservableObject
         _ => "알 수 없음",
     };
 
-    private static string BuildItemInfo(ParsedItem item, string league)
+    private static List<string> BuildItemInfo(ParsedItem item)
     {
         var info = new List<string>();
         if (item.Name is not null && item.BaseType is not null) info.Add(item.BaseType);
@@ -548,8 +635,7 @@ public sealed partial class SearchViewModel : ObservableObject
         if (item.ItemLevel is { } ilvl) info.Add($"아이템 레벨 {ilvl}");
         if (item.Sockets is not null) info.Add($"소켓 {item.Sockets}");
         if (item.Corrupted) info.Add("타락");
-        info.Add(league);
-        return string.Join("   ·   ", info);
+        return info;
     }
 
     private static string ErrorText(Exception ex)
