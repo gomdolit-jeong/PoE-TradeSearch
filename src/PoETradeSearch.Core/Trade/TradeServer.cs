@@ -10,10 +10,10 @@ namespace PoETradeSearch.Core.Trade;
 public sealed record TradeServer(string Id, string DisplayName, string BaseUrl, ClientLanguage Language,
                                  GameVersion Game = GameVersion.Poe1)
 {
-    public static readonly TradeServer Global = new("global", "PoE1 · 글로벌 (pathofexile.com)", "https://www.pathofexile.com", ClientLanguage.English);
-    public static readonly TradeServer Kakao = new("kakao", "PoE1 · 카카오 (poe.kakaogames.com)", "https://poe.kakaogames.com", ClientLanguage.Korean);
-    public static readonly TradeServer Global2 = new("global2", "PoE2 · 글로벌 (pathofexile.com)", "https://www.pathofexile.com", ClientLanguage.English, GameVersion.Poe2);
-    public static readonly TradeServer Kakao2 = new("kakao2", "PoE2 · 카카오 (poe.kakaogames.com)", "https://poe.kakaogames.com", ClientLanguage.Korean, GameVersion.Poe2);
+    public static readonly TradeServer Global = new("global", "PoE1 · 글로벌", "https://www.pathofexile.com", ClientLanguage.English);
+    public static readonly TradeServer Kakao = new("kakao", "PoE1 · 카카오", "https://poe.kakaogames.com", ClientLanguage.Korean);
+    public static readonly TradeServer Global2 = new("global2", "PoE2 · 글로벌", "https://www.pathofexile.com", ClientLanguage.English, GameVersion.Poe2);
+    public static readonly TradeServer Kakao2 = new("kakao2", "PoE2 · 카카오", "https://poe.kakaogames.com", ClientLanguage.Korean, GameVersion.Poe2);
 
     public static IReadOnlyList<TradeServer> All { get; } = [Kakao, Global, Kakao2, Global2];
 

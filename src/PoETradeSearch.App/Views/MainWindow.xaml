@@ -141,19 +141,24 @@
                 </StackPanel>
 
                 <StackPanel Grid.Row="5" Grid.Column="1">
-                    <CheckBox Content="PoE 창이 앞에 있을 때만 단축키 동작" IsChecked="{Binding OnlyInGame}" />
-                    <CheckBox Content="게임을 종료하면 이 프로그램도 같이 종료" Margin="0,8,0,0" IsChecked="{Binding ExitWithGame}" />
-                    <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+                    <!-- 세 줄 높이를 같게 맞춘다: 버튼이 있는 줄만 높아져 간격이 들쭉날쭉해 보이지 않게 -->
+                    <Grid Height="28">
+                        <CheckBox Content="PoE 창이 앞에 있을 때만 단축키 동작" IsChecked="{Binding OnlyInGame}" VerticalAlignment="Center" />
+                    </Grid>
+                    <Grid Height="28">
+                        <CheckBox Content="게임을 종료하면 이 프로그램도 같이 종료" IsChecked="{Binding ExitWithGame}" VerticalAlignment="Center" />
+                    </Grid>
+                    <StackPanel Orientation="Horizontal" Height="28">
                         <CheckBox Content="게임 화면에 실행 중 표시" IsChecked="{Binding ShowOverlay}" VerticalAlignment="Center"
                                   ToolTip="PoE 창이 앞에 있을 때만 화면 위에 작게 표시합니다. 다른 게임이나 프로그램을 쓸 때는 숨깁니다." />
                         <!-- 옮기기 모드: 표시를 한 번 끌 수 있고, 놓으면 다시 클릭이 통과한다 -->
-                        <Button Content="위치 옮기기" Margin="12,0,0,0" Padding="8,2" FontSize="12.5" Click="MoveOverlayButton_Click"
+                        <Button Content="위치 옮기기" Margin="12,0,0,0" Padding="8,1" FontSize="12.5" VerticalAlignment="Center" Click="MoveOverlayButton_Click"
                                 ToolTip="누른 뒤 표시를 끌어서 원하는 곳에 놓으세요"
                                 IsEnabled="{Binding ShowOverlay}" />
-                        <Button Content="기본 위치" Margin="6,0,0,0" Padding="8,2" FontSize="12.5" Click="ResetOverlayButton_Click"
+                        <Button Content="기본 위치" Margin="6,0,0,0" Padding="8,1" FontSize="12.5" VerticalAlignment="Center" Click="ResetOverlayButton_Click"
                                 ToolTip="화면 맨 위 가운데로 되돌립니다" IsEnabled="{Binding ShowOverlay}" />
                     </StackPanel>
-                    <StackPanel Orientation="Horizontal" Margin="0,12,0,0">
+                    <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
                         <Ellipse Width="7" Height="7" Fill="{Binding StatsBrush}" Margin="0,1,8,0" VerticalAlignment="Center" />
                         <TextBlock Text="{Binding StatsText}" Foreground="{StaticResource TextMuted}" FontSize="12.5" TextWrapping="Wrap" />
                     </StackPanel>
