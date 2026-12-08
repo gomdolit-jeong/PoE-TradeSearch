@@ -7,6 +7,7 @@ namespace PoETradeSearch.Core.Maps;
 /// <summary>
 /// 옵션이 N개(6모드, 8모드)인 희귀 지도를 파는 판매자를 찾는 거래소 조건.
 /// 옵션 개수는 거래소의 "# Modifiers"(접두어 + 접미어 수) 의사 옵션으로 찾는다.
+/// PoE2 경로석(map.waystone)과 서판(map.tablet)도 같은 모양으로 찾는다.
 /// </summary>
 public sealed class MapSellerSearch
 {
@@ -30,6 +31,21 @@ public sealed class MapSellerSearch
 
     public TradeMode Mode { get; set; } = TradeMode.InstantAndInPerson;
 
+    /// <summary>거래소 분류: "map"(PoE1 지도), "map.waystone", "map.tablet".</summary>
+    public string Category { get; set; } = "map";
+
+    /// <summary>거래소 희귀도("rare", "nonunique"). null이면 조건 없음.</summary>
+    public string? Rarity { get; set; } = "rare";
+
+    /// <summary>베이스 이름(서판 종류 "균열 서판"). null이면 조건 없음.</summary>
+    public string? BaseType { get; set; }
+
+    /// <summary>있어야 하는 옵션들. 옵션 하나는 같은 글자의 거래소 id 여러 개일 수 있다.</summary>
+    public List<IReadOnlyList<string>> WantMods { get; } = [];
+
+    /// <summary>true면 <see cref="WantMods"/>가 모두 있어야, false면 하나라도 있으면 된다.</summary>
+    public bool WantAll { get; set; }
+
     /// <summary>POST /api/trade/search/{league} 본문. 가격 낮은 순.</summary>
     public JsonObject BuildQuery()
     {
@@ -51,11 +67,12 @@ public sealed class MapSellerSearch
             {
                 ["filters"] = new JsonObject
                 {
-                    ["category"] = new JsonObject { ["option"] = "map" },
-                    ["rarity"] = new JsonObject { ["option"] = "rare" },
+                    ["category"] = new JsonObject { ["option"] = Category },
                 },
             },
         };
+        if (Rarity is { Length: > 0 } rarity)
+            filters["type_filters"]!["filters"]!["rarity"] = new JsonObject { ["option"] = rarity };
         if (mapFilters.Count > 0)
             filters["map_filters"] = new JsonObject { ["filters"] = mapFilters };
         var miscFilters = new JsonObject();
@@ -69,15 +86,35 @@ public sealed class MapSellerSearch
         var statFilters = new JsonArray();
         if (ModCount is { } count)
             statFilters.Add(new JsonObject { ["id"] = AffixCountStat, ["value"] = new JsonObject { ["min"] = count, ["max"] = count } });
+        var stats = new JsonArray(new JsonObject { ["type"] = "and", ["filters"] = statFilters });
 
+        // 원하는 옵션: 옵션마다 "같은 글자 id 중 하나라도"(count ≥ 1). 모두면 옵션마다 묶음 하나, 하나라도면 한 묶음.
+        static JsonObject CountGroup(IEnumerable<string> ids) => new()
+        {
+            ["type"] = "count",
+            ["value"] = new JsonObject { ["min"] = 1 },
+            ["filters"] = new JsonArray(ids.Select(id => (JsonNode)new JsonObject { ["id"] = id }).ToArray()),
+        };
+        if (WantMods.Count > 0)
+        {
+            if (WantAll)
+                foreach (var mod in WantMods)
+                    stats.Add(CountGroup(mod));
+            else
+                stats.Add(CountGroup(WantMods.SelectMany(m => m).Distinct()));
+        }
+
+        var query = new JsonObject
+        {
+            ["status"] = new JsonObject { ["option"] = TradeQueryBuilder.StatusOption(Mode) },
+        };
+        if (BaseType is { Length: > 0 } type)
+            query["type"] = type;
+        query["filters"] = filters;
+        query["stats"] = stats;
         return new JsonObject
         {
-            ["query"] = new JsonObject
-            {
-                ["status"] = new JsonObject { ["option"] = TradeQueryBuilder.StatusOption(Mode) },
-                ["filters"] = filters,
-                ["stats"] = new JsonArray(new JsonObject { ["type"] = "and", ["filters"] = statFilters }),
-            },
+            ["query"] = query,
             ["sort"] = new JsonObject { ["price"] = "asc" },
         };
     }
@@ -104,8 +141,10 @@ public sealed class MapSeller
     /// <summary>
     /// 매물을 한꺼번에 사겠다는 귓속말. 매물 하나면 거래소가 준 귓속말을 그대로 쓴다.
     /// <paramref name="currencyName"/>은 화폐 id("chaos")를 보여줄 이름으로 바꾼다.
+    /// <paramref name="itemWord"/>는 한글 귓속말의 아이템 이름("지도", "경로석", "서판"),
+    /// <paramref name="englishWord"/>는 영문 귓속말의 이름("maps", "waystones", "tablets").
     /// </summary>
-    public string BulkWhisper(bool korean, string league, Func<string, string> currencyName)
+    public string BulkWhisper(bool korean, string league, Func<string, string> currencyName, string itemWord = "지도", string englishWord = "maps")
     {
         if (Count == 1 && Listings[0].Whisper is { } single)
             return single;
@@ -113,11 +152,11 @@ public sealed class MapSeller
         var name = Character ?? Account;
         if (korean)
             return total.Length > 0
-                ? $"@{name} 안녕하세요, {league} 리그에 올리신 지도 {Count}개를 모두 사고 싶습니다. 합계 {total} 맞나요?"
-                : $"@{name} 안녕하세요, {league} 리그에 올리신 지도 {Count}개를 모두 사고 싶습니다.";
+                ? $"@{name} 안녕하세요, {league} 리그에 올리신 {itemWord} {Count}개를 모두 사고 싶습니다. 합계 {total} 맞나요?"
+                : $"@{name} 안녕하세요, {league} 리그에 올리신 {itemWord} {Count}개를 모두 사고 싶습니다.";
         return total.Length > 0
-            ? $"@{name} Hi, I'd like to buy all {Count} of your maps listed in {league} for {total} total."
-            : $"@{name} Hi, I'd like to buy all {Count} of your maps listed in {league}.";
+            ? $"@{name} Hi, I'd like to buy all {Count} of your {englishWord} listed in {league} for {total} total."
+            : $"@{name} Hi, I'd like to buy all {Count} of your {englishWord} listed in {league}.";
     }
 
     private static string Format(double v) => v.ToString(v == Math.Floor(v) ? "0" : "0.##", CultureInfo.InvariantCulture);

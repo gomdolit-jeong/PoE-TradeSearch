@@ -41,6 +41,15 @@ public sealed class AppSettings
     /// <summary>지도 탐색기에서 마지막으로 쓴 조건.</summary>
     public MapExplorerSettings MapExplorer { get; set; } = new();
 
+    /// <summary>PoE2 경로석 탐색기 설정(지도와 따로 저장).</summary>
+    public MapExplorerSettings WaystoneExplorer { get; set; } = new() { ModCount = 6, TierMin = 15 };
+
+    /// <summary>PoE2 서판 탐색기 설정.</summary>
+    public MapExplorerSettings TabletExplorer { get; set; } = new() { ModCount = 0, TierMin = null };
+
+    /// <summary>지도 탐색기에서 마지막으로 본 PoE2 화면: "waystone" 또는 "tablet".</summary>
+    public string? Poe2MapKind { get; set; }
+
     public sealed class MapExplorerSettings
     {
         /// <summary>판매자 찾기: 옵션 개수(6, 8, 0 = 상관없음).</summary>
@@ -51,6 +60,8 @@ public sealed class AppSettings
         public Dictionary<string, int> TradeMins { get; set; } = [];
         /// <summary>판매자 찾기에서 발도 지도(반짝이)를 뺀다.</summary>
         public bool ExcludeValdo { get; set; } = true;
+        /// <summary>판매자 찾기의 베이스(서판 종류, 영문 이름). null이면 전체.</summary>
+        public string? BaseType { get; set; }
 
         /// <summary>정규식: "ko" 또는 "en". null이면 영문.</summary>
         public string? RegexLanguage { get; set; }

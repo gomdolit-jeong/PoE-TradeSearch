@@ -70,7 +70,7 @@
                 <StackPanel>
                     <TextBlock Text="지도 탐색기" FontWeight="SemiBold" />
                     <TextBlock Foreground="{StaticResource TextMuted}" FontSize="12.5" Margin="0,3,0,0" TextWrapping="Wrap"
-                               Text="옵션 6개·8개 지도를 많이 파는 판매자를 찾고, 피할 옵션과 최소 수치로 창고 검색 정규식을 만듭니다." />
+                               Text="옵션 6개·8개 지도(PoE2는 경로석·서판)를 많이 파는 판매자를 찾고, 피할 옵션과 최소 수치로 창고 검색 정규식을 만듭니다." />
                 </StackPanel>
             </DockPanel>
         </Border>

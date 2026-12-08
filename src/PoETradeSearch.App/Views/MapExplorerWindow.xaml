@@ -23,10 +23,43 @@
     <DockPanel x:Name="RootPanel" Margin="14">
         <!-- 화면 고르기 -->
         <DockPanel DockPanel.Dock="Top" Margin="0,0,0,10">
-            <TextBlock DockPanel.Dock="Right" VerticalAlignment="Center" Foreground="{StaticResource TextFaint}" FontSize="12"
-                       Text="{Binding LeagueText, StringFormat='리그: {0}'}" />
+            <!-- 오른쪽: 검색하는 서버와 리그. 누르면 서버(카카오/글로벌)와 리그를 바꿀 수 있다. 하드코어는 빨간색 -->
+            <Button DockPanel.Dock="Right" VerticalAlignment="Center" Cursor="Hand" Focusable="False"
+                    ToolTip="{Binding LeagueBadgeTooltip}" Click="LeagueButton_Click">
+                <Button.Template>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bd" CornerRadius="8" Padding="8,2" BorderBrush="{Binding LeagueBadgeBrush}"
+                                BorderThickness="1" Background="Transparent">
+                            <ContentPresenter />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="#14FFFFFF" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Button.Template>
+                <StackPanel>
+                    <TextBlock Foreground="{StaticResource TextMuted}" FontSize="10.5" HorizontalAlignment="Right">
+                        <Run Text="{Binding LeagueGameText, Mode=OneWay}" /><Run Text=" ▾" />
+                    </TextBlock>
+                    <TextBlock Text="{Binding LeagueText}" Foreground="{Binding LeagueBadgeBrush}" FontSize="12.5"
+                               FontWeight="SemiBold" HorizontalAlignment="Right" />
+                    <TextBlock Text="{Binding LeagueModeText}" Foreground="{Binding LeagueBadgeBrush}" FontSize="11.5"
+                               FontWeight="Bold" HorizontalAlignment="Right"
+                               Visibility="{Binding HasLeagueMode, Converter={StaticResource BoolToVis}}" />
+                </StackPanel>
+            </Button>
             <StackPanel Orientation="Horizontal">
-                <RadioButton Style="{StaticResource Segment}" GroupName="Tab" Content="판매자 찾기 (6모드 · 8모드)" FontSize="13.5"
+                <!-- PoE2: 경로석 / 서판 고르기 -->
+                <StackPanel Orientation="Horizontal" Margin="0,0,14,0" Visibility="{Binding IsPoe2, Converter={StaticResource BoolToVis}}">
+                    <RadioButton Style="{StaticResource Segment}" GroupName="Kind" Content="경로석" FontSize="13.5"
+                                 IsChecked="{Binding TabletMode, Converter={StaticResource Not}}" />
+                    <RadioButton Style="{StaticResource Segment}" GroupName="Kind" Content="서판" FontSize="13.5" Margin="6,0,0,0"
+                                 IsChecked="{Binding TabletMode}" />
+                    <Rectangle Width="1" Fill="{StaticResource Border}" Margin="14,4,0,4" />
+                </StackPanel>
+                <RadioButton Style="{StaticResource Segment}" GroupName="Tab" Content="{Binding SellerTabText}" FontSize="13.5"
                              IsChecked="{Binding RegexTab, Converter={StaticResource Not}}" />
                 <RadioButton Style="{StaticResource Segment}" GroupName="Tab" Content="정규식 만들기" FontSize="13.5" Margin="6,0,0,0"
                              IsChecked="{Binding RegexTab}" />
@@ -39,17 +72,27 @@
                 <Border DockPanel.Dock="Top" Style="{StaticResource Card}">
                     <StackPanel>
                         <WrapPanel>
-                            <TextBlock Text="옵션 개수" Style="{StaticResource FieldLabel}" />
-                            <ComboBox Width="130" ItemsSource="{Binding ModCountOptions}" SelectedItem="{Binding SelectedModCount}" Margin="0,0,16,6" />
-                            <TextBlock Text="지도 등급" Style="{StaticResource FieldLabel}" />
-                            <TextBox Width="44" Text="{Binding TierMinText, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,4,6" />
-                            <TextBlock Text="~" Style="{StaticResource FieldLabel}" Margin="0,0,4,0" />
-                            <TextBox Width="44" Text="{Binding TierMaxText, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,16,6" />
+                            <ComboBox Width="170" ItemsSource="{Binding BaseTypeOptions}" SelectedItem="{Binding SelectedBaseType}" Margin="0,0,16,6"
+                                      Visibility="{Binding HasBaseTypes, Converter={StaticResource BoolToVis}}" />
+                            <StackPanel Orientation="Horizontal" Visibility="{Binding HasModCount, Converter={StaticResource BoolToVis}}">
+                                <TextBlock Text="옵션 개수" Style="{StaticResource FieldLabel}" />
+                                <ComboBox Width="130" ItemsSource="{Binding ModCountOptions}" SelectedItem="{Binding SelectedModCount}" Margin="0,0,16,6" />
+                            </StackPanel>
+                            <StackPanel Orientation="Horizontal" Visibility="{Binding HasTier, Converter={StaticResource BoolToVis}}">
+                                <TextBlock Text="{Binding TierLabel}" Style="{StaticResource FieldLabel}" />
+                                <TextBox Width="44" Text="{Binding TierMinText, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,4,6" />
+                                <TextBlock Text="~" Style="{StaticResource FieldLabel}" Margin="0,0,4,0" />
+                                <TextBox Width="44" Text="{Binding TierMaxText, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,16,6" />
+                            </StackPanel>
                             <ComboBox Width="120" ItemsSource="{Binding CorruptedOptions}" SelectedItem="{Binding SelectedCorrupted}" Margin="0,0,8,6" />
                             <ComboBox Width="170" ItemsSource="{Binding ModeOptions}" SelectedItem="{Binding SelectedMode}" Margin="0,0,16,6" />
                             <CheckBox Content="발도 지도 제외" IsChecked="{Binding ExcludeValdo}" VerticalAlignment="Center" Margin="0,0,0,6"
-                                      ToolTip="반짝이 지도(발도 지도)를 뺍니다. 거래소의 '반짝이 변형: 없음' 조건입니다." />
+                                      ToolTip="반짝이 지도(발도 지도)를 뺍니다. 거래소의 '반짝이 변형: 없음' 조건입니다."
+                                      Visibility="{Binding HasFoilFilter, Converter={StaticResource BoolToVis}}" />
                         </WrapPanel>
+                        <!-- 서판: 정규식 화면에서 고른 '원하는 옵션'을 판매자 찾기에도 쓴다 -->
+                        <TextBlock Text="{Binding SellerWantNote}" Foreground="{StaticResource TextMuted}" FontSize="12" Margin="0,0,0,6"
+                                   TextWrapping="Wrap" Visibility="{Binding SellerUsesWantMods, Converter={StaticResource BoolToVis}}" />
                         <ItemsControl ItemsSource="{Binding TradeHeaders}">
                             <ItemsControl.ItemsPanel>
                                 <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
@@ -59,7 +102,7 @@
                                     <StackPanel Orientation="Horizontal" Margin="0,0,16,6">
                                         <TextBlock Text="{Binding Label, StringFormat={}{0} 최소}" Style="{StaticResource FieldLabel}" />
                                         <TextBox Width="48" Text="{Binding MinText, UpdateSourceTrigger=PropertyChanged}" />
-                                        <TextBlock Text="%" Style="{StaticResource FieldLabel}" Margin="4,0,0,0" />
+                                        <TextBlock Text="{Binding Unit}" Style="{StaticResource FieldLabel}" Margin="4,0,0,0" />
                                     </StackPanel>
                                 </DataTemplate>
                             </ItemsControl.ItemTemplate>
@@ -74,7 +117,7 @@
                 </Border>
 
                 <TextBlock DockPanel.Dock="Bottom" Foreground="{StaticResource TextFaint}" FontSize="12" TextWrapping="Wrap" Margin="2,8,0,0"
-                           Text="'귓속말 복사'는 그 판매자의 지도를 모두 사겠다는 귓속말을 복사합니다. '거래소에서 보기'는 그 판매자 매물만 거래소 웹에 엽니다. 즉시 구매 매물은 웹에서 로그인한 뒤 '은신처 방문'을 누르면 게임에서 판매자 은신처로 이동합니다." />
+                           Text="{Binding SellerFooterText}" />
 
                 <ScrollViewer VerticalScrollBarVisibility="Auto" Margin="0,10,0,0">
                     <StackPanel>
@@ -159,8 +202,9 @@
                     </StackPanel>
                 </Border>
 
-                <!-- 머리 줄 최소값 -->
-                <Border DockPanel.Dock="Top" Style="{StaticResource Card}" Margin="0,10,0,0">
+                <!-- 머리 줄 최소값 (서판처럼 머리 줄 수치가 없으면 숨긴다) -->
+                <Border DockPanel.Dock="Top" Style="{StaticResource Card}" Margin="0,10,0,0"
+                        Visibility="{Binding HasHeaders, Converter={StaticResource BoolToVis}}">
                     <StackPanel>
                         <DockPanel>
                             <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Top">
@@ -182,7 +226,7 @@
                                     <StackPanel Orientation="Horizontal" Margin="0,0,16,4" ToolTip="{Binding Hint}">
                                         <TextBlock Text="{Binding Label}" Style="{StaticResource FieldLabel}" />
                                         <TextBox Width="48" Text="{Binding MinText, UpdateSourceTrigger=PropertyChanged}" />
-                                        <TextBlock Text="% 이상" Style="{StaticResource FieldLabel}" Margin="4,0,0,0" />
+                                        <TextBlock Text="{Binding Unit, StringFormat={}{0} 이상}" Style="{StaticResource FieldLabel}" Margin="4,0,0,0" />
                                     </StackPanel>
                                 </DataTemplate>
                             </ItemsControl.ItemTemplate>
@@ -209,7 +253,7 @@
                                     <TextBlock Text="{Binding AvoidCount, StringFormat='피할 옵션 · {0}개'}" FontWeight="SemiBold"
                                                Foreground="{StaticResource Danger}" VerticalAlignment="Center" />
                                 </DockPanel>
-                                <TextBlock DockPanel.Dock="Top" Text="하나라도 있는 지도는 밝게 표시되지 않습니다." FontSize="11.5" Foreground="{StaticResource TextFaint}"
+                                <TextBlock DockPanel.Dock="Top" Text="하나라도 있으면 밝게 표시되지 않습니다." FontSize="11.5" Foreground="{StaticResource TextFaint}"
                                            TextWrapping="Wrap" Margin="0,0,0,6" />
                                 <Border BorderBrush="{StaticResource Border}" BorderThickness="1" CornerRadius="4" Padding="8,6,4,6">
                                     <ScrollViewer VerticalScrollBarVisibility="Auto">
@@ -242,7 +286,7 @@
                                     <TextBlock Text="{Binding WantCount, StringFormat='원하는 옵션 · {0}개'}" FontWeight="SemiBold"
                                                Foreground="{StaticResource Online}" VerticalAlignment="Center" />
                                 </DockPanel>
-                                <TextBlock DockPanel.Dock="Top" Text="있는 지도만 밝게 표시됩니다. (한 옵션은 한쪽에만 고를 수 있음)" FontSize="11.5" Foreground="{StaticResource TextFaint}"
+                                <TextBlock DockPanel.Dock="Top" Text="{Binding ItemWord, StringFormat='있는 {0}만 밝게 표시됩니다. (한 옵션은 한쪽에만 고를 수 있음)'}" FontSize="11.5" Foreground="{StaticResource TextFaint}"
                                            TextWrapping="Wrap" Margin="0,0,0,6" />
                                 <Border BorderBrush="{StaticResource Border}" BorderThickness="1" CornerRadius="4" Padding="8,6,4,6">
                                     <ScrollViewer VerticalScrollBarVisibility="Auto">

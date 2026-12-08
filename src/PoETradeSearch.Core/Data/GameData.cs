@@ -87,14 +87,21 @@ public sealed class GameData
     /// <summary>옵션이 아니라 사용법을 설명하는 줄의 시작("Place into...", "마을이나 은신처에...").</summary>
     public IReadOnlyList<string> UsageHints { get; init; } = [];
 
-    /// <summary>지도 머리 줄 수치 하나("Atlas Drops: +86%"). En/Ko는 콜론 앞 글자, 비면 그 언어에서 못 쓴다. Hint는 화면 설명.</summary>
+    /// <summary>
+    /// 지도 머리 줄 수치 하나("Atlas Drops: +86%"). En/Ko는 콜론 앞 글자, 비면 그 언어에서 못 쓴다. Hint는 화면 설명.
+    /// Unit은 수치 뒤 글자("%"). 경로석 "부활 횟수: 2"처럼 단위가 없으면 빈 글자.
+    /// </summary>
     public sealed record MapHeaderDefinition(string Id, string Label, string? En = null, string? Ko = null, string? TradeFilter = null,
-                                              string? Hint = null);
+                                              string? Hint = null, string Unit = "%");
+
+    /// <summary>서판 종류 하나("균열 서판" / "Breach Tablet"): 판매자 찾기에서 고를 수 있다.</summary>
+    public sealed record MapBaseTypeDefinition(string En, string Ko);
 
     /// <summary>지도 탐색기 데이터: 정규식에서 고를 옵션(거래소 영문 문구)과 머리 줄 수치.</summary>
     /// <remarks>
     /// Mods는 목록 위에 먼저 보이는 자주 쓰는 옵션. 그 밖의 지도 옵션(17티어 등)은 거래소 옵션 중
-    /// AutoStarts로 시작하고 AutoExclude 말이 없는 것을 자동으로 더한다.
+    /// AutoStarts로 시작하거나 AutoContains 말이 들어 있고, AutoExclude 말이 없는 것을 자동으로 더한다.
+    /// 판매자 찾기 설정(분류, 희귀도, 옵션 개수 등)의 기본값은 PoE1 지도에 맞춰 두었다.
     /// </remarks>
     public sealed record MapExplorerData(IReadOnlyList<MapHeaderDefinition>? Headers = null, IReadOnlyList<string>? Mods = null,
                                          IReadOnlyList<string>? AutoStarts = null, IReadOnlyList<string>? AutoExclude = null)
@@ -103,9 +110,45 @@ public sealed class GameData
         public IReadOnlyList<string> Mods { get; init; } = Mods ?? [];
         public IReadOnlyList<string> AutoStarts { get; init; } = AutoStarts ?? [];
         public IReadOnlyList<string> AutoExclude { get; init; } = AutoExclude ?? [];
+
+        /// <summary>이 말이 들어 있는 거래소 옵션도 자동으로 더한다(서판의 "in Map", "Map has" 등).</summary>
+        public IReadOnlyList<string> AutoContains { get; init; } = [];
+
+        /// <summary>화면과 귓속말에 쓰는 아이템 이름("지도", "경로석", "서판").</summary>
+        public string ItemWord { get; init; } = "지도";
+
+        /// <summary>영문 귓속말에 쓰는 아이템 이름("maps", "waystones", "tablets").</summary>
+        public string EnglishWord { get; init; } = "maps";
+
+        /// <summary>거래소 분류(type_filters.category): "map", "map.waystone", "map.tablet".</summary>
+        public string Category { get; init; } = "map";
+
+        /// <summary>거래소 희귀도(type_filters.rarity): "rare", "nonunique" 등. 비면 조건 없음.</summary>
+        public string? Rarity { get; init; } = "rare";
+
+        /// <summary>판매자 찾기의 옵션 개수 선택지(정확히 그 개수). 비면 옵션 개수 칸을 숨긴다.</summary>
+        public IReadOnlyList<int> ModCounts { get; init; } = [8, 6];
+
+        /// <summary>등급(map_tier) 칸을 보일지.</summary>
+        public bool HasTier { get; init; } = true;
+
+        /// <summary>발도 지도(반짝이) 제외 칸을 보일지(PoE1 지도만).</summary>
+        public bool FoilFilter { get; init; } = true;
+
+        /// <summary>판매자 찾기에서 고를 베이스(서판 종류). 비면 칸을 숨긴다.</summary>
+        public IReadOnlyList<MapBaseTypeDefinition> BaseTypes { get; init; } = [];
+
+        /// <summary>판매자 찾기에도 정규식 화면의 "원하는 옵션"을 조건으로 쓴다(서판).</summary>
+        public bool SellerUsesWantMods { get; init; }
     }
 
     public MapExplorerData MapExplorer { get; init; } = new();
+
+    /// <summary>PoE2 경로석 탐색기 데이터.</summary>
+    public MapExplorerData WaystoneExplorer { get; init; } = new();
+
+    /// <summary>PoE2 서판 탐색기 데이터.</summary>
+    public MapExplorerData TabletExplorer { get; init; } = new();
 
     /// <summary>앱 데이터 폴더에 두는 사용자 파일 이름.</summary>
     public const string FileName = "game-data.json";

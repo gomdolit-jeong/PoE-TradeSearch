@@ -7,6 +7,7 @@ using CommunityToolkit.Mvvm.Input;
 using PoETradeSearch.App.Services;
 using PoETradeSearch.Core.Data;
 using PoETradeSearch.Core.Maps;
+using PoETradeSearch.Core.Parsing;
 using PoETradeSearch.Core.Trade;
 
 namespace PoETradeSearch.App.ViewModels;
@@ -24,6 +25,8 @@ public sealed partial class MapHeaderRow(GameData.MapHeaderDefinition definition
     public string Label => Definition.Label;
     /// <summary>이 수치가 무엇인지 설명(마우스를 올리면 보임). 없으면 null.</summary>
     public string? Hint => Definition.Hint;
+    /// <summary>입력 칸 뒤 단위("%" 또는 빈 글자).</summary>
+    public string Unit => Definition.Unit;
     [ObservableProperty] private string _minText = "";
     partial void OnMinTextChanged(string value) => changed();
     public int? Min => int.TryParse(MinText.Trim(), out var v) && v > 0 ? v : null;
@@ -65,21 +68,30 @@ public sealed class MapSellerView
     public Brush OnlineColor => Seller.Online ? Palette.Online : Palette.TextFaint;
 }
 
+/// <summary>지도 탐색기가 다루는 아이템: PoE1 지도, PoE2 경로석, PoE2 서판.</summary>
+public enum MapKind { Map, Waystone, Tablet }
+
+/// <summary>지도 탐색기에서 서버를 바꿨을 때 쓸 것: 그 서버의 거래소, 리그 목록, 고른 리그, 화폐 이름.</summary>
+public sealed record MapExplorerTarget(ITradeSearchApi Api, IReadOnlyList<League> Leagues, League League, CurrencyCatalog Currencies);
+
 /// <summary>
 /// 지도 탐색기 창. 두 가지 일을 한다.
 /// 1) 판매자 찾기: 옵션 6개/8개인 희귀 지도를 거래소에서 찾아 판매자별로 묶는다(많이 파는 판매자 먼저).
 /// 2) 정규식 만들기: 피할 옵션과 머리 줄 최소값으로 게임 검색창에 붙일 정규식을 만든다.
+/// PoE2 서버에서는 지도 대신 경로석과 서판을 다룬다(game-data.json의 waystoneExplorer, tabletExplorer).
 /// </summary>
 public sealed partial class MapExplorerViewModel : ObservableObject
 {
     private const int BatchesPerLoad = 5; // 한 번에 매물 50개(가져오기 요청 5번)
 
     private readonly AppSettings _settings;
-    private readonly Func<Task<(IReadOnlyList<StatDefinition> Global, IReadOnlyList<StatDefinition> Kakao)>> _loadStats;
-    private readonly ITradeSearchApi _api;
-    private readonly string _league;
-    private readonly CurrencyCatalog _currencies;
-    private readonly GameData.MapExplorerData _data;
+    private readonly Func<GameVersion, Task<(IReadOnlyList<StatDefinition> Global, IReadOnlyList<StatDefinition> Kakao)>> _loadStats;
+    private ITradeSearchApi _api;
+    private string _league;
+    private CurrencyCatalog _currencies;
+    private GameData.MapExplorerData _data = new();
+    private MapKind _kind;
+    private int _catalogVersion;
     private MapModCatalog _catalog = MapModCatalog.Empty;
     private readonly List<TradeListing> _listings = [];
     private TradeSearchResult? _lastSearch;
@@ -88,34 +100,113 @@ public sealed partial class MapExplorerViewModel : ObservableObject
 
     public MapExplorerViewModel(AppSettings settings, ITradeSearchApi api, string league, string leagueText,
                                 CurrencyCatalog currencies,
-                                Func<Task<(IReadOnlyList<StatDefinition> Global, IReadOnlyList<StatDefinition> Kakao)>> loadStats)
+                                Func<GameVersion, Task<(IReadOnlyList<StatDefinition> Global, IReadOnlyList<StatDefinition> Kakao)>> loadStats)
     {
         _settings = settings;
         _api = api;
         _league = league;
-        LeagueText = leagueText;
         _currencies = currencies;
+        ShowLeague(league, leagueText);
         _loadStats = loadStats;
-        // 예전에 복사해 둔 사용자 game-data.json에는 지도 탐색기 항목이 없을 수 있다.
-        _data = GameData.Current.MapExplorer.Mods.Count > 0 ? GameData.Current.MapExplorer : GameData.BuiltIn().MapExplorer;
-
-        var saved = settings.MapExplorer;
-        _selectedModCount = ModCountOptions.FirstOrDefault(o => o.Value == saved.ModCount) ?? ModCountOptions[0];
         // 기본은 즉시 구매만: 거래소 웹의 "은신처 방문"으로 바로 갈 수 있는 매물이다.
-        _wantAll = saved.WantAll;
-        _headerAny = saved.HeaderAny;
         _selectedMode = ModeOptions.First(o => o.Value == TradeMode.InstantOnly);
         _selectedCorrupted = CorruptedOptions[0];
-        _excludeValdo = saved.ExcludeValdo;
-        _tierMinText = saved.TierMin?.ToString(CultureInfo.InvariantCulture) ?? "";
-        _tierMaxText = saved.TierMax?.ToString(CultureInfo.InvariantCulture) ?? "";
+        _kind = KindFor(api.Server);
+        LoadProfile();
+        _loading = false;
+    }
+
+    // ---------------- 무엇을 찾는지 (지도 / 경로석 / 서판) ----------------
+
+    /// <summary>지금 화면의 설정 저장 칸(지도, 경로석, 서판이 따로).</summary>
+    private AppSettings.MapExplorerSettings Saved => _kind switch
+    {
+        MapKind.Waystone => _settings.WaystoneExplorer,
+        MapKind.Tablet => _settings.TabletExplorer,
+        _ => _settings.MapExplorer,
+    };
+
+    /// <summary>서버의 게임에 맞는 아이템: PoE1은 지도, PoE2는 마지막에 본 경로석/서판.</summary>
+    private MapKind KindFor(TradeServer server) =>
+        server.Game != GameVersion.Poe2 ? MapKind.Map
+        : _settings.Poe2MapKind == "tablet" ? MapKind.Tablet : MapKind.Waystone;
+
+    public MapKind Kind => _kind;
+    public bool IsPoe2 => _api.Server.Game == GameVersion.Poe2;
+
+    /// <summary>PoE2에서 경로석(false)과 서판(true) 중 무엇을 보는지. 바꾸면 화면을 다시 만든다.</summary>
+    public bool TabletMode
+    {
+        get => _kind == MapKind.Tablet;
+        set
+        {
+            if (!IsPoe2 || value == (_kind == MapKind.Tablet))
+                return;
+            _ = SwitchKindAsync(value ? MapKind.Tablet : MapKind.Waystone);
+        }
+    }
+
+    /// <summary>화면과 귓속말에 쓰는 아이템 이름("지도", "경로석", "서판").</summary>
+    public string ItemWord => _data.ItemWord;
+    public bool HasModCount => _data.ModCounts.Count > 0;
+    public bool HasTier => _data.HasTier;
+    public bool HasFoilFilter => _data.FoilFilter;
+    public bool HasBaseTypes => _data.BaseTypes.Count > 0;
+    public bool HasHeaders => _data.Headers.Count > 0;
+    public bool SellerUsesWantMods => _data.SellerUsesWantMods;
+    public string TierLabel => $"{_data.ItemWord} 등급";
+    public string SellerFooterText =>
+        $"'귓속말 복사'는 그 판매자의 {_data.ItemWord} 매물을 모두 사겠다는 귓속말을 복사합니다. '거래소에서 보기'는 그 판매자 매물만 거래소 웹에 엽니다. "
+        + "즉시 구매 매물은 웹에서 로그인한 뒤 '은신처 방문'을 누르면 게임에서 판매자 은신처로 이동합니다.";
+    public string SellerTabText => _kind switch
+    {
+        MapKind.Map => "판매자 찾기 (6모드 · 8모드)",
+        _ => $"{_data.ItemWord} 판매자 찾기",
+    };
+    public string SellerWantNote => $"'정규식 만들기'에서 '원하는 옵션'으로 고른 옵션이 붙은 {_data.ItemWord}만 찾습니다"
+                                    + (WantCount > 0 ? $" (지금 {WantCount}개, {(WantAll ? "모두" : "하나라도")})" : " (지금은 고른 옵션 없음)");
+
+    /// <summary>
+    /// 지금 아이템(<see cref="_kind"/>)의 데이터와 저장해 둔 설정으로 판매자 찾기·정규식 칸을 다시 만든다.
+    /// 옵션 목록은 <see cref="InitializeAsync"/>가 거래소 데이터로 따로 채운다.
+    /// </summary>
+    private void LoadProfile()
+    {
+        _loading = true;
+        var current = GameData.Current;
+        GameData.MapExplorerData Pick(Func<GameData, GameData.MapExplorerData> get)
+        {
+            // 예전에 복사해 둔 사용자 game-data.json에는 이 항목이 없을 수 있다.
+            var d = get(current);
+            return d.Mods.Count > 0 || d.AutoStarts.Count > 0 || d.AutoContains.Count > 0 ? d : get(GameData.BuiltIn());
+        }
+        _data = _kind switch
+        {
+            MapKind.Waystone => Pick(g => g.WaystoneExplorer),
+            MapKind.Tablet => Pick(g => g.TabletExplorer),
+            _ => Pick(g => g.MapExplorer),
+        };
+
+        var saved = Saved;
+        ModCountOptions = _data.ModCounts.Select(n => new Choice<int>(n, _kind == MapKind.Map ? $"{n}개 ({n}모드)" : $"{n}개"))
+            .Append(new Choice<int>(0, "상관없음")).ToList();
+        SelectedModCount = ModCountOptions.FirstOrDefault(o => o.Value == saved.ModCount) ?? ModCountOptions[0];
+        BaseTypeOptions = new[] { new Choice<string?>(null, $"{_data.ItemWord} 종류 전체") }
+            .Concat(_data.BaseTypes.Select(b => new Choice<string?>(b.En, b.Ko))).ToList();
+        SelectedBaseType = BaseTypeOptions.FirstOrDefault(o => o.Value == saved.BaseType) ?? BaseTypeOptions[0];
+        WantAll = saved.WantAll;
+        HeaderAny = saved.HeaderAny;
+        ExcludeValdo = saved.ExcludeValdo;
+        TierMinText = saved.TierMin?.ToString(CultureInfo.InvariantCulture) ?? "";
+        TierMaxText = saved.TierMax?.ToString(CultureInfo.InvariantCulture) ?? "";
+        RegexHeaders.Clear();
+        TradeHeaders.Clear();
         foreach (var h in _data.Headers)
         {
-            var regexRow = new MapHeaderRow(h, RegexChanged)
+            RegexHeaders.Add(new MapHeaderRow(h, RegexChanged)
             {
                 MinText = saved.RegexMins.TryGetValue(h.Id, out var rm) ? rm.ToString(CultureInfo.InvariantCulture) : "",
-            };
-            RegexHeaders.Add(regexRow);
+            });
             if (h.TradeFilter is { Length: > 0 } filter)
                 TradeHeaders.Add(new MapHeaderRow(h, () => { })
                 {
@@ -124,12 +215,124 @@ public sealed partial class MapExplorerViewModel : ObservableObject
         }
         // 기본은 영문: TFT 같은 곳의 판매자는 영문 클라이언트라 영문 정규식을 받는다.
         var language = saved.RegexLanguage ?? "en";
-        _selectedLanguage = LanguageOptions.FirstOrDefault(o => o.Value == (language == "ko" ? MapLanguage.Korean : MapLanguage.English))
-                            ?? LanguageOptions[0];
+        SelectedLanguage = LanguageOptions.FirstOrDefault(o => o.Value == (language == "ko" ? MapLanguage.Korean : MapLanguage.English))
+                           ?? LanguageOptions[0];
+        _allMods.Clear();
+        VisibleMods.Clear();
+        _catalog = MapModCatalog.Empty;
+        RegexText = "";
+        RegexInfo = "";
         _loading = false;
+
+        foreach (var name in new[]
+                 {
+                     nameof(Kind), nameof(IsPoe2), nameof(TabletMode), nameof(ItemWord), nameof(HasModCount), nameof(HasTier),
+                     nameof(HasFoilFilter), nameof(HasBaseTypes), nameof(HasHeaders), nameof(SellerUsesWantMods), nameof(TierLabel), nameof(SellerTabText), nameof(SellerFooterText),
+                     nameof(SellerWantNote), nameof(AvoidCount), nameof(WantCount),
+                 })
+            OnPropertyChanged(name);
     }
 
-    public string LeagueText { get; }
+    /// <summary>PoE2에서 경로석과 서판을 바꾼다.</summary>
+    private async Task SwitchKindAsync(MapKind kind)
+    {
+        _kind = kind;
+        _settings.Poe2MapKind = kind == MapKind.Tablet ? "tablet" : "waystone";
+        _settings.Save();
+        LoadProfile();
+        ResetResults();
+        await InitializeAsync();
+    }
+
+    // ---------------- 서버와 리그 (오른쪽 위 표시) ----------------
+
+    /// <summary>PoE1 서버에서는 지도, PoE2 서버에서는 경로석과 서판을 찾는다.</summary>
+    public IReadOnlyList<TradeServer> Servers { get; } = TradeServer.All;
+
+    /// <summary>지금 서버의 리그 목록(오른쪽 위 메뉴).</summary>
+    public IReadOnlyList<League> Leagues { get; set; } = [];
+
+    /// <summary>서버를 바꿀 때 그 서버의 거래소와 리그를 준다(메인 창의 서버도 같이 바뀐다).</summary>
+    public Func<TradeServer, Task<MapExplorerTarget>>? ServerChanged { get; set; }
+
+    /// <summary>리그를 바꿨다고 메인 창에 알린다.</summary>
+    public Action<TradeServer, League>? LeagueChanged { get; set; }
+
+    public TradeServer Server => _api.Server;
+    public string LeagueId => _league;
+
+    [ObservableProperty] private string _leagueGameText = "";
+    [ObservableProperty] private string _leagueText = "";
+    [ObservableProperty] [NotifyPropertyChangedFor(nameof(HasLeagueMode))] private string _leagueModeText = "";
+    public bool HasLeagueMode => LeagueModeText.Length > 0;
+    [ObservableProperty] private Brush _leagueBadgeBrush = Palette.Gold;
+    [ObservableProperty] private string _leagueBadgeTooltip = "";
+
+    private void ShowLeague(string league, string leagueText)
+    {
+        // 검색 창과 같은 모양: 하드코어는 빨간색, "하드코어", "무자비" 글자도 같이 보인다.
+        bool hardcore = SearchViewModel.IsHardcoreLeague(league);
+        LeagueGameText = $"{(_api.Server.Game == GameVersion.Poe2 ? "PoE2" : "PoE1")} {_api.Server.ShortName.Replace("PoE2 ", "")}";
+        LeagueText = leagueText;
+        LeagueModeText = string.Join(" · ", new[] { hardcore ? "하드코어" : null, SearchViewModel.IsRuthlessLeague(league) ? "무자비" : null }.OfType<string>());
+        LeagueBadgeBrush = hardcore ? Palette.Danger : Palette.Gold;
+        LeagueBadgeTooltip = $"{_api.Server.DisplayName} · {leagueText} 리그에서 찾습니다. 눌러서 서버나 리그를 바꿀 수 있습니다.";
+    }
+
+    /// <summary>서버(카카오/글로벌)를 바꾼다. 그 서버에서 저장해 둔 리그로 맞추고 찾은 결과는 비운다.</summary>
+    public async Task ChangeServerAsync(TradeServer server)
+    {
+        if (server == _api.Server || ServerChanged is null)
+            return;
+        try
+        {
+            var target = await ServerChanged(server);
+            _api = target.Api;
+            _currencies = target.Currencies;
+            Leagues = target.Leagues;
+            _league = target.League.Id;
+            ShowLeague(target.League.Id, target.League.Text);
+            OnPropertyChanged(nameof(Server));
+            // 다른 게임으로 넘어가면 지도 ↔ 경로석/서판 화면과 옵션 목록을 다시 만든다.
+            var kind = KindFor(server);
+            bool rebuild = kind != _kind || (server.Game == GameVersion.Poe2) != (_data.Category != "map");
+            if (rebuild)
+            {
+                _kind = kind;
+                LoadProfile();
+            }
+            ResetResults();
+            if (rebuild)
+                await InitializeAsync();
+        }
+        catch (Exception ex)
+        {
+            Log.Error("지도 탐색기 서버 바꾸기 실패", ex);
+            SellerStatus = $"{server.DisplayName} 리그 목록을 받지 못했습니다: {ex.Message}";
+        }
+    }
+
+    /// <summary>리그를 바꾼다. 메인 창 리그도 같이 바뀌고, 찾은 결과는 비운다.</summary>
+    public void ChangeLeague(League league)
+    {
+        if (league.Id == _league)
+            return;
+        _league = league.Id;
+        ShowLeague(league.Id, league.Text);
+        LeagueChanged?.Invoke(_api.Server, league);
+        ResetResults();
+    }
+
+    /// <summary>다른 서버·리그의 결과가 남지 않게 비운다.</summary>
+    private void ResetResults()
+    {
+        _cts?.Cancel();
+        Sellers.Clear();
+        _listings.Clear();
+        _lastSearch = null;
+        HasMore = false;
+        SellerStatus = $"{LeagueGameText} · {LeagueText} 리그로 바꿨습니다. 다시 찾아 주세요.";
+    }
 
     /// <summary>false = 판매자 찾기 화면, true = 정규식 화면.</summary>
     [ObservableProperty] private bool _regexTab;
@@ -144,10 +347,13 @@ public sealed partial class MapExplorerViewModel : ObservableObject
     /// <summary>옵션 목록(두 서버의 거래소 옵션 데이터)을 불러온다.</summary>
     public async Task InitializeAsync()
     {
+        int version = ++_catalogVersion;
+        var data = _data;
+        MapModCatalog catalog;
         try
         {
-            var (global, kakao) = await _loadStats();
-            _catalog = MapModCatalog.Build(_data.Mods, global, kakao, _data.Headers, _data.AutoStarts, _data.AutoExclude);
+            var (global, kakao) = await _loadStats(_api.Server.Game);
+            catalog = MapModCatalog.Build(data.Mods, global, kakao, data.Headers, data.AutoStarts, data.AutoExclude, data.AutoContains);
         }
         catch (Exception ex)
         {
@@ -155,8 +361,12 @@ public sealed partial class MapExplorerViewModel : ObservableObject
             RegexNote = "거래소 옵션 데이터를 받지 못해 옵션 목록을 만들 수 없습니다: " + ex.Message;
             return;
         }
-        var avoid = _settings.MapExplorer.Avoid.ToHashSet();
-        var want = _settings.MapExplorer.Want.ToHashSet();
+        // 그 사이 서버나 경로석/서판을 바꿨으면 이 목록은 버린다.
+        if (version != _catalogVersion)
+            return;
+        _catalog = catalog;
+        var avoid = Saved.Avoid.ToHashSet();
+        var want = Saved.Want.ToHashSet();
         _loading = true;
         _allMods.Clear();
         foreach (var mod in _catalog.Mods)
@@ -168,8 +378,11 @@ public sealed partial class MapExplorerViewModel : ObservableObject
 
     // ---------------- 판매자 찾기 ----------------
 
-    public IReadOnlyList<Choice<int>> ModCountOptions { get; } =
-        [new(8, "8개 (8모드)"), new(6, "6개 (6모드)"), new(0, "상관없음")];
+    [ObservableProperty] private IReadOnlyList<Choice<int>> _modCountOptions = [];
+
+    /// <summary>판매자 찾기의 베이스(서판 종류). 값은 영문 이름, null이면 전체.</summary>
+    [ObservableProperty] private IReadOnlyList<Choice<string?>> _baseTypeOptions = [];
+    [ObservableProperty] private Choice<string?>? _selectedBaseType;
 
     public IReadOnlyList<Choice<TradeMode>> ModeOptions { get; } =
     [
@@ -181,13 +394,13 @@ public sealed partial class MapExplorerViewModel : ObservableObject
 
     public IReadOnlyList<Choice<bool?>> CorruptedOptions { get; } = [new(null, "타락 상관없음"), new(true, "타락만"), new(false, "타락 제외")];
 
-    [ObservableProperty] private Choice<int> _selectedModCount;
+    [ObservableProperty] private Choice<int>? _selectedModCount;
     [ObservableProperty] private Choice<TradeMode>? _selectedMode;
     [ObservableProperty] private Choice<bool?>? _selectedCorrupted;
     /// <summary>발도 지도(반짝이) 제외. 6모드·8모드를 사는 사람은 발도 지도를 사지 않는다.</summary>
     [ObservableProperty] private bool _excludeValdo;
-    [ObservableProperty] private string _tierMinText;
-    [ObservableProperty] private string _tierMaxText;
+    [ObservableProperty] private string _tierMinText = "";
+    [ObservableProperty] private string _tierMaxText = "";
     public ObservableCollection<MapHeaderRow> TradeHeaders { get; } = [];
 
     public ObservableCollection<MapSellerView> Sellers { get; } = [];
@@ -202,15 +415,24 @@ public sealed partial class MapExplorerViewModel : ObservableObject
     /// <summary>지금 화면 조건의 거래소 검색.</summary>
     public MapSellerSearch BuildSellerSearch()
     {
+        var baseType = _data.BaseTypes.FirstOrDefault(b => b.En == SelectedBaseType?.Value);
         var search = new MapSellerSearch
         {
-            ModCount = SelectedModCount.Value > 0 ? SelectedModCount.Value : null,
-            TierMin = ParseInt(TierMinText),
-            TierMax = ParseInt(TierMaxText),
+            Category = _data.Category,
+            Rarity = _data.Rarity,
+            // 카카오 거래소는 한글 이름, 글로벌은 영문 이름으로 찾는다.
+            BaseType = baseType is null ? null : _api.Server.Language == ClientLanguage.Korean ? baseType.Ko : baseType.En,
+            ModCount = HasModCount && SelectedModCount?.Value > 0 ? SelectedModCount.Value : null,
+            TierMin = HasTier ? ParseInt(TierMinText) : null,
+            TierMax = HasTier ? ParseInt(TierMaxText) : null,
             Corrupted = SelectedCorrupted?.Value,
-            ExcludeValdo = ExcludeValdo,
+            ExcludeValdo = HasFoilFilter && ExcludeValdo,
             Mode = SelectedMode?.Value ?? TradeMode.InstantAndInPerson,
+            WantAll = WantAll,
         };
+        if (_data.SellerUsesWantMods)
+            foreach (var row in _allMods.Where(m => m.IsWant))
+                search.WantMods.Add(row.Entry.StatIds);
         foreach (var row in TradeHeaders)
             if (row.Min is { } min && row.Definition.TradeFilter is { } filter)
                 search.HeaderMins[filter] = min;
@@ -240,7 +462,7 @@ public sealed partial class MapExplorerViewModel : ObservableObject
             _lastSearch = await _api.SearchAsync(_league, body, ct);
             if (_lastSearch.ResultIds.Count == 0)
             {
-                SellerStatus = "조건에 맞는 지도가 없습니다. 등급이나 최소값을 낮추거나 거래 방식을 '오프라인 포함'으로 바꿔 보세요.";
+                SellerStatus = $"조건에 맞는 {ItemWord} 매물이 없습니다. 조건을 줄이거나 거래 방식을 '오프라인 포함'으로 바꿔 보세요.";
                 return;
             }
             await FetchMoreAsync(ct);
@@ -308,7 +530,7 @@ public sealed partial class MapExplorerViewModel : ObservableObject
             }
         }
 
-        bool korean = _api.Server.Id == "kakao";
+        bool korean = _api.Server.Language == ClientLanguage.Korean;
         Sellers.Clear();
         foreach (var seller in MapSeller.Group(_listings))
         {
@@ -321,7 +543,7 @@ public sealed partial class MapExplorerViewModel : ObservableObject
             });
         }
         HasMore = _listings.Count < _lastSearch.ResultIds.Count;
-        SellerStatus = $"지도 {_lastSearch.Total:N0}개 중 {_listings.Count}개를 판매자 {Sellers.Count}명으로 묶었습니다"
+        SellerStatus = $"{ItemWord} {_lastSearch.Total:N0}개 중 {_listings.Count}개를 판매자 {Sellers.Count}명으로 묶었습니다"
                        + (korean ? "" : " (글로벌 서버)");
     }
 
@@ -331,8 +553,8 @@ public sealed partial class MapExplorerViewModel : ObservableObject
     {
         if (seller is null)
             return;
-        bool korean = _api.Server.Id == "kakao";
-        var text = seller.Seller.BulkWhisper(korean, LeagueText, c => CurrencyName(c, korean));
+        bool korean = _api.Server.Language == ClientLanguage.Korean;
+        var text = seller.Seller.BulkWhisper(korean, LeagueText, c => CurrencyName(c, korean), _data.ItemWord, _data.EnglishWord);
         try
         {
             SetClipboard(text);
@@ -377,8 +599,9 @@ public sealed partial class MapExplorerViewModel : ObservableObject
 
     private void SaveSellerSettings()
     {
-        var s = _settings.MapExplorer;
-        s.ModCount = SelectedModCount.Value;
+        var s = Saved;
+        s.ModCount = SelectedModCount?.Value ?? 0;
+        s.BaseType = SelectedBaseType?.Value;
         s.TierMin = ParseInt(TierMinText);
         s.TierMax = ParseInt(TierMaxText);
         s.ExcludeValdo = ExcludeValdo;
@@ -392,7 +615,7 @@ public sealed partial class MapExplorerViewModel : ObservableObject
     public IReadOnlyList<Choice<MapLanguage>> LanguageOptions { get; } =
         [new(MapLanguage.English, "영문 클라이언트"), new(MapLanguage.Korean, "한글 클라이언트")];
 
-    [ObservableProperty] private Choice<MapLanguage> _selectedLanguage;
+    [ObservableProperty] private Choice<MapLanguage> _selectedLanguage = null!; // LoadProfile이 생성자에서 채운다
     [ObservableProperty] private string _modFilter = "";
     [ObservableProperty] private string _regexText = "";
     [ObservableProperty] private string _regexInfo = "";
@@ -422,7 +645,7 @@ public sealed partial class MapExplorerViewModel : ObservableObject
     {
         if (_loading)
             return;
-        _settings.MapExplorer.RegexLanguage = value.Value == MapLanguage.Korean ? "ko" : "en";
+        Saved.RegexLanguage = value.Value == MapLanguage.Korean ? "ko" : "en";
         _settings.Save();
         ApplyLanguage();
         RebuildRegex();
@@ -448,7 +671,7 @@ public sealed partial class MapExplorerViewModel : ObservableObject
     {
         if (_loading)
             return;
-        var s = _settings.MapExplorer;
+        var s = Saved;
         s.Avoid = _allMods.Where(m => m.IsAvoid).Select(m => m.Entry.English).ToList();
         s.Want = _allMods.Where(m => m.IsWant).Select(m => m.Entry.English).ToList();
         s.WantAll = WantAll;
@@ -478,6 +701,7 @@ public sealed partial class MapExplorerViewModel : ObservableObject
         RegexInfo = info;
         OnPropertyChanged(nameof(AvoidCount));
         OnPropertyChanged(nameof(WantCount));
+        OnPropertyChanged(nameof(SellerWantNote));
     }
 
     [RelayCommand]
@@ -488,7 +712,7 @@ public sealed partial class MapExplorerViewModel : ObservableObject
         try
         {
             SetClipboard(RegexText);
-            RegexNote = "복사했습니다. 게임에서 창고나 상점 검색창에 붙여 넣으세요. 조건에 맞는 지도가 밝게 표시됩니다.";
+            RegexNote = $"복사했습니다. 게임에서 창고나 상점 검색창에 붙여 넣으세요. 조건에 맞는 {ItemWord}만 밝게 표시됩니다.";
         }
         catch (Exception ex)
         {

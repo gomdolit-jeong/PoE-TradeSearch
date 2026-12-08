@@ -276,5 +276,51 @@
       "Area contains two Unique Bosses",
       "Area is inhabited by an additional Rogue Exile"
     ]
+  },
+
+  "_waystoneExplorer": "PoE2 경로석 탐색기. 머리 줄 글자는 실제 카카오/영문 경로석에서 확인(몬스터 효율은 글자를 몰라 거래소 검색에만 씀)",
+  "waystoneExplorer": {
+    "itemWord": "경로석",
+    "englishWord": "waystones",
+    "category": "map.waystone",
+    "rarity": "rare",
+    "modCounts": [6, 7, 8],
+    "hasTier": true,
+    "foilFilter": false,
+    "headers": [
+      { "id": "drop", "label": "경로석 출현 확률", "en": "Waystone Drop Chance", "ko": "경로석 출현 확률", "tradeFilter": "map_bonus" },
+      { "id": "rarity", "label": "아이템 희귀도", "en": "Item Rarity", "ko": "아이템 희귀도", "tradeFilter": "map_iir" },
+      { "id": "pack", "label": "무리 규모", "en": "Pack Size", "ko": "무리 규모", "tradeFilter": "map_packsize" },
+      { "id": "monsterRarity", "label": "몬스터 희귀도", "en": "Monster Rarity", "ko": "몬스터 희귀도", "tradeFilter": "map_rare_monsters" },
+      { "id": "revives", "label": "부활 횟수", "en": "Revives Available", "ko": "부활 횟수", "tradeFilter": "map_revives", "unit": "" },
+      { "id": "effectiveness", "label": "몬스터 효율", "tradeFilter": "map_magic_monsters",
+        "hint": "거래소 '몬스터 효율' 필터. 경로석에 보이는 글자를 아직 확인하지 못해 정규식에는 쓰지 않습니다" }
+    ],
+    "autoStarts": ["Monster", "Players", "Area has patches", "#% more Monster", "+#% Monster", "-#% maximum Player", "#% less effect of Curses on Monsters",
+                   "Rare Monsters have", "Unique Monsters have", "#% increased Monster Damage"],
+    "autoExclude": [" Map", "in Area", "Area contains", "Verisium", "Ritual", "Breach", "Delirium", "Abyss", "Expedition", "Strongbox", "Essence", "Shrine"]
+  },
+
+  "_tabletExplorer": "PoE2 서판 탐색기. 서판 옵션은 'Map has ...', '... in Map'처럼 지도에 붙는 문구",
+  "tabletExplorer": {
+    "itemWord": "서판",
+    "englishWord": "tablets",
+    "category": "map.tablet",
+    "rarity": "nonunique",
+    "modCounts": [],
+    "hasTier": false,
+    "foilFilter": false,
+    "sellerUsesWantMods": true,
+    "baseTypes": [
+      { "en": "Breach Tablet", "ko": "균열 서판" },
+      { "en": "Delirium Tablet", "ko": "환영 서판" },
+      { "en": "Ritual Tablet", "ko": "의식 서판" },
+      { "en": "Expedition Tablet", "ko": "탐험 서판" },
+      { "en": "Abyss Tablet", "ko": "심연 서판" },
+      { "en": "Irradiated Tablet", "ko": "방사능 노출 서판" },
+      { "en": "Overseer Tablet", "ko": "감독관 서판" },
+      { "en": "Temple Tablet", "ko": "사원 서판" }
+    ],
+    "autoContains": [" in Map", "Map has", "Map contains", "Map is ", "Map Bosses", "in your Maps"]
   }
 }

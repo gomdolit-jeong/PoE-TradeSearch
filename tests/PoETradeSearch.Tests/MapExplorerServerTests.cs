@@ -1,0 +1,128 @@
+using System.Text.Json.Nodes;
+using PoETradeSearch.App.Services;
+using PoETradeSearch.App.ViewModels;
+using PoETradeSearch.Core.Data;
+using PoETradeSearch.Core.Trade;
+
+namespace PoETradeSearch.Tests;
+
+/// <summary>지도 탐색기 오른쪽 위 서버·리그 바꾸기.</summary>
+public class MapExplorerServerTests
+{
+    private sealed class FakeApi(TradeServer server) : ITradeSearchApi
+    {
+        public string? LastLeague { get; private set; }
+        public TradeServer Server => server;
+
+        public Task<TradeSearchResult> SearchAsync(string league, JsonObject body, CancellationToken ct = default)
+        {
+            LastLeague = league;
+            return Task.FromResult(new TradeSearchResult("q1", [], 0));
+        }
+
+        public Task<IReadOnlyList<TradeListing>> FetchAsync(IEnumerable<string> resultIds, string queryId, CancellationToken ct = default) =>
+            Task.FromResult<IReadOnlyList<TradeListing>>([]);
+
+        public string WebSearchUrl(string league, string queryId) => $"https://example.test/{league}/{queryId}";
+    }
+
+    private static readonly League Covens = new("Covens", "마녀단");
+    private static readonly League HardcoreCovens = new("Hardcore Covens", "Hardcore Covens");
+
+    private static MapExplorerViewModel Create(ITradeSearchApi api) =>
+        new(new AppSettings(), api, Covens.Id, Covens.Text, CurrencyCatalog.Empty,
+            _ => Task.FromResult<(IReadOnlyList<StatDefinition>, IReadOnlyList<StatDefinition>)>(([], [])))
+        {
+            Leagues = [Covens, HardcoreCovens],
+        };
+
+    [Fact]
+    public async Task Changing_server_switches_api_and_league()
+    {
+        var global = new FakeApi(TradeServer.Global);
+        TradeServer? asked = null;
+        var vm = Create(new FakeApi(TradeServer.Kakao));
+        vm.ServerChanged = server =>
+        {
+            asked = server;
+            return Task.FromResult(new MapExplorerTarget(global, [new League("Standard", "Standard")], new League("Standard", "Standard"), CurrencyCatalog.Empty));
+        };
+        Assert.Equal("PoE1 카카오", vm.LeagueGameText);
+
+        await vm.ChangeServerAsync(TradeServer.Global);
+
+        Assert.Equal(TradeServer.Global, asked);
+        Assert.Equal(TradeServer.Global, vm.Server);
+        Assert.Equal("PoE1 글로벌", vm.LeagueGameText);
+        Assert.Equal("Standard", vm.LeagueId);
+        Assert.Single(vm.Leagues);
+        // 판매자 찾기는 설정 파일을 저장하므로(실제 사용자 설정을 덮어씀) 여기서는 부르지 않는다.
+    }
+
+    [Fact]
+    public void Changing_league_shows_hardcore_and_tells_the_main_window()
+    {
+        var vm = Create(new FakeApi(TradeServer.Kakao));
+        League? told = null;
+        vm.LeagueChanged = (_, league) => told = league;
+
+        vm.ChangeLeague(HardcoreCovens);
+
+        Assert.Equal(HardcoreCovens, told);
+        Assert.Equal("Hardcore Covens", vm.LeagueId);
+        Assert.Equal("하드코어", vm.LeagueModeText);
+        Assert.True(vm.HasLeagueMode);
+    }
+
+    // ---------------- PoE2 경로석 / 서판 ----------------
+
+    private static MapExplorerTarget Poe2Target(ITradeSearchApi api) =>
+        new(api, [new League("Standard", "스탠다드")], new League("Standard", "스탠다드"), CurrencyCatalog.Empty);
+
+    [Fact]
+    public async Task Poe2_server_switches_to_waystones()
+    {
+        var vm = Create(new FakeApi(TradeServer.Kakao));
+        vm.ServerChanged = _ => Task.FromResult(Poe2Target(new FakeApi(TradeServer.Kakao2)));
+        Assert.Equal(MapKind.Map, vm.Kind);
+
+        await vm.ChangeServerAsync(TradeServer.Kakao2);
+
+        Assert.Equal(MapKind.Waystone, vm.Kind);
+        Assert.True(vm.IsPoe2);
+        Assert.Equal("경로석", vm.ItemWord);
+        Assert.Equal("PoE2 카카오", vm.LeagueGameText);
+        Assert.False(vm.HasFoilFilter);
+        Assert.Contains(vm.TradeHeaders, h => h.Definition.TradeFilter == "map_bonus");
+        Assert.Contains(vm.ModCountOptions, o => o.Value == 6);
+
+        var query = vm.BuildSellerSearch().BuildQuery()["query"]!;
+        var type = query["filters"]!["type_filters"]!["filters"]!;
+        Assert.Equal("map.waystone", type["category"]!["option"]!.GetValue<string>());
+        Assert.Equal("rare", type["rarity"]!["option"]!.GetValue<string>());
+        // PoE2 거래소에는 발도 지도(반짝이 변형) 필터가 없다.
+        Assert.Null(query["filters"]!["misc_filters"]?["filters"]?["foil_variation"]);
+    }
+
+    [Fact]
+    public async Task Poe2_tablets_search_by_type_in_the_server_language()
+    {
+        var settings = new AppSettings { Poe2MapKind = "tablet" };
+        settings.TabletExplorer.BaseType = "Breach Tablet";
+        var vm = new MapExplorerViewModel(settings, new FakeApi(TradeServer.Kakao), Covens.Id, Covens.Text, CurrencyCatalog.Empty,
+            _ => Task.FromResult<(IReadOnlyList<StatDefinition>, IReadOnlyList<StatDefinition>)>(([], [])));
+        vm.ServerChanged = _ => Task.FromResult(Poe2Target(new FakeApi(TradeServer.Kakao2)));
+
+        await vm.ChangeServerAsync(TradeServer.Kakao2);
+
+        Assert.Equal(MapKind.Tablet, vm.Kind);
+        Assert.True(vm.TabletMode);
+        Assert.False(vm.HasTier);
+        Assert.False(vm.HasModCount);
+        Assert.True(vm.SellerUsesWantMods);
+        var query = vm.BuildSellerSearch().BuildQuery()["query"]!;
+        Assert.Equal("균열 서판", query["type"]!.GetValue<string>());
+        Assert.Equal("map.tablet", query["filters"]!["type_filters"]!["filters"]!["category"]!["option"]!.GetValue<string>());
+        Assert.Null(query["filters"]!["map_filters"]);
+    }
+}

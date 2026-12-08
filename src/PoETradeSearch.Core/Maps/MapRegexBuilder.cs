@@ -74,7 +74,9 @@ public static class MapRegexBuilder
                 skipped.Add(header.Label);
                 continue;
             }
-            headerGroups.Add($"{HeaderKey(label, headerList, catalog, language)}.*({AtLeast(min)})%");
+            // 수치 뒤가 "%"면 그 글자로, 단위가 없으면 줄 끝($)으로 수의 끝을 잡는다.
+            var end = header.Unit.Length > 0 ? header.Unit : "$";
+            headerGroups.Add($"{HeaderKey(label, headerList, catalog, language)}.*({AtLeast(min)}){end}");
         }
         if (request.HeaderAny && headerGroups.Count > 1)
             groups.Add("\"" + string.Join("|", headerGroups) + "\"");

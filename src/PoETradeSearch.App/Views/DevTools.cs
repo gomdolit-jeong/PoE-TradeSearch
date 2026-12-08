@@ -12,6 +12,7 @@ namespace PoETradeSearch.App.Views;
 /// "--snapshot 폴더"는 창들을 PNG로 저장하고 종료한다(화면이 잠겨 있어도 동작).
 /// "--install-update"는 새 릴리스를 찾자마자 업데이트 버튼을 누른다.
 /// "--map-explorer"는 지도 탐색기를 연다(--snapshot과 같이 쓰면 판매자 찾기와 정규식 화면도 저장).
+/// "--map-poe2 waystone|tablet"을 같이 주면 PoE2 카카오 서버의 경로석/서판 화면을 저장하고 원래 서버로 되돌린다.
 /// </summary>
 internal static class DevTools
 {
@@ -32,7 +33,13 @@ internal static class DevTools
         {
             vm.OpenMapExplorerCommand.Execute(null);
             if (snapshot && Application.Current.Windows.OfType<MapExplorerWindow>().FirstOrDefault() is { } explorer)
-                await SnapshotMapExplorerAsync(explorer, args[s + 1]);
+            {
+                int k = Array.IndexOf(args, "--map-poe2");
+                if (k >= 0 && k + 1 < args.Length)
+                    await SnapshotPoe2ExplorerAsync(explorer, args[s + 1], args[k + 1] == "tablet");
+                else
+                    await SnapshotMapExplorerAsync(explorer, args[s + 1]);
+            }
         }
 
         if (snapshot)
@@ -67,6 +74,28 @@ internal static class DevTools
             atlas.MinText = "80";
         await Task.Delay(300);
         SaveSnapshot(window, Path.Combine(folder, "map-regex.png"));
+        window.Close();
+    }
+
+    // PoE2 경로석/서판: 서버를 PoE2 카카오로 바꿔 판매자를 찾고 정규식 화면(옵션 목록)을 저장한다.
+    // 조건은 건드리지 않고, 끝나면 원래 서버로 되돌린다(메인 창 서버 설정도 같이 돌아온다).
+    private static async Task SnapshotPoe2ExplorerAsync(MapExplorerWindow window, string folder, bool tablet)
+    {
+        Directory.CreateDirectory(folder);
+        var explorer = window.ViewModel;
+        var original = explorer.Server;
+        await Task.Delay(TimeSpan.FromSeconds(1));
+        await explorer.ChangeServerAsync(PoETradeSearch.Core.Trade.TradeServer.Kakao2);
+        if (explorer.TabletMode != tablet)
+            explorer.TabletMode = tablet;
+        await Task.Delay(TimeSpan.FromSeconds(3)); // 옵션 목록 불러오기
+        await explorer.FindSellersAsync();
+        var name = tablet ? "tablet" : "waystone";
+        SaveSnapshot(window, Path.Combine(folder, $"{name}-sellers.png"));
+        explorer.RegexTab = true;
+        await Task.Delay(300);
+        SaveSnapshot(window, Path.Combine(folder, $"{name}-regex.png"));
+        await explorer.ChangeServerAsync(original);
         window.Close();
     }
 

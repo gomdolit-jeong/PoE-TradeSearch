@@ -49,44 +49,70 @@ public sealed class MapModCatalog
     /// <param name="kakao">카카오 서버 거래소 옵션 데이터. 없으면 한글 문구 없이 만든다.</param>
     /// <param name="autoStarts">이 말로 시작하는 거래소 옵션도 지도 옵션으로 더한다(17티어 옵션 등). 비면 더하지 않는다.</param>
     /// <param name="autoExclude">이 말이 들어 있으면 자동으로 더하지 않는다(아틀라스 패시브, 갑충석 옵션 등).</param>
+    /// <param name="autoContains">이 말이 들어 있는 거래소 옵션도 더한다(PoE2 서판의 "in Map" 등).</param>
     public static MapModCatalog Build(IEnumerable<string> englishTexts, IReadOnlyList<StatDefinition> global,
                                       IReadOnlyList<StatDefinition>? kakao, IEnumerable<GameData.MapHeaderDefinition>? headers = null,
-                                      IReadOnlyList<string>? autoStarts = null, IReadOnlyList<string>? autoExclude = null)
+                                      IReadOnlyList<string>? autoStarts = null, IReadOnlyList<string>? autoExclude = null,
+                                      IReadOnlyList<string>? autoContains = null)
     {
         var explicitGlobal = global.Where(s => s.Type == "explicit").ToList();
         var idsByEnglish = explicitGlobal
             .GroupBy(s => s.Text)
             .ToDictionary(g => g.Key, g => g.Select(s => s.Id).Distinct().ToList());
+        // 한 id에 문구가 여럿일 수 있다(PoE2: "Area has ..."와 "Map has ..."). 두 서버 데이터는 순서가 같아서
+        // 같은 id 안에서 몇 번째인지로 짝을 맞춘다.
+        var koreanByEnglish = new Dictionary<string, string>();
         var koreanById = new Dictionary<string, string>();
-        foreach (var s in kakao ?? [])
-            if (s.Type == "explicit")
-                koreanById.TryAdd(s.Id, s.Text);
+        if (kakao is not null)
+        {
+            var koreanLists = kakao.Where(s => s.Type == "explicit").GroupBy(s => s.Id).ToDictionary(g => g.Key, g => g.Select(s => s.Text).ToList());
+            foreach (var group in explicitGlobal.GroupBy(s => s.Id))
+            {
+                if (!koreanLists.TryGetValue(group.Key, out var koreans))
+                    continue;
+                koreanById.TryAdd(group.Key, koreans[0]);
+                int i = 0;
+                foreach (var s in group)
+                {
+                    if (i < koreans.Count)
+                        koreanByEnglish.TryAdd(s.Text, koreans[i]);
+                    i++;
+                }
+            }
+        }
 
         // 자주 쓰는 옵션 먼저, 그다음 자동으로 모은 나머지 지도 옵션(한 줄짜리만).
-        var autoTexts = autoStarts is { Count: > 0 }
-            ? explicitGlobal.Select(s => s.Text)
-                .Where(t => !t.Contains('\n') && autoStarts.Any(p => t.StartsWith(p, StringComparison.Ordinal))
-                            && !(autoExclude ?? []).Any(x => t.Contains(x, StringComparison.Ordinal)))
-            : [];
+        bool Auto(string t) =>
+            !t.Contains('\n')
+            && ((autoStarts ?? []).Any(p => t.StartsWith(p, StringComparison.Ordinal))
+                || (autoContains ?? []).Any(p => t.Contains(p, StringComparison.Ordinal)))
+            && !(autoExclude ?? []).Any(x => t.Contains(x, StringComparison.Ordinal));
+        var autoTexts = explicitGlobal.Select(s => s.Text).Where(Auto);
         var mods = new List<MapModEntry>();
         foreach (var text in englishTexts.Concat(autoTexts).Distinct())
         {
             // 거래소 데이터에 없는 문구(시즌에 바뀐 옵션)는 건너뛴다.
             if (!idsByEnglish.TryGetValue(text, out var ids))
                 continue;
-            var korean = ids.Select(id => koreanById.GetValueOrDefault(id)).FirstOrDefault(t => t is not null);
+            var korean = koreanByEnglish.GetValueOrDefault(text)
+                         ?? ids.Select(id => koreanById.GetValueOrDefault(id)).FirstOrDefault(t => t is not null);
             mods.Add(new MapModEntry(text, korean, ids));
         }
 
-        var chosenIds = mods.SelectMany(m => m.StatIds).ToHashSet();
+        // 목록 밖 지도 줄: 고른 옵션과 글자가 겹치면 안 되는 줄들. 자동 수집 조건에 맞는 줄도 넣는다.
+        var chosenTexts = mods.Select(m => m.English).ToHashSet();
         var otherEnglish = new List<string>();
         var otherKorean = new List<string>();
         foreach (var s in explicitGlobal)
         {
-            if (chosenIds.Contains(s.Id) || !MapLikeStarts.Any(p => s.Text.StartsWith(p, StringComparison.Ordinal)))
+            if (chosenTexts.Contains(s.Text))
+                continue;
+            bool mapLike = MapLikeStarts.Concat(autoStarts ?? []).Any(p => s.Text.StartsWith(p, StringComparison.Ordinal))
+                           || (autoContains ?? []).Any(p => s.Text.Contains(p, StringComparison.Ordinal));
+            if (!mapLike)
                 continue;
             otherEnglish.Add(s.Text);
-            if (koreanById.GetValueOrDefault(s.Id) is { } k)
+            if (koreanByEnglish.GetValueOrDefault(s.Text) is { } k)
                 otherKorean.Add(k);
         }
         foreach (var h in headers ?? [])

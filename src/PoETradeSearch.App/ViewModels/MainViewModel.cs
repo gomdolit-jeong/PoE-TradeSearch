@@ -428,20 +428,50 @@ public sealed partial class MainViewModel : ObservableObject
             StatusText = "리그를 선택해야 지도 탐색기를 열 수 있습니다";
             return;
         }
-        if (SelectedServer.Game != GameVersion.Poe1)
-        {
-            StatusText = "지도 탐색기는 PoE1 거래소에서만 쓸 수 있습니다. 서버를 PoE1으로 바꿔 주세요";
-            return;
-        }
         var ctx = Current;
-        var vm = new MapExplorerViewModel(Settings, ctx.Api, league.Id, league.Text, CurrenciesFor(ctx.Server), LoadMapStatsAsync);
+        var vm = new MapExplorerViewModel(Settings, ctx.Api, league.Id, league.Text, CurrenciesFor(ctx.Server), LoadMapStatsAsync)
+        {
+            Leagues = Leagues.ToList(),
+            ServerChanged = OnMapServerChangedAsync,
+            LeagueChanged = OnMapLeagueChanged,
+        };
         MapExplorerRequested?.Invoke(vm);
     }
 
-    private async Task<(IReadOnlyList<StatDefinition> Global, IReadOnlyList<StatDefinition> Kakao)> LoadMapStatsAsync()
+    /// <summary>지도 탐색기에서 서버를 바꿨다: 메인 창 서버도 바꾸고, 그 서버에서 저장해 둔 리그를 고른다.</summary>
+    private async Task<MapExplorerTarget> OnMapServerChangedAsync(TradeServer server)
     {
-        var global = _servers[TradeServer.Global.Id];
-        var kakao = _servers[TradeServer.Kakao.Id];
+        var ctx = _servers[server.Id];
+        var leagues = await ctx.Api.GetLeaguesAsync();
+        if (leagues.Count == 0)
+            throw new InvalidOperationException("리그 목록이 비어 있습니다");
+        // 메인 창도 같은 서버로(리그는 LoadLeaguesAsync가 같은 규칙으로 고른다).
+        SelectedServer = server;
+        var league = leagues.FirstOrDefault(l => l.Id == LeagueSettingFor(server)) ?? leagues[0];
+        return new MapExplorerTarget(ctx.Api, leagues, league, CurrenciesFor(server));
+    }
+
+    /// <summary>지도 탐색기에서 리그를 바꿨다: 같은 서버면 메인 창 리그도 바꾼다(설정에 저장됨).</summary>
+    private void OnMapLeagueChanged(TradeServer server, League picked)
+    {
+        if (server == SelectedServer && Leagues.FirstOrDefault(l => l.Id == picked.Id) is { } same)
+        {
+            SelectedLeague = same;
+            return;
+        }
+        // 메인 창 리그 목록이 아직 바뀌는 중이면 설정에만 저장한다(목록을 다 받으면 이 리그를 고른다).
+        if (server.Game == GameVersion.Poe2)
+            Settings.Poe2League = picked.Id;
+        else
+            Settings.League = picked.Id;
+        Settings.Save();
+    }
+
+    /// <summary>지도 탐색기 옵션 목록에 쓸 두 서버(영문, 한글)의 거래소 옵션 데이터. PoE2는 trade2 데이터.</summary>
+    private async Task<(IReadOnlyList<StatDefinition> Global, IReadOnlyList<StatDefinition> Kakao)> LoadMapStatsAsync(GameVersion game)
+    {
+        var global = _servers[TradeServer.For(ClientLanguage.English, game).Id];
+        var kakao = _servers[TradeServer.For(ClientLanguage.Korean, game).Id];
         await global.GetMatcherAsync(); // 영문 문구가 기준이라 없으면 실패
         try { await kakao.GetMatcherAsync(); }
         catch { /* 한글 문구 없이 영문만 쓴다 */ }
