@@ -153,7 +153,7 @@ public sealed partial class ModFilterRow : ObservableObject
 /// </summary>
 public sealed partial class ChipViewModel : ObservableObject
 {
-    public enum ChipKind { Flag, Influence, Foulborn, MapReward }
+    public enum ChipKind { Flag, Influence, Foulborn, Vestigial, MapReward }
 
     public required ChipKind Kind { get; init; }
 

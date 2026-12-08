@@ -80,6 +80,9 @@ public sealed class TradeQueryOptions
     /// </summary>
     public bool? Foulborn { get; set; }
 
+    /// <summary>흔적 아이템: true = 흔적 아이템만, null = 상관없음. misc_filters.vestigial로 보낸다.</summary>
+    public bool? Vestigial { get; set; }
+
     /// <summary>발도 지도 완료 보상(고유 아이템 이름). map_filters.map_completion_reward로 보낸다.</summary>
     public string? MapReward { get; set; }
 
@@ -124,6 +127,7 @@ public sealed class TradeQueryOptions
             SocketColours = poe1 && item.SocketsOfColour('W') > 0 ? new SocketColours(null, null, null, item.SocketsOfColour('W')) : default,
             Corrupted = item.Rarity is ItemRarity.Unique or ItemRarity.Gem ? item.Corrupted : null,
             Foulborn = item.Rarity == ItemRarity.Unique && !item.Unidentified ? item.Foulborn : null,
+            Vestigial = item.Vestigial ? true : null,
             MapReward = item.MapReward,
             ItemLevelMin = ModDefaults.ClusterItemLevelMin(item),
             GemLevelMin = gem ? item.GemLevel : null,
@@ -221,6 +225,7 @@ public static class TradeQueryBuilder
             if (GameData.Current.Flag(id)?.TradeFilter is { } tradeFilter)
                 miscFilters[tradeFilter] = Option(true);
         if (options.Foulborn is { } foulborn) miscFilters["mutated"] = Option(foulborn);
+        if (options.Vestigial is { } vestigial) miscFilters["vestigial"] = Option(vestigial);
         if (miscFilters.Count > 0)
             filters["misc_filters"] = new JsonObject { ["filters"] = miscFilters };
 

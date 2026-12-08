@@ -29,7 +29,8 @@
     "foulborn": ["Foulborn ", "삿된 "],
     "synthesised": ["Synthesised ", "결합된 "],
     "superior": ["Superior ", "상급 "],
-    "foil": ["Foil ", "반짝이 "]
+    "foil": ["Foil ", "반짝이 "],
+    "vestigial": ["Vestigial ", "흔적 "]
   },
 
   "_modHeaders": "상세 복사(Ctrl+Alt+C)의 { ... } 줄에서 찾는 말",

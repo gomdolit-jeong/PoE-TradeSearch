@@ -104,6 +104,13 @@ public sealed partial class SearchViewModel : ObservableObject
                     : "삿된 버전은 옵션 하나가 다른 옵션으로 바뀌어 있어 따로 뺍니다. 끄면 같이 찾습니다",
                 IsChecked = true,
             });
+        if (defaults.Vestigial is not null)
+            AddChip(new ChipViewModel
+            {
+                Kind = ChipViewModel.ChipKind.Vestigial, Id = "vestigial", Label = "흔적 아이템만",
+                Tooltip = "흔적 고정 속성이 붙은 아이템만 찾습니다. 끄면 일반 아이템도 같이 찾습니다",
+                IsChecked = true,
+            });
         if (defaults.MapReward is { } reward)
             AddChip(new ChipViewModel
             {
@@ -457,6 +464,7 @@ public sealed partial class SearchViewModel : ObservableObject
                 case ChipViewModel.ChipKind.Flag: options.RequiredFlags.Add(chip.Id); break;
                 case ChipViewModel.ChipKind.Influence: options.Influences.Add(chip.Id); break;
                 case ChipViewModel.ChipKind.Foulborn: options.Foulborn = Item.Foulborn; break;
+                case ChipViewModel.ChipKind.Vestigial: options.Vestigial = true; break;
                 case ChipViewModel.ChipKind.MapReward: options.MapReward = Item.MapReward; break;
             }
         }

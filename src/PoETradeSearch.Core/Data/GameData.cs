@@ -23,8 +23,14 @@ public sealed class GameData
     public sealed record InfluenceDefinition(string Id, IReadOnlyList<string> Text, string Label);
 
     public sealed record PrefixDefinitions(IReadOnlyList<string> Foulborn, IReadOnlyList<string> Synthesised, IReadOnlyList<string> Superior,
-                                           IReadOnlyList<string>? Foil = null)
+                                           IReadOnlyList<string>? Foil = null, IReadOnlyList<string>? Vestigial = null)
     {
+        /// <summary>
+        /// 흔적 아이템 베이스 앞의 "흔적 "/"Vestigial "(흔적 고정 속성이 하나 더 붙은 아이템).
+        /// 거래소 베이스는 앞말 없는 이름이고 흔적 여부는 misc_filters.vestigial로 검색한다.
+        /// </summary>
+        public IReadOnlyList<string> Vestigial { get; init; } = Vestigial ?? [];
+
         /// <summary>발도 지도 보상 이름 앞의 "반짝이 "/"Foil "(성유물 버전). 거래소 보상 필터는 이름만 받는다.</summary>
         public IReadOnlyList<string> Foil { get; init; } = Foil ?? [];
     }

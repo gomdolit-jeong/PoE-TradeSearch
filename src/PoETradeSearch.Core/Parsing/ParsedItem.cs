@@ -126,6 +126,9 @@ public sealed class ParsedItem
     /// <summary>삿된 고유 아이템: 옵션 하나가 변이된 옵션으로 바뀌었다. <see cref="Name"/>에서는 앞말을 뗀다.</summary>
     public bool Foulborn { get; set; }
 
+    /// <summary>흔적 아이템: 베이스 앞에 "흔적 "이 붙고 흔적 고정 속성이 있다. <see cref="BaseType"/>에서는 앞말을 뗀다.</summary>
+    public bool Vestigial { get; set; }
+
     /// <summary>쉐이퍼/엘더/정복자 영향력: "shaper", "elder", "crusader", "hunter", "redeemer", "warlord".</summary>
     public List<string> Influences { get; } = [];
 

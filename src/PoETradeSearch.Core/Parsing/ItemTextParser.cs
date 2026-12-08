@@ -271,6 +271,17 @@ public static partial class ItemTextParser
             && GameData.StripPrefix(superior, GameData.Current.NamePrefixes.Superior) is { } plainSuperior)
             item.BaseType = plainSuperior;
 
+        // "흔적 용사의 연모양 방패" / "Vestigial ...": 거래소 베이스는 "용사의 연모양 방패"이고
+        // 흔적 아이템은 별도 필터로 검색한다. 점술 카드 "흔적 없음" 같은 이름은 건드리지 않도록 장비 희귀도만 본다.
+        if (item.Rarity is ItemRarity.Normal or ItemRarity.Magic or ItemRarity.Rare or ItemRarity.Unique
+            && item.BaseType is { } vestigialBase
+            && GameData.StripPrefix(vestigialBase, GameData.Current.NamePrefixes.Vestigial) is { Length: > 0 } plainVestigial)
+        {
+            item.DisplayBaseType = vestigialBase;
+            item.BaseType = plainVestigial;
+            item.Vestigial = true;
+        }
+
         // "결합된 철제 반지" / "Synthesised Iron Ring": 거래소는 베이스를 "철제 반지"로 알고
         // 결합된 아이템은 별도 필터로 검색한다.
         if (item.BaseType is { } baseType && GameData.StripPrefix(baseType, GameData.Current.NamePrefixes.Synthesised) is { } plainBase)

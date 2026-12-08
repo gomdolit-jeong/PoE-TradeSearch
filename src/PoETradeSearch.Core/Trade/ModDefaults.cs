@@ -63,6 +63,10 @@ public static class ModDefaults
         if (type == ModType.Implicit && GameData.Current.ClassRule(item.ItemClass)?.CheckImplicits == true)
             return true;
 
+        // 흔적 아이템의 흔적 고정 속성은 아이템마다 달라서 그걸 보고 산다.
+        if (type == ModType.Implicit && item.Vestigial)
+            return true;
+
         // 바알 오브로 붙은 내재 옵션은 드물고, 무엇이 붙었는지로 값이 정해진다.
         if (type == ModType.Implicit && match.Source.Any(m => m.FromCorruption))
             return true;
