@@ -78,7 +78,7 @@
                                 <TextBlock Text="옵션 개수" Style="{StaticResource FieldLabel}" />
                                 <ComboBox Width="130" ItemsSource="{Binding ModCountOptions}" SelectedItem="{Binding SelectedModCount}" Margin="0,0,16,6" />
                             </StackPanel>
-                            <StackPanel Orientation="Horizontal" Visibility="{Binding HasTier, Converter={StaticResource BoolToVis}}">
+                            <StackPanel Orientation="Horizontal" Visibility="{Binding ShowTier, Converter={StaticResource BoolToVis}}">
                                 <TextBlock Text="{Binding TierLabel}" Style="{StaticResource FieldLabel}" />
                                 <TextBox Width="44" Text="{Binding TierMinText, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,4,6" />
                                 <TextBlock Text="~" Style="{StaticResource FieldLabel}" Margin="0,0,4,0" />

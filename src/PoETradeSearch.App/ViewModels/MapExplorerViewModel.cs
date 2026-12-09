@@ -150,6 +150,9 @@ public sealed partial class MapExplorerViewModel : ObservableObject
     public string ItemWord => _data.ItemWord;
     public bool HasModCount => _data.ModCounts.Count > 0;
     public bool HasTier => _data.HasTier;
+
+    /// <summary>등급 칸을 보일지. 베이스(악몽 지도 등)를 고르면 등급이 하나로 정해지므로 숨긴다.</summary>
+    public bool ShowTier => HasTier && SelectedBaseType?.Value is null;
     public bool HasFoilFilter => _data.FoilFilter;
     public bool HasBaseTypes => _data.BaseTypes.Count > 0;
     public bool HasHeaders => _data.Headers.Count > 0;
@@ -226,7 +229,7 @@ public sealed partial class MapExplorerViewModel : ObservableObject
 
         foreach (var name in new[]
                  {
-                     nameof(Kind), nameof(IsPoe2), nameof(TabletMode), nameof(ItemWord), nameof(HasModCount), nameof(HasTier),
+                     nameof(Kind), nameof(IsPoe2), nameof(TabletMode), nameof(ItemWord), nameof(HasModCount), nameof(HasTier), nameof(ShowTier),
                      nameof(HasFoilFilter), nameof(HasBaseTypes), nameof(HasHeaders), nameof(SellerUsesWantMods), nameof(TierLabel), nameof(SellerTabText), nameof(SellerFooterText),
                      nameof(SellerWantNote), nameof(AvoidCount), nameof(WantCount),
                  })
@@ -380,9 +383,9 @@ public sealed partial class MapExplorerViewModel : ObservableObject
 
     [ObservableProperty] private IReadOnlyList<Choice<int>> _modCountOptions = [];
 
-    /// <summary>판매자 찾기의 베이스(서판 종류). 값은 영문 이름, null이면 전체.</summary>
+    /// <summary>판매자 찾기의 베이스(서판 종류, PoE1 악몽 지도). 값은 영문 이름, null이면 전체.</summary>
     [ObservableProperty] private IReadOnlyList<Choice<string?>> _baseTypeOptions = [];
-    [ObservableProperty] private Choice<string?>? _selectedBaseType;
+    [ObservableProperty] [NotifyPropertyChangedFor(nameof(ShowTier))] private Choice<string?>? _selectedBaseType;
 
     public IReadOnlyList<Choice<TradeMode>> ModeOptions { get; } =
     [
@@ -423,8 +426,9 @@ public sealed partial class MapExplorerViewModel : ObservableObject
             // 카카오 거래소는 한글 이름, 글로벌은 영문 이름으로 찾는다.
             BaseType = baseType is null ? null : _api.Server.Language == ClientLanguage.Korean ? baseType.Ko : baseType.En,
             ModCount = HasModCount && SelectedModCount?.Value > 0 ? SelectedModCount.Value : null,
-            TierMin = HasTier ? ParseInt(TierMinText) : null,
-            TierMax = HasTier ? ParseInt(TierMaxText) : null,
+            // 악몽 지도는 거래소에서 모두 16티어라, 17티어 등을 적어 두면 0건이 된다. 베이스를 고르면 등급 조건을 뺀다.
+            TierMin = ShowTier ? ParseInt(TierMinText) : null,
+            TierMax = ShowTier ? ParseInt(TierMaxText) : null,
             Corrupted = SelectedCorrupted?.Value,
             ExcludeValdo = HasFoilFilter && ExcludeValdo,
             Mode = SelectedMode?.Value ?? TradeMode.InstantAndInPerson,

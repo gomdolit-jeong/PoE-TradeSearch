@@ -125,4 +125,25 @@ public class MapExplorerServerTests
         Assert.Equal("map.tablet", query["filters"]!["type_filters"]!["filters"]!["category"]!["option"]!.GetValue<string>());
         Assert.Null(query["filters"]!["map_filters"]);
     }
+    [Fact]
+    public void Poe1_nightmare_maps_search_by_type_without_tier()
+    {
+        var settings = new AppSettings();
+        settings.MapExplorer.BaseType = "Nightmare Map";
+        settings.MapExplorer.TierMin = 17;
+        var vm = new MapExplorerViewModel(settings, new FakeApi(TradeServer.Kakao), Covens.Id, Covens.Text, CurrencyCatalog.Empty,
+            _ => Task.FromResult<(IReadOnlyList<StatDefinition>, IReadOnlyList<StatDefinition>)>(([], [])));
+
+        Assert.True(vm.HasBaseTypes);
+        Assert.Equal("악몽 지도", vm.SelectedBaseType!.Text);
+        // 악몽 지도는 거래소에서 모두 16티어라 등급 칸을 숨기고 조건에서도 뺀다.
+        Assert.False(vm.ShowTier);
+        var query = vm.BuildSellerSearch().BuildQuery()["query"]!;
+        Assert.Equal("악몽 지도", query["type"]!.GetValue<string>());
+        Assert.Null(query["filters"]!["map_filters"]?["filters"]?["map_tier"]);
+
+        vm.SelectedBaseType = vm.BaseTypeOptions[0];
+        Assert.True(vm.ShowTier);
+        Assert.Null(vm.BuildSellerSearch().BuildQuery()["query"]!["type"]);
+    }
 }
