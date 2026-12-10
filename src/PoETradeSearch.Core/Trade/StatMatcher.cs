@@ -243,6 +243,12 @@ public sealed partial class StatMatcher
                 if (c.TryExtract(input) is { } extracted)
                     matching.Add((c, extracted.Values, extracted.Ordinals));
             }
+            // 거래소에 값이 1일 때 글자로만 있는 stat("전기불꽃이 투사체 1개 추가 발사")에
+            // 예전 아이템의 다른 값("... 3개 추가 발사")을 맞춘다. 값은 그 숫자로 검색한다.
+            if (matching.Count == 0)
+                foreach (var c in candidates)
+                    if (c.TryExtractOneAsValue(input) is { } extracted)
+                        matching.Add((c, extracted.Values, extracted.Ordinals));
             if (matching.Count == 0)
                 continue;
 
@@ -275,7 +281,8 @@ public sealed partial class StatMatcher
     /// 아이템 글자를 stat 글자에 맞추는 정규식: "#"는 숫자를 잡고, 글자 안 숫자는 정확히 같아야 하며,
     /// "+"/"-" 부호는 있어도 없어도 되어 "-5% to Fire Resistance"도 "+#% to Fire Resistance"에 맞는다.
     /// </summary>
-    private static Regex BuildRegex(string statText)
+    /// <param name="oneAsValue">글자 안의 "1"도 "#"처럼 숫자를 잡는다("#"가 없는 stat에만 쓴다).</param>
+    private static Regex BuildRegex(string statText, bool oneAsValue = false)
     {
         var pattern = new System.Text.StringBuilder("^");
         int last = 0;
@@ -283,7 +290,7 @@ public sealed partial class StatMatcher
         {
             pattern.Append(Regex.Escape(statText[last..m.Index]));
             var token = m.Value.TrimStart('+', '-');
-            pattern.Append(token == "#"
+            pattern.Append(token == "#" || (oneAsValue && token == "1")
                 ? @"([+-]?\d+(?:\.\d+)?)"
                 : @"[+-]?" + Regex.Escape(token));
             last = m.Index + m.Length;
@@ -296,6 +303,7 @@ public sealed partial class StatMatcher
     private sealed class Candidate(StatDefinition stat)
     {
         private Regex? _regex;
+        private Regex? _oneAsValueRegex;
 
         public StatDefinition Stat { get; } = stat;
 
@@ -303,10 +311,23 @@ public sealed partial class StatMatcher
         /// "#" 값들과, 각 값이 글자의 몇 번째 숫자인지(글자 안 숫자까지 모두 센다).
         /// 그래야 아이템 줄에서 맞는 티어 범위를 찾을 수 있다.
         /// </summary>
-        public (List<double> Values, List<int> Ordinals)? TryExtract(string text)
+        public (List<double> Values, List<int> Ordinals)? TryExtract(string text) =>
+            Extract(_regex ??= BuildRegex(Stat.Text), text);
+
+        /// <summary>
+        /// "#"가 없고 글자에 "1"이 있는 stat만: 그 "1"을 값 자리로 보고 맞춘다.
+        /// 거래소가 값 1일 때의 글자만 주는 stat(예전 인챈트 등)에 다른 값의 줄을 맞추려는 것.
+        /// </summary>
+        public (List<double> Values, List<int> Ordinals)? TryExtractOneAsValue(string text)
         {
-            _regex ??= BuildRegex(Stat.Text);
-            var m = _regex.Match(text);
+            if (Stat.Text.Contains('#') || !NumberOrPlaceholderRegex().Matches(Stat.Text).Any(m => m.Value.TrimStart('+', '-') == "1"))
+                return null;
+            return Extract(_oneAsValueRegex ??= BuildRegex(Stat.Text, oneAsValue: true), text);
+        }
+
+        private static (List<double> Values, List<int> Ordinals)? Extract(Regex regex, string text)
+        {
+            var m = regex.Match(text);
             if (!m.Success)
                 return null;
             var numbers = NumberOnlyRegex().Matches(text);
