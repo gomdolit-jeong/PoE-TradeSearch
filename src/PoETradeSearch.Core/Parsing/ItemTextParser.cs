@@ -378,7 +378,12 @@ public static partial class ItemTextParser
         if (section.Any(l => GameData.Current.UsageHints.Any(h => l.StartsWith(h, StringComparison.Ordinal))))
             return false;
 
-        // 설명 문구는 고유 아이템에만 있으므로 다른 희귀도는 남은 구역이 모두 옵션이다.
+        // 큰따옴표로 감싼 구역은 설명 문구다. 희귀 아이템에도 붙는다("새로운 계곡, ... 받아들였다.").
+        // 옵션 줄은 따옴표로 시작하지 않는다.
+        if (section[0].StartsWith('"') && section[^1].EndsWith('"'))
+            return false;
+
+        // 그 밖의 설명 문구는 고유 아이템에만 있으므로 다른 희귀도는 남은 구역이 모두 옵션이다.
         if (item.Rarity != ItemRarity.Unique)
             return true;
 
