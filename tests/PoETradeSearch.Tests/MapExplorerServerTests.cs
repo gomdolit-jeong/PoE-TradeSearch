@@ -134,7 +134,13 @@ public class MapExplorerServerTests
         var vm = new MapExplorerViewModel(settings, new FakeApi(TradeServer.Kakao), Covens.Id, Covens.Text, CurrencyCatalog.Empty,
             _ => Task.FromResult<(IReadOnlyList<StatDefinition>, IReadOnlyList<StatDefinition>)>(([], [])));
 
-        Assert.True(vm.HasBaseTypes);
+        // 지도는 콤보 상자 대신 '악몽 지도 판매자 찾기' 탭으로 고른다.
+        Assert.True(vm.HasBaseTypeTab);
+        Assert.False(vm.ShowBaseTypeCombo);
+        Assert.Equal("악몽 지도 판매자 찾기", vm.BaseTypeTabText);
+        Assert.True(vm.BaseTypeTab);
+        Assert.False(vm.SellerTab);
+        Assert.False(vm.ShowFoilFilter);
         Assert.Equal("악몽 지도", vm.SelectedBaseType!.Text);
         // 악몽 지도는 거래소에서 모두 16티어라 등급 칸을 숨기고 조건에서도 뺀다.
         Assert.False(vm.ShowTier);
@@ -142,8 +148,15 @@ public class MapExplorerServerTests
         Assert.Equal("악몽 지도", query["type"]!.GetValue<string>());
         Assert.Null(query["filters"]!["map_filters"]?["filters"]?["map_tier"]);
 
-        vm.SelectedBaseType = vm.BaseTypeOptions[0];
+        vm.SellerTab = true;
+        Assert.False(vm.BaseTypeTab);
         Assert.True(vm.ShowTier);
+        Assert.True(vm.ShowFoilFilter);
         Assert.Null(vm.BuildSellerSearch().BuildQuery()["query"]!["type"]);
+
+        vm.RegexTab = true;
+        vm.BaseTypeTab = true;
+        Assert.False(vm.RegexTab);
+        Assert.Equal("Nightmare Map", vm.SelectedBaseType!.Value);
     }
 }

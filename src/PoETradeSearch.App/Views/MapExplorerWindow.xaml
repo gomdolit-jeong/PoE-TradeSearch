@@ -60,7 +60,9 @@
                     <Rectangle Width="1" Fill="{StaticResource Border}" Margin="14,4,0,4" />
                 </StackPanel>
                 <RadioButton Style="{StaticResource Segment}" GroupName="Tab" Content="{Binding SellerTabText}" FontSize="13.5"
-                             IsChecked="{Binding RegexTab, Converter={StaticResource Not}}" />
+                             IsChecked="{Binding SellerTab}" />
+                <RadioButton Style="{StaticResource Segment}" GroupName="Tab" Content="{Binding BaseTypeTabText}" FontSize="13.5" Margin="6,0,0,0"
+                             IsChecked="{Binding BaseTypeTab}" Visibility="{Binding HasBaseTypeTab, Converter={StaticResource BoolToVis}}" />
                 <RadioButton Style="{StaticResource Segment}" GroupName="Tab" Content="정규식 만들기" FontSize="13.5" Margin="6,0,0,0"
                              IsChecked="{Binding RegexTab}" />
             </StackPanel>
@@ -73,7 +75,7 @@
                     <StackPanel>
                         <WrapPanel>
                             <ComboBox Width="170" ItemsSource="{Binding BaseTypeOptions}" SelectedItem="{Binding SelectedBaseType}" Margin="0,0,16,6"
-                                      Visibility="{Binding HasBaseTypes, Converter={StaticResource BoolToVis}}" />
+                                      Visibility="{Binding ShowBaseTypeCombo, Converter={StaticResource BoolToVis}}" />
                             <StackPanel Orientation="Horizontal" Visibility="{Binding HasModCount, Converter={StaticResource BoolToVis}}">
                                 <TextBlock Text="옵션 개수" Style="{StaticResource FieldLabel}" />
                                 <ComboBox Width="130" ItemsSource="{Binding ModCountOptions}" SelectedItem="{Binding SelectedModCount}" Margin="0,0,16,6" />
@@ -88,7 +90,7 @@
                             <ComboBox Width="170" ItemsSource="{Binding ModeOptions}" SelectedItem="{Binding SelectedMode}" Margin="0,0,16,6" />
                             <CheckBox Content="발도 지도 제외" IsChecked="{Binding ExcludeValdo}" VerticalAlignment="Center" Margin="0,0,0,6"
                                       ToolTip="반짝이 지도(발도 지도)를 뺍니다. 거래소의 '반짝이 변형: 없음' 조건입니다."
-                                      Visibility="{Binding HasFoilFilter, Converter={StaticResource BoolToVis}}" />
+                                      Visibility="{Binding ShowFoilFilter, Converter={StaticResource BoolToVis}}" />
                         </WrapPanel>
                         <!-- 서판: 정규식 화면에서 고른 '원하는 옵션'을 판매자 찾기에도 쓴다 -->
                         <TextBlock Text="{Binding SellerWantNote}" Foreground="{StaticResource TextMuted}" FontSize="12" Margin="0,0,0,6"

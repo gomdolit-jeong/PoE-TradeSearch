@@ -154,7 +154,42 @@ public sealed partial class MapExplorerViewModel : ObservableObject
     /// <summary>등급 칸을 보일지. 베이스(악몽 지도 등)를 고르면 등급이 하나로 정해지므로 숨긴다.</summary>
     public bool ShowTier => HasTier && SelectedBaseType?.Value is null;
     public bool HasFoilFilter => _data.FoilFilter;
+
+    /// <summary>발도 지도 제외를 보일지. 악몽 지도에는 반짝이 변형이 없어 숨긴다.</summary>
+    public bool ShowFoilFilter => HasFoilFilter && SelectedBaseType?.Value is null;
     public bool HasBaseTypes => _data.BaseTypes.Count > 0;
+
+    /// <summary>
+    /// PoE1 지도는 베이스가 악몽 지도 하나뿐이라 콤보 상자 대신 탭으로 고른다.
+    /// 서판처럼 종류가 여럿이면 콤보 상자로 고른다.
+    /// </summary>
+    public bool HasBaseTypeTab => _kind == MapKind.Map && _data.BaseTypes.Count == 1;
+    public bool ShowBaseTypeCombo => HasBaseTypes && !HasBaseTypeTab;
+    public string BaseTypeTabText => HasBaseTypeTab ? $"{_data.BaseTypes[0].Ko} 판매자 찾기" : "";
+
+    /// <summary>판매자 찾기 탭(베이스 전체). 탭 라디오 버튼이 쓴다.</summary>
+    public bool SellerTab
+    {
+        get => !RegexTab && SelectedBaseType?.Value is null;
+        set
+        {
+            if (!value) return;
+            RegexTab = false;
+            SelectedBaseType = BaseTypeOptions.FirstOrDefault();
+        }
+    }
+
+    /// <summary>베이스(악몽 지도) 판매자 찾기 탭.</summary>
+    public bool BaseTypeTab
+    {
+        get => !RegexTab && SelectedBaseType?.Value is not null;
+        set
+        {
+            if (!value || !HasBaseTypeTab) return;
+            RegexTab = false;
+            SelectedBaseType = BaseTypeOptions.ElementAtOrDefault(1);
+        }
+    }
     public bool HasHeaders => _data.Headers.Count > 0;
     public bool SellerUsesWantMods => _data.SellerUsesWantMods;
     public string TierLabel => $"{_data.ItemWord} 등급";
@@ -229,7 +264,8 @@ public sealed partial class MapExplorerViewModel : ObservableObject
 
         foreach (var name in new[]
                  {
-                     nameof(Kind), nameof(IsPoe2), nameof(TabletMode), nameof(ItemWord), nameof(HasModCount), nameof(HasTier), nameof(ShowTier),
+                     nameof(Kind), nameof(IsPoe2), nameof(TabletMode), nameof(ItemWord), nameof(HasModCount), nameof(HasTier), nameof(ShowTier), nameof(ShowFoilFilter),
+                     nameof(HasBaseTypeTab), nameof(ShowBaseTypeCombo), nameof(BaseTypeTabText), nameof(SellerTab), nameof(BaseTypeTab),
                      nameof(HasFoilFilter), nameof(HasBaseTypes), nameof(HasHeaders), nameof(SellerUsesWantMods), nameof(TierLabel), nameof(SellerTabText), nameof(SellerFooterText),
                      nameof(SellerWantNote), nameof(AvoidCount), nameof(WantCount),
                  })
@@ -338,7 +374,7 @@ public sealed partial class MapExplorerViewModel : ObservableObject
     }
 
     /// <summary>false = 판매자 찾기 화면, true = 정규식 화면.</summary>
-    [ObservableProperty] private bool _regexTab;
+    [ObservableProperty] [NotifyPropertyChangedFor(nameof(SellerTab), nameof(BaseTypeTab))] private bool _regexTab;
 
     /// <summary>클립보드에 글자를 넣는다. 테스트에서는 바꿔 끼운다.</summary>
     public Action<string> SetClipboard { get; set; } = text => System.Windows.Clipboard.SetText(text);
@@ -385,7 +421,8 @@ public sealed partial class MapExplorerViewModel : ObservableObject
 
     /// <summary>판매자 찾기의 베이스(서판 종류, PoE1 악몽 지도). 값은 영문 이름, null이면 전체.</summary>
     [ObservableProperty] private IReadOnlyList<Choice<string?>> _baseTypeOptions = [];
-    [ObservableProperty] [NotifyPropertyChangedFor(nameof(ShowTier))] private Choice<string?>? _selectedBaseType;
+    [ObservableProperty] [NotifyPropertyChangedFor(nameof(ShowTier), nameof(ShowFoilFilter), nameof(SellerTab), nameof(BaseTypeTab))]
+    private Choice<string?>? _selectedBaseType;
 
     public IReadOnlyList<Choice<TradeMode>> ModeOptions { get; } =
     [
@@ -430,7 +467,7 @@ public sealed partial class MapExplorerViewModel : ObservableObject
             TierMin = ShowTier ? ParseInt(TierMinText) : null,
             TierMax = ShowTier ? ParseInt(TierMaxText) : null,
             Corrupted = SelectedCorrupted?.Value,
-            ExcludeValdo = HasFoilFilter && ExcludeValdo,
+            ExcludeValdo = ShowFoilFilter && ExcludeValdo,
             Mode = SelectedMode?.Value ?? TradeMode.InstantAndInPerson,
             WantAll = WantAll,
         };
