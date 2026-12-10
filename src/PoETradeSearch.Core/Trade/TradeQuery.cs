@@ -105,6 +105,9 @@ public sealed class TradeQueryOptions
     /// <summary>변형 젬: 기본 젬과 구분자(<see cref="GemCatalog"/> 참고).</summary>
     public GemCatalog.GemType? TransfiguredGem { get; set; }
 
+    /// <summary>거래소에 적힌 고유 이름(끝에 공백이 붙은 것 등, <see cref="GemCatalog"/> 참고). null이면 아이템 이름 그대로.</summary>
+    public string? UniqueName { get; set; }
+
     /// <summary>false = 싼 순서(기본), true = 최근에 올린 순서.</summary>
     public bool NewestFirst { get; set; }
 
@@ -133,6 +136,7 @@ public sealed class TradeQueryOptions
             GemLevelMin = gem ? item.GemLevel : null,
             QualityMin = gem && item.Quality > 0 ? item.Quality : null,
             TransfiguredGem = gem ? gems?.FindTransfigured(item.BaseType) : null,
+            UniqueName = item.Rarity == ItemRarity.Unique ? gems?.FindUniqueName(item.Name) : null,
         };
         options.Influences.AddRange(item.Influences);
         // 거래소 필터가 있는 표시(분열, 결합, 총주교, 포식자, 새 시즌 표시)는 모두 기본으로 유지한다.
@@ -168,7 +172,7 @@ public static class TradeQueryBuilder
         switch (item.Rarity)
         {
             case ItemRarity.Unique when item.Name is not null:
-                query["name"] = item.Name;
+                query["name"] = options.UniqueName ?? item.Name;
                 if (item.BaseType is not null) query["type"] = item.BaseType;
                 break;
 

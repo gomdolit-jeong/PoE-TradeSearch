@@ -23,6 +23,7 @@ public sealed partial class SearchViewModel : ObservableObject
     private readonly CurrencyCatalog _currencies;
     private string _league;
     private readonly GemCatalog.GemType? _transfiguredGem;
+    private readonly string? _uniqueName;
     private readonly string? _magicBaseType;
     private Task<ExchangePrices>? _rates;
     private readonly string? _exchangeId;
@@ -49,6 +50,7 @@ public sealed partial class SearchViewModel : ObservableObject
 
         var defaults = TradeQueryOptions.DefaultsFor(item, gems);
         _transfiguredGem = defaults.TransfiguredGem;
+        _uniqueName = defaults.UniqueName;
         _magicBaseType = item.Rarity == ItemRarity.Magic ? gems?.FindBaseIn(item.BaseType) : null;
 
         // 머리 부분
@@ -455,6 +457,7 @@ public sealed partial class SearchViewModel : ObservableObject
                 ? new SocketColours(ParseInt(SocketRedText), ParseInt(SocketGreenText), ParseInt(SocketBlueText), ParseInt(SocketWhiteText))
                 : default,
             TransfiguredGem = _transfiguredGem,
+            UniqueName = _uniqueName,
             NewestFirst = NewestFirst,
         };
         foreach (var chip in Chips.Where(c => c.IsChecked))
