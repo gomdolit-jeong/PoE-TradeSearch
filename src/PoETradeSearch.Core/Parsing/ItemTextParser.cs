@@ -106,6 +106,7 @@ public static partial class ItemTextParser
                 bool fracturedHeader = false;
                 bool craftedHeader = false;
                 var affix = ModAffix.Unknown;
+                int? tier = null;
                 foreach (var line in section)
                 {
                     // 상세 복사의 머리 줄은 그 아래 줄(들)을 설명한다. 내재 옵션 줄은 거기서
@@ -124,6 +125,8 @@ public static partial class ItemTextParser
                         affix = GameData.ContainsAny(headerName, headers.Prefix) ? ModAffix.Prefix
                               : GameData.ContainsAny(headerName, headers.Suffix) ? ModAffix.Suffix
                               : ModAffix.Unknown;
+                        var tierMatch = TierRegex.Match(line);
+                        tier = tierMatch.Success ? int.Parse(tierMatch.Groups[1].Value) : null;
                         continue;
                     }
                     // 옵션 아래의 도움말: ("능력치"는 힘, 민첩, 지능입니다), (Attributes are Strength, ...)
@@ -145,6 +148,8 @@ public static partial class ItemTextParser
                         mod = mod with { Mutated = true };
                     if (affix != ModAffix.Unknown && mod.Type is not (ModType.Implicit or ModType.Enchant or ModType.Rune))
                         mod = mod with { Affix = affix };
+                    if (tier is not null)
+                        mod = mod with { Tier = tier };
                     item.Mods.Add(mod);
                     // 룬 옵션 구역(PoE2)은 고정 옵션처럼 직접 옵션 앞에 온다.
                     hasExplicit |= mod.Type is not (ModType.Implicit or ModType.Enchant or ModType.Rune);
@@ -159,6 +164,10 @@ public static partial class ItemTextParser
 
         return item;
     }
+
+    // 상세 복사 머리 줄의 등급: "(등급: 1)", "(Tier: 1)". 제작 옵션의 "(단계: 4)"/"(Rank: 4)"는 다른 뜻이라 뺀다.
+    private static readonly System.Text.RegularExpressions.Regex TierRegex =
+        new(@"\((?:등급|Tier):\s*(\d+)\)", System.Text.RegularExpressions.RegexOptions.Compiled);
 
     private static readonly string[] UnscalableTails = ["— 변경이 불가능한 값", "— Unscalable Value"];
 

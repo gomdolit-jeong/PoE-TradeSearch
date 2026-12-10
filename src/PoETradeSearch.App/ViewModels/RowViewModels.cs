@@ -79,7 +79,11 @@ public sealed partial class ModFilterRow : ObservableObject
                 return "거래소에서 찾을 수 없는 옵션이라 검색에 쓸 수 없습니다";
             var hints = new List<string>();
             if (Match.SearchRange is { } range && !ModDefaults.UseExactValue(Match))
-                hints.Add($"현재 {Format(Match.SearchValue ?? 0)} · 이 티어 범위 {Format(range.Min)}~{Format(range.Max)}");
+            {
+                // 상세 복사 머리 줄에 등급이 있으면 "1등급 범위", 없으면(고정 옵션 등) 그냥 "범위".
+                var tierText = Match.Source[0].Tier is { } tier ? $"{tier}등급 범위" : "범위";
+                hints.Add($"({tierText} {Format(range.Min)}~{Format(range.Max)})"); // 현재 수치는 옵션 글자에 이미 보인다
+            }
             if (Match.Values.Count > 1)
                 hints.Add($"{string.Join(" ~ ", Match.Values.Select(Format))}의 평균값 {Format(Match.SearchValue!.Value)}(으)로 검색합니다");
             if (IsFracturedMod)

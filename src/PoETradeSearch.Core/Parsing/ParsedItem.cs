@@ -60,6 +60,9 @@ public sealed record ItemMod(string Text, string Template, IReadOnlyList<double>
 
     /// <summary>접두어/접미어. 일반 복사(Ctrl+C)와 고유 옵션은 알 수 없다(Unknown).</summary>
     public ModAffix Affix { get; init; }
+
+    /// <summary>상세 복사 머리 줄의 등급: "(등급: 1)" / "(Tier: 1)" → 1. 없으면 null.</summary>
+    public int? Tier { get; init; }
 }
 
 public readonly record struct ValueRange(double Min, double Max);
