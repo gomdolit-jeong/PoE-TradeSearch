@@ -12,6 +12,9 @@ public static class TradeDataCache
 {
     private static readonly TimeSpan MaxCacheAge = TimeSpan.FromDays(1);
 
+    /// <summary>거래소에서 새로 받았을 때의 출처 설명.</summary>
+    public const string FreshSource = "새로 받음";
+
     public static string CacheDirectory { get; } =
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "PoETradeSearch");
 
@@ -38,7 +41,7 @@ public static class TradeDataCache
                 throw new FormatException("거래소 응답 형식이 예상과 다릅니다.");
             Directory.CreateDirectory(CacheDirectory);
             await File.WriteAllTextAsync(path, json, ct);
-            return (json, "새로 받음");
+            return (json, FreshSource);
         }
         catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or FormatException)
         {

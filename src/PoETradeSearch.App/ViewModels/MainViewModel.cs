@@ -360,6 +360,13 @@ public sealed partial class MainViewModel : ObservableObject
             try
             {
                 matches = (await ctx.GetMatcherAsync()).Match(item);
+                // 못 찾은 옵션이 있고 데이터가 1시간 넘었으면 거래소에서 새로 받아 다시 맞춰 본다(시즌 시작 직후 대비).
+                if (matches.Any(m => !m.IsMatched) && ctx.IsStatsStale)
+                {
+                    StatusText = "못 찾은 옵션이 있어 거래소 옵션 데이터를 새로 받는 중...";
+                    if (await ctx.RefreshIfStaleAsync() is { } fresh)
+                        matches = fresh.Match(item);
+                }
             }
             catch (Exception ex)
             {

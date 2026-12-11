@@ -21,6 +21,12 @@ public sealed class ServerContext
     private Task<LeagueCheck>? _leagueTask;
     private bool _newLeagueTaken;
 
+    /// <summary>지금 쓰는 옵션 데이터를 거래소에서 받은 때(캐시 파일 시각). 다시 받기 판단에 쓴다.</summary>
+    private DateTime _statsTimeUtc = DateTime.UtcNow;
+
+    /// <summary>못 찾은 옵션이 있을 때 데이터를 다시 받는 최소 간격.</summary>
+    private static readonly TimeSpan StaleRefreshInterval = TimeSpan.FromHours(1);
+
     public ServerContext(HttpClient http, TradeServer server)
     {
         Server = server;
@@ -120,12 +126,13 @@ public sealed class ServerContext
     {
         try
         {
-            var (json, source) = await TradeDataCache.GetAsync(Http, Server.StatsUrl, $"stats-{Server.Id}.json",
+            var (json, source) = await TradeDataCache.GetAsync(Http, Server.StatsUrl, StatsFileName,
                 j => TradeDataCache.TryParse(j, TradeStatsLoader.Parse), await NewSeasonAsync());
             var stats = await Task.Run(() => TradeStatsLoader.Parse(json));
             var matcher = await Task.Run(() => new StatMatcher(stats));
             Stats = stats;
             Matcher = matcher;
+            _statsTimeUtc = StatsFileTimeUtc();
             StatusText = $"{matcher.StatCount:N0}개 ({source})";
             Log.Info($"{Server.Id} 옵션 데이터: {StatusText}");
             return matcher;
@@ -136,6 +143,64 @@ public sealed class ServerContext
             Log.Error($"{Server.Id} 옵션 데이터 로드 실패", ex);
             _matcherTask = null; // 다음 아이템에서 다시 시도할 수 있게
             throw;
+        }
+    }
+
+    private string StatsFileName => $"stats-{Server.Id}.json";
+
+    private DateTime StatsFileTimeUtc()
+    {
+        var info = new FileInfo(Path.Combine(TradeDataCache.CacheDirectory, StatsFileName));
+        return info.Exists ? info.LastWriteTimeUtc : DateTime.UtcNow;
+    }
+
+    /// <summary>못 찾은 옵션이 있을 때 다시 받을 만큼 데이터가 오래됐는지(1시간).</summary>
+    public bool IsStatsStale => Matcher is not null && DateTime.UtcNow - _statsTimeUtc >= StaleRefreshInterval;
+
+    /// <summary>
+    /// 못 찾은 옵션이 있는 아이템이 오면 부른다. 시즌 시작 직후에는 거래소 옵션·아이템 이름이 계속 늘어나서,
+    /// 앱을 켜 둔 채로는 하루짜리 캐시 때문에 새 옵션을 모른다. 데이터가 1시간 넘었으면 거래소에서 한 번
+    /// 다시 받아 새 매처를 돌려준다. 받지 못했거나 아직 새 데이터면 null. 성공·실패와 상관없이 1시간은 다시 받지 않는다.
+    /// </summary>
+    public async Task<StatMatcher?> RefreshIfStaleAsync()
+    {
+        if (!IsStatsStale)
+            return null;
+        _statsTimeUtc = DateTime.UtcNow;
+        try
+        {
+            var (json, source) = await TradeDataCache.GetAsync(Http, Server.StatsUrl, StatsFileName,
+                j => TradeDataCache.TryParse(j, TradeStatsLoader.Parse), forceRefresh: true);
+            if (source != TradeDataCache.FreshSource)
+            {
+                Log.Warn($"{Server.Id} 옵션 데이터를 다시 받지 못함: {source}");
+                return null;
+            }
+            var stats = await Task.Run(() => TradeStatsLoader.Parse(json));
+            var matcher = await Task.Run(() => new StatMatcher(stats));
+            Stats = stats;
+            Matcher = matcher;
+            _matcherTask = Task.FromResult(matcher);
+            StatusText = $"{matcher.StatCount:N0}개 ({source})";
+            Log.Info($"{Server.Id} 못 찾은 옵션이 있어 옵션 데이터를 다시 받음: {StatusText}");
+
+            // 고유 아이템·베이스 이름도 같이 늘어나므로 아이템 데이터도 다시 받는다.
+            try
+            {
+                var (items, _) = await TradeDataCache.GetAsync(Http, Server.ItemsUrl, $"items-{Server.Id}.json",
+                    j => TradeDataCache.TryParse(j, GemCatalog.Parse), forceRefresh: true);
+                _gemsTask = Task.FromResult(GemCatalog.Parse(items));
+            }
+            catch (Exception ex)
+            {
+                Log.Warn($"{Server.Id} 아이템 데이터를 다시 받지 못함: {ex.Message}");
+            }
+            return matcher;
+        }
+        catch (Exception ex)
+        {
+            Log.Warn($"{Server.Id} 옵션 데이터 다시 받기 실패: {ex.Message}");
+            return null;
         }
     }
 
