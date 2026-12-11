@@ -65,6 +65,15 @@ internal static class DevTools
         await explorer.FindSellersAsync();
         SaveSnapshot(window, Path.Combine(folder, "map-sellers.png"));
 
+        // 태초자 지도 탭도 한 번 찾아 저장하고 판매자 찾기 탭으로 돌아간다.
+        if (explorer.HasImplicitTab)
+        {
+            explorer.ImplicitTab = true;
+            await explorer.FindSellersAsync();
+            SaveSnapshot(window, Path.Combine(folder, "map-implicit.png"));
+            explorer.SellerTab = true;
+        }
+
         explorer.RegexTab = true;
         foreach (var row in explorer.VisibleMods.Take(5))
             row.IsAvoid = true;

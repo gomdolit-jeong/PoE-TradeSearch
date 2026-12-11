@@ -97,6 +97,13 @@ public sealed class GameData
     /// <summary>서판 종류 하나("균열 서판" / "Breach Tablet"): 판매자 찾기에서 고를 수 있다.</summary>
     public sealed record MapBaseTypeDefinition(string En, string Ko);
 
+    /// <summary>
+    /// 고정 옵션 하나로 가려 찾는 지도 탭("태초자 지도": 지역이 태초자의 기억의 영향을 받음).
+    /// </summary>
+    /// <param name="Label">탭 이름 앞부분. 예: "태초자 지도" → "태초자 지도 판매자 찾기".</param>
+    /// <param name="Stat">있어야 하는 거래소 옵션 id.</param>
+    public sealed record MapImplicitTabDefinition(string Label, string Stat);
+
     /// <summary>지도 탐색기 데이터: 정규식에서 고를 옵션(거래소 영문 문구)과 머리 줄 수치.</summary>
     /// <remarks>
     /// Mods는 목록 위에 먼저 보이는 자주 쓰는 옵션. 그 밖의 지도 옵션(17티어 등)은 거래소 옵션 중
@@ -137,6 +144,9 @@ public sealed class GameData
 
         /// <summary>판매자 찾기에서 고를 베이스(서판 종류). 비면 칸을 숨긴다.</summary>
         public IReadOnlyList<MapBaseTypeDefinition> BaseTypes { get; init; } = [];
+
+        /// <summary>고정 옵션으로 가려 찾는 탭(PoE1 태초자 지도). 없으면 탭을 숨긴다.</summary>
+        public MapImplicitTabDefinition? ImplicitTab { get; init; }
 
         /// <summary>판매자 찾기에도 정규식 화면의 "원하는 옵션"을 조건으로 쓴다(서판).</summary>
         public bool SellerUsesWantMods { get; init; }

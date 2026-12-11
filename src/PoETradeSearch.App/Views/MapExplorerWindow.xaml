@@ -63,6 +63,8 @@
                              IsChecked="{Binding SellerTab}" />
                 <RadioButton Style="{StaticResource Segment}" GroupName="Tab" Content="{Binding BaseTypeTabText}" FontSize="13.5" Margin="6,0,0,0"
                              IsChecked="{Binding BaseTypeTab}" Visibility="{Binding HasBaseTypeTab, Converter={StaticResource BoolToVis}}" />
+                <RadioButton Style="{StaticResource Segment}" GroupName="Tab" Content="{Binding ImplicitTabText}" FontSize="13.5" Margin="6,0,0,0"
+                             IsChecked="{Binding ImplicitTab}" Visibility="{Binding HasImplicitTab, Converter={StaticResource BoolToVis}}" />
                 <RadioButton Style="{StaticResource Segment}" GroupName="Tab" Content="정규식 만들기" FontSize="13.5" Margin="6,0,0,0"
                              IsChecked="{Binding RegexTab}" />
             </StackPanel>

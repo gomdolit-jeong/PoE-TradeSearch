@@ -170,14 +170,35 @@ public sealed partial class MapExplorerViewModel : ObservableObject
     /// <summary>판매자 찾기 탭(베이스 전체). 탭 라디오 버튼이 쓴다.</summary>
     public bool SellerTab
     {
-        get => !RegexTab && SelectedBaseType?.Value is null;
+        get => !RegexTab && !ImplicitTabSelected && SelectedBaseType?.Value is null;
         set
         {
             if (!value) return;
             RegexTab = false;
+            ImplicitTabSelected = false;
             SelectedBaseType = BaseTypeOptions.FirstOrDefault();
         }
     }
+
+    /// <summary>고정 옵션으로 가려 찾는 탭(PoE1 태초자 지도)이 있는지.</summary>
+    public bool HasImplicitTab => _kind == MapKind.Map && _data.ImplicitTab is not null;
+    public string ImplicitTabText => _data.ImplicitTab is { } tab ? $"{tab.Label} 판매자 찾기" : "";
+
+    /// <summary>태초자 지도 판매자 찾기 탭: 판매자 찾기 조건에 그 고정 옵션을 더한다.</summary>
+    public bool ImplicitTab
+    {
+        get => !RegexTab && ImplicitTabSelected && SelectedBaseType?.Value is null;
+        set
+        {
+            if (!value || !HasImplicitTab) return;
+            RegexTab = false;
+            SelectedBaseType = BaseTypeOptions.FirstOrDefault();
+            ImplicitTabSelected = true;
+        }
+    }
+
+    /// <summary>판매자 찾기 화면에서 태초자 지도 탭을 골랐는지(정규식 화면에 갔다 와도 유지).</summary>
+    [ObservableProperty] [NotifyPropertyChangedFor(nameof(SellerTab), nameof(ImplicitTab))] private bool _implicitTabSelected;
 
     /// <summary>베이스(악몽 지도) 판매자 찾기 탭.</summary>
     public bool BaseTypeTab
@@ -187,6 +208,7 @@ public sealed partial class MapExplorerViewModel : ObservableObject
         {
             if (!value || !HasBaseTypeTab) return;
             RegexTab = false;
+            ImplicitTabSelected = false;
             SelectedBaseType = BaseTypeOptions.ElementAtOrDefault(1);
         }
     }
@@ -237,6 +259,7 @@ public sealed partial class MapExplorerViewModel : ObservableObject
         ExcludeValdo = saved.ExcludeValdo;
         TierMinText = saved.TierMin?.ToString(CultureInfo.InvariantCulture) ?? "";
         TierMaxText = saved.TierMax?.ToString(CultureInfo.InvariantCulture) ?? "";
+        ImplicitTabSelected = false;
         RegexHeaders.Clear();
         TradeHeaders.Clear();
         foreach (var h in _data.Headers)
@@ -266,6 +289,7 @@ public sealed partial class MapExplorerViewModel : ObservableObject
                  {
                      nameof(Kind), nameof(IsPoe2), nameof(TabletMode), nameof(ItemWord), nameof(HasModCount), nameof(HasTier), nameof(ShowTier), nameof(ShowFoilFilter),
                      nameof(HasBaseTypeTab), nameof(ShowBaseTypeCombo), nameof(BaseTypeTabText), nameof(SellerTab), nameof(BaseTypeTab),
+                     nameof(HasImplicitTab), nameof(ImplicitTabText), nameof(ImplicitTab),
                      nameof(HasFoilFilter), nameof(HasBaseTypes), nameof(HasHeaders), nameof(SellerUsesWantMods), nameof(TierLabel), nameof(SellerTabText), nameof(SellerFooterText),
                      nameof(SellerWantNote), nameof(AvoidCount), nameof(WantCount),
                  })
@@ -374,7 +398,7 @@ public sealed partial class MapExplorerViewModel : ObservableObject
     }
 
     /// <summary>false = 판매자 찾기 화면, true = 정규식 화면.</summary>
-    [ObservableProperty] [NotifyPropertyChangedFor(nameof(SellerTab), nameof(BaseTypeTab))] private bool _regexTab;
+    [ObservableProperty] [NotifyPropertyChangedFor(nameof(SellerTab), nameof(BaseTypeTab), nameof(ImplicitTab))] private bool _regexTab;
 
     /// <summary>클립보드에 글자를 넣는다. 테스트에서는 바꿔 끼운다.</summary>
     public Action<string> SetClipboard { get; set; } = text => System.Windows.Clipboard.SetText(text);
@@ -421,7 +445,7 @@ public sealed partial class MapExplorerViewModel : ObservableObject
 
     /// <summary>판매자 찾기의 베이스(서판 종류, PoE1 악몽 지도). 값은 영문 이름, null이면 전체.</summary>
     [ObservableProperty] private IReadOnlyList<Choice<string?>> _baseTypeOptions = [];
-    [ObservableProperty] [NotifyPropertyChangedFor(nameof(ShowTier), nameof(ShowFoilFilter), nameof(SellerTab), nameof(BaseTypeTab))]
+    [ObservableProperty] [NotifyPropertyChangedFor(nameof(ShowTier), nameof(ShowFoilFilter), nameof(SellerTab), nameof(BaseTypeTab), nameof(ImplicitTab))]
     private Choice<string?>? _selectedBaseType;
 
     public IReadOnlyList<Choice<TradeMode>> ModeOptions { get; } =
@@ -459,7 +483,8 @@ public sealed partial class MapExplorerViewModel : ObservableObject
         var search = new MapSellerSearch
         {
             Category = _data.Category,
-            Rarity = _data.Rarity,
+            // 태초자 지도는 마법 지도로도 많이 팔려서 희귀도 조건을 뺀다.
+            Rarity = ImplicitTab ? null : _data.Rarity,
             // 카카오 거래소는 한글 이름, 글로벌은 영문 이름으로 찾는다.
             BaseType = baseType is null ? null : _api.Server.Language == ClientLanguage.Korean ? baseType.Ko : baseType.En,
             ModCount = HasModCount && SelectedModCount?.Value > 0 ? SelectedModCount.Value : null,
@@ -471,6 +496,8 @@ public sealed partial class MapExplorerViewModel : ObservableObject
             Mode = SelectedMode?.Value ?? TradeMode.InstantAndInPerson,
             WantAll = WantAll,
         };
+        if (ImplicitTab && _data.ImplicitTab is { } implicitTab)
+            search.RequiredStats.Add(implicitTab.Stat);
         if (_data.SellerUsesWantMods)
             foreach (var row in _allMods.Where(m => m.IsWant))
                 search.WantMods.Add(row.Entry.StatIds);

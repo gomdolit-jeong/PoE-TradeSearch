@@ -46,6 +46,9 @@ public sealed class MapSellerSearch
     /// <summary>true면 <see cref="WantMods"/>가 모두 있어야, false면 하나라도 있으면 된다.</summary>
     public bool WantAll { get; set; }
 
+    /// <summary>꼭 있어야 하는 옵션 id(태초자 지도의 고정 옵션 등).</summary>
+    public List<string> RequiredStats { get; } = [];
+
     /// <summary>POST /api/trade/search/{league} 본문. 가격 낮은 순.</summary>
     public JsonObject BuildQuery()
     {
@@ -86,6 +89,8 @@ public sealed class MapSellerSearch
         var statFilters = new JsonArray();
         if (ModCount is { } count)
             statFilters.Add(new JsonObject { ["id"] = AffixCountStat, ["value"] = new JsonObject { ["min"] = count, ["max"] = count } });
+        foreach (var id in RequiredStats)
+            statFilters.Add(new JsonObject { ["id"] = id });
         var stats = new JsonArray(new JsonObject { ["type"] = "and", ["filters"] = statFilters });
 
         // 원하는 옵션: 옵션마다 "같은 글자 id 중 하나라도"(count ≥ 1). 모두면 옵션마다 묶음 하나, 하나라도면 한 묶음.

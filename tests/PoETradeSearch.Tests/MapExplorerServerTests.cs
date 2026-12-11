@@ -159,4 +159,38 @@ public class MapExplorerServerTests
         Assert.False(vm.RegexTab);
         Assert.Equal("Nightmare Map", vm.SelectedBaseType!.Value);
     }
+
+    [Fact]
+    public void Poe1_originator_tab_requires_the_implicit_and_any_rarity()
+    {
+        var settings = new AppSettings();
+        var vm = new MapExplorerViewModel(settings, new FakeApi(TradeServer.Kakao), Covens.Id, Covens.Text, CurrencyCatalog.Empty,
+            _ => Task.FromResult<(IReadOnlyList<StatDefinition>, IReadOnlyList<StatDefinition>)>(([], [])));
+
+        Assert.True(vm.HasImplicitTab);
+        Assert.Equal("태초자 지도 판매자 찾기", vm.ImplicitTabText);
+        Assert.True(vm.SellerTab);
+        Assert.False(vm.ImplicitTab);
+        var plain = vm.BuildSellerSearch().BuildQuery()["query"]!;
+        Assert.DoesNotContain("implicit.stat_2696470877", plain.ToJsonString());
+
+        vm.ImplicitTab = true;
+        Assert.True(vm.ImplicitTab);
+        Assert.False(vm.SellerTab);
+        Assert.False(vm.BaseTypeTab);
+        Assert.True(vm.ShowTier); // 등급, 옵션 개수 조건은 그대로 쓴다
+        var query = vm.BuildSellerSearch().BuildQuery()["query"]!;
+        Assert.Contains("\"implicit.stat_2696470877\"", query["stats"]!.ToJsonString());
+        Assert.Null(query["filters"]!["type_filters"]!["filters"]!["rarity"]); // 마법 지도도 찾는다
+
+        // 정규식 화면에 갔다 와도 태초자 탭이 남는다
+        vm.RegexTab = true;
+        Assert.False(vm.ImplicitTab);
+        vm.RegexTab = false;
+        Assert.True(vm.ImplicitTab);
+
+        vm.BaseTypeTab = true;
+        Assert.False(vm.ImplicitTab);
+        Assert.DoesNotContain("implicit.stat_2696470877", vm.BuildSellerSearch().BuildQuery().ToJsonString());
+    }
 }

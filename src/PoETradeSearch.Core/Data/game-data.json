@@ -174,11 +174,12 @@
     "경로석": "map.waystone", "서판": "map.tablet", "유물": "sanctum.relic"
   },
 
-  "_mapExplorer": "지도 탐색기. mods = 목록 위에 먼저 보이는 자주 쓰는 지도 옵션(거래소 영문 문구, 한글은 같은 거래소 옵션 id의 한글 문구를 씀). autoStarts/autoExclude = 그 밖의 지도 옵션(17티어 등)을 거래소 옵션에서 자동으로 더하는 규칙(이 말로 시작하고, 저 말이 없는 옵션). headers = 지도 머리 줄 수치. en/ko = 정규식에 쓰는 게임 글자(콜론 앞까지, 비면 그 언어에서는 쓸 수 없음), tradeFilter = 거래소 지도 필터 id(비면 거래소 검색에 안 씀)",
+  "_mapExplorer": "지도 탐색기. mods = 목록 위에 먼저 보이는 자주 쓰는 지도 옵션(거래소 영문 문구, 한글은 같은 거래소 옵션 id의 한글 문구를 씀). autoStarts/autoExclude = 그 밖의 지도 옵션(17티어 등)을 거래소 옵션에서 자동으로 더하는 규칙(이 말로 시작하고, 저 말이 없는 옵션). headers = 지도 머리 줄 수치. en/ko = 정규식에 쓰는 게임 글자(콜론 앞까지, 비면 그 언어에서는 쓸 수 없음), tradeFilter = 거래소 지도 필터 id(비면 거래소 검색에 안 씀). implicitTab = 이 거래소 옵션(고정 옵션)이 있는 지도만 찾는 탭(태초자 지도)",
   "mapExplorer": {
     "baseTypes": [
       { "en": "Nightmare Map", "ko": "악몽 지도" }
     ],
+    "implicitTab": { "label": "태초자 지도", "stat": "implicit.stat_2696470877" },
     "headers": [
       { "id": "atlas", "label": "아틀라스 획득물", "en": "Atlas Drops", "ko": "아틀라스 획득물", "tradeFilter": "map_bonus" },
       { "id": "rarity", "label": "아이템 희귀도", "en": "Item Rarity", "ko": "아이템 희귀도", "tradeFilter": "map_iir" },
