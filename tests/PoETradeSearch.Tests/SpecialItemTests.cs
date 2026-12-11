@@ -304,6 +304,29 @@ public class SpecialItemTests
         """;
 
     [Fact]
+    public void Korean_cluster_usage_text_is_not_a_mod()
+    {
+        var item = ItemTextParser.Parse("""
+            아이템 종류: 주얼
+            아이템 희귀도: 마법
+            대형 스킬 군 주얼
+            --------
+            아이템 레벨: 83
+            --------
+            패시브 스킬 8개 추가 (enchant)
+            (추가된 패시브 스킬은 다른 주얼의 반경 내에 있는 것으로 간주되지 않습니다) (enchant)
+            주얼 슬롯 패시브 스킬 2개 추가 (enchant)
+            추가된 소형 패시브 스킬 효과: 카오스 피해 12% 증가 (enchant)
+            --------
+            미확인
+            --------
+            패시브 스킬 트리에서 포인트를 할당한 대형 주얼 슬롯에 장착하십시오. 추가된 패시브 스킬은 주얼 반경과 상호작용하지 않습니다. 우클릭하면 슬롯에서 제거됩니다.
+            """);
+        Assert.Equal(3, item.Mods.Count);
+        Assert.All(item.Mods, m => Assert.Equal(ModType.Enchant, m.Type));
+    }
+
+    [Fact]
     public void Megalomaniac_notables_are_matched_and_ticked()
     {
         var matcher = new StatMatcher(

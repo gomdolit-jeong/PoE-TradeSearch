@@ -70,7 +70,7 @@
   "usageHints": [
     "Place into", "Right click", "Bring to", "Take this", "Travel to this",
     "아이템 홈에 장착하여", "우클릭", "마을이나 은신처에", "전용 지도 장치에서",
-    "Can be used in a Map Device", "Grants Skill:", "지도 장치에서 사용하면", "스킬 부여:"
+    "Can be used in a Map Device", "Grants Skill:", "지도 장치에서 사용하면", "스킬 부여:", "패시브 스킬 트리에서 포인트를 할당한"
   ],
 
   "_itemCategories": "아이템 종류 줄 → 거래소 분류",
