@@ -247,9 +247,22 @@ public sealed partial class MainViewModel : ObservableObject
         var server = SelectedServer;
         try
         {
-            var leagues = await _servers[server.Id].Api.GetLeaguesAsync();
+            var ctx = _servers[server.Id];
+            var check = await ctx.GetLeaguesAsync();
+            var leagues = check.Leagues;
             if (server != SelectedServer)
                 return; // 그 사이 사용자가 서버를 바꿨다
+            // 새 시즌 리그가 생겼으면 한 번 그 리그로 바꾼다(지난 시즌이나 스탠다드에 머물지 않게).
+            var newLeague = ctx.TakeNewLeague(check);
+            if (newLeague is not null && newLeague != LeagueSettingFor(server))
+            {
+                if (server.Game == GameVersion.Poe2)
+                    Settings.Poe2League = newLeague;
+                else
+                    Settings.League = newLeague;
+                Settings.Save();
+                Log.Info($"새 리그로 바꿈: {newLeague}");
+            }
             _loading = true;
             Leagues.Clear();
             foreach (var l in leagues)
@@ -257,7 +270,9 @@ public sealed partial class MainViewModel : ObservableObject
             // API는 지금 도전 리그를 먼저, 그다음 스탠다드 등을 준다. 리그 id는 두 서버가 같다.
             SelectedLeague = leagues.FirstOrDefault(l => l.Id == LeagueSettingFor(server)) ?? leagues.FirstOrDefault();
             _loading = false;
-            LeagueStatus = "";
+            LeagueStatus = newLeague is not null && SelectedLeague?.Id == newLeague
+                ? $"새 리그 '{SelectedLeague.Text}'(으)로 바꿨습니다"
+                : "";
         }
         catch (Exception ex)
         {

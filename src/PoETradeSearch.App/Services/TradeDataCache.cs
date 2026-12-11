@@ -17,12 +17,14 @@ public static class TradeDataCache
 
     /// <returns>JSON과, 어디서 가져왔는지 알려주는 짧은 한글 설명.</returns>
     public static async Task<(string Json, string Source)> GetAsync(HttpClient http, string url, string fileName,
-                                                                     Func<string, bool> isValid, CancellationToken ct = default)
+                                                                     Func<string, bool> isValid, bool forceRefresh = false,
+                                                                     CancellationToken ct = default)
     {
         var path = Path.Combine(CacheDirectory, fileName);
         var info = new FileInfo(path);
 
-        if (info.Exists && DateTime.UtcNow - info.LastWriteTimeUtc < MaxCacheAge)
+        // forceRefresh: 새 시즌이 시작돼 캐시가 하루가 안 됐어도 옛 문구일 수 있다. 받지 못하면 아래에서 캐시를 쓴다.
+        if (!forceRefresh && info.Exists && DateTime.UtcNow - info.LastWriteTimeUtc < MaxCacheAge)
         {
             var cached = await TryReadAsync(path, isValid, ct);
             if (cached is not null)
