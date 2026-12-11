@@ -1,6 +1,8 @@
 # PoE Trade Search
 
-Path of Exile 1용 거래소 검색 도구 (C# / WPF, .NET 11).
+Path of Exile 1·2용 거래소 검색 도구 (C# / WPF, .NET 11).
+
+PoE 1과 PoE 2를 모두 지원합니다. 앞에 있는 게임 창 제목("Path of Exile 2"인지)과 복사한 아이템 글자로 어느 게임인지 알아서 구분하고, PoE 2 아이템은 PoE 2 거래소로 검색합니다. 리그는 게임마다 따로 기억합니다.
 
 영문(글로벌) 클라이언트와 한글(카카오) 클라이언트를 모두 지원합니다. 복사한 아이템이 한글이면 카카오 거래소(poe.kakaogames.com), 영문이면 글로벌 거래소(pathofexile.com)로 자동으로 검색합니다. 두 거래소의 매물은 같고 표시 언어만 다릅니다.
 
