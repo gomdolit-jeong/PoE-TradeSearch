@@ -110,4 +110,24 @@ public class TempleRoomTests
 
         Assert.Equal("pseudo.pseudo_temple_armour_room_1", Matcher.Match(item).Single().Stat!.Id);
     }
+
+    [Fact]
+    public void Listing_rooms_are_read_from_additional_properties()
+    {
+        // 카카오 실제 fetch 응답 모양(줄였음).
+        var json = """
+            {"result":[{"id":"x","listing":{"price":{"amount":40,"currency":"chaos"}},"item":{"typeLine":"앗조아틀의 연대기",
+              "properties":[{"name":"지역 레벨","values":[["79",0]],"displayMode":0,"type":34}],
+              "additionalProperties":[{"name":"열린 방:","values":[],"displayMode":0},
+                {"name":"","values":[["무덤",0]],"displayMode":0,"type":49},
+                {"name":"","values":[["도리아니의 학회 (3등급)",0]],"displayMode":0,"type":49},
+                {"name":"닫힌 방:","values":[],"displayMode":0},
+                {"name":"","values":[["타락의 현장 (3등급)",0]],"displayMode":0,"type":49}]}}]}
+            """;
+
+        var listing = Assert.Single(TradeListing.ParseFetchResponse(json));
+        Assert.Equal(
+            [new TempleRoom("무덤", true), new TempleRoom("도리아니의 학회 (3등급)", true), new TempleRoom("타락의 현장 (3등급)", false)],
+            listing.TempleRooms);
+    }
 }

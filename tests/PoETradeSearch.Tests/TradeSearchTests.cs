@@ -355,3 +355,22 @@ public class TradeListingTests
             second.Mods.Select(m => (m.Text, m.Kind)));
     }
 }
+
+public class ListingTradeKindTests
+{
+    [Fact]
+    public void Gold_fee_marks_an_instant_buyout_listing()
+    {
+        // 카카오 실제 응답 모양: 즉시 구매 매물은 골드 수수료 "fee"가 있고(귓속말 글자도 올 수 있다),
+        // 직접 거래 매물은 귓속말 글자만 있다.
+        var json = """
+            {"result":[
+              {"id":"a","listing":{"method":"psapi","fee":690,"whisper":"@seller Hi","price":{"amount":1,"currency":"divine"}},"item":{"typeLine":"Ring"}},
+              {"id":"b","listing":{"whisper":"@seller Hi","price":{"amount":1,"currency":"divine"}},"item":{"typeLine":"Ring"}}]}
+            """;
+
+        var listings = TradeListing.ParseFetchResponse(json);
+        Assert.True(listings[0].InstantBuyout);
+        Assert.False(listings[1].InstantBuyout);
+    }
+}

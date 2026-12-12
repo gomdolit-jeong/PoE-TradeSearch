@@ -1,3 +1,4 @@
+using PoETradeSearch.Core.Data;
 using System.Globalization;
 using System.Text.Json;
 using PoETradeSearch.Core.Parsing;
@@ -20,6 +21,13 @@ public sealed class TradeListing
     public DateTimeOffset? Indexed { get; init; }
     public string? Whisper { get; init; }
 
+    /// <summary>
+    /// 상인 탭 즉시 구매 매물(골드 수수료, "은신처 방문"). 응답 listing에 골드 수수료 "fee"가 있으면 그렇다
+    /// (카카오 실제 응답으로 확인. 로그인 세션이면 "hideout_token"도 올 수 있어 같이 본다).
+    /// 없으면 판매자에게 귓속말하는 직접 거래 매물이다.
+    /// </summary>
+    public bool InstantBuyout { get; init; }
+
     public string? Name { get; init; }
     public string? TypeLine { get; init; }
     public int? ItemLevel { get; init; }
@@ -29,6 +37,35 @@ public sealed class TradeListing
     public ItemRarity Rarity { get; init; }
 
     public List<ListingMod> Mods { get; } = [];
+
+    /// <summary>앗조아틀의 연대기 매물의 방 목록. 다른 아이템은 비어 있다.</summary>
+    public List<TempleRoom> TempleRooms { get; } = [];
+
+    /// <summary>
+    /// 연대기의 방은 "additionalProperties"에 온다: 값 없는 머리 줄("열린 방:")과 그 아래 방마다 한 줄
+    /// (name 빈 글자, values[0][0] = 방 이름). 열린 방 머리 줄 뒤의 다른 머리 줄부터는 닫힌 방이다.
+    /// </summary>
+    private void ReadTempleRooms(JsonElement item)
+    {
+        if (!item.TryGetProperty("additionalProperties", out var props) || props.ValueKind != JsonValueKind.Array)
+            return;
+        bool? open = null;
+        foreach (var p in props.EnumerateArray())
+        {
+            var name = Str(p, "name") ?? "";
+            bool hasValue = p.TryGetProperty("values", out var values) && values.ValueKind == JsonValueKind.Array
+                            && values.GetArrayLength() > 0 && values[0].ValueKind == JsonValueKind.Array
+                            && values[0].GetArrayLength() > 0 && values[0][0].ValueKind == JsonValueKind.String;
+            if (name.Length > 0 && !hasValue)
+            {
+                if (GameData.Current.TempleRooms.OpenHeaders.Contains(name)) open = true;
+                else if (open is not null) open = false;
+                continue;
+            }
+            if (open is { } isOpen && name.Length == 0 && hasValue)
+                TempleRooms.Add(new TempleRoom(values[0][0].GetString()!, isOpen));
+        }
+    }
 
     /// <summary>매물 속성의 젬 레벨과 퀄리티("Level" / "레벨", "Quality" / "퀄리티").</summary>
     public int? GemLevel { get; private set; }
@@ -98,6 +135,8 @@ public sealed class TradeListing
                 SellerOnline = account.ValueKind == JsonValueKind.Object && account.TryGetProperty("online", out var online) && online.ValueKind == JsonValueKind.Object,
                 Indexed = DateTimeOffset.TryParse(Str(listing, "indexed"), CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out var t) ? t : null,
                 Whisper = Str(listing, "whisper"),
+                InstantBuyout = listing.TryGetProperty("fee", out var fee) && fee.ValueKind == JsonValueKind.Number
+                                || !string.IsNullOrEmpty(Str(listing, "hideout_token")),
                 Name = Str(item, "name"),
                 TypeLine = Str(item, "typeLine"),
                 ItemLevel = item.TryGetProperty("ilvl", out var ilvl) && ilvl.ValueKind == JsonValueKind.Number ? ilvl.GetInt32() : null,
@@ -107,6 +146,7 @@ public sealed class TradeListing
             };
 
             result.ReadProperties(item);
+            result.ReadTempleRooms(item);
             AddMods(result, item, "enchantMods", ListingModKind.Enchant);
             AddMods(result, item, "implicitMods", ListingModKind.Implicit);
             AddMods(result, item, "fracturedMods", ListingModKind.Fractured);

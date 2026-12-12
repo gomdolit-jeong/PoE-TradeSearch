@@ -483,6 +483,12 @@
                                             <TextBlock Grid.Column="3" Text="{Binding GemInfo}" Foreground="{StaticResource Text}"
                                                        VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
                                             <StackPanel Grid.Column="4" Orientation="Horizontal" VerticalAlignment="Center" Margin="8,0,0,0">
+                                                <!-- 거래 방식: 즉시 구매 / 직접 거래 -->
+                                                <Border CornerRadius="4" BorderThickness="1" BorderBrush="{Binding TradeKindColor}"
+                                                        Padding="5,0" Margin="0,0,8,0" VerticalAlignment="Center"
+                                                        ToolTip="{Binding TradeKindTooltip}">
+                                                    <TextBlock Text="{Binding TradeKind}" FontSize="10" Foreground="{Binding TradeKindColor}" />
+                                                </Border>
                                                 <Ellipse Width="7" Height="7" Fill="{Binding OnlineColor}" Margin="0,0,6,0" VerticalAlignment="Center"
                                                          ToolTip="초록 = 판매자 접속 중" />
                                                 <TextBlock Text="{Binding ListedAgo}" Foreground="{StaticResource TextMuted}" FontSize="11" />

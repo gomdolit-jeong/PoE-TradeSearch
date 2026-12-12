@@ -242,6 +242,15 @@ public sealed class ListingView
     }
 
     public Brush OnlineColor => Listing.SellerOnline ? Palette.Online : Palette.TextFaint;
+
+    /// <summary>거래 방식 표시: 상인 탭 즉시 구매("즉시") 또는 귓속말 직접 거래("직접").</summary>
+    public string TradeKind => Listing.InstantBuyout ? "즉시" : "직접";
+
+    public string TradeKindTooltip => Listing.InstantBuyout
+        ? "즉시 구매: 상인 탭 매물이라 판매자 없이 바로 삽니다 (골드 수수료, 웹 거래소의 '은신처 방문')"
+        : "직접 거래: 판매자에게 귓속말을 보내 만나서 거래해야 합니다";
+
+    public Brush TradeKindColor => Listing.InstantBuyout ? Palette.Online : Palette.Gold;
     public string ListedAgo => Listing.Indexed is { } t ? Ago(DateTimeOffset.UtcNow - t) : "";
 
     public IReadOnlyList<ModLineView> TopMods => Listing.Mods
@@ -250,7 +259,9 @@ public sealed class ListingView
 
     public IReadOnlyList<ModLineView> MainMods => Listing.Mods
         .Where(m => m.Kind is not (ListingModKind.Enchant or ListingModKind.Implicit))
-        .Select(ModLineView.From).ToList();
+        .Select(ModLineView.From)
+        .Concat(Listing.TempleRooms.Select(ModLineView.From))
+        .ToList();
 
     public bool HasTopMods => TopMods.Count > 0;
 
@@ -266,6 +277,12 @@ public sealed class ListingView
 public sealed record ModLineView(string Text, Brush Color, string? Tag)
 {
     public bool HasTag => Tag is not null;
+
+    /// <summary>연대기 방: 3등급 방은 금색으로 눈에 띄게, 닫힌 방은 흐리게 "닫힘" 표시.</summary>
+    public static ModLineView From(TempleRoom room) => new(
+        room.Name,
+        !room.Open ? Palette.TextFaint : room.Name.Contains("3등급") || room.Name.Contains("Tier 3") ? Palette.Gold : Palette.ModBlue,
+        room.Open ? null : "닫힘");
 
     public static ModLineView From(ListingMod m) => m.Kind switch
     {
