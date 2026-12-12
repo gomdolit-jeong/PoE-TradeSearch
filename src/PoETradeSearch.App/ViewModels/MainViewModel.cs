@@ -33,6 +33,28 @@ public sealed partial class MainViewModel : ObservableObject
     private readonly ExchangePriceService _exchangePrices = new(Http);
     private readonly DispatcherTimer _gameWatcher = new() { Interval = TimeSpan.FromSeconds(3) };
     private bool _loading = true;
+
+    // 한글 아이템을 검색할 지역. 사용자가 서버 목록에서 직접 고른 지역을 따른다(아이템 때문에 자동으로 바뀐 것은 아님).
+    // 글로벌이면 카카오가 안 될 때처럼 한글 아이템도 이름을 영문으로 바꿔 글로벌에서 검색한다.
+    private ClientLanguage _koreanItemRegion;
+
+    // 카카오 거래소가 안 된다고 본 때까지(UTC). 그동안 한글 아이템은 처음부터 글로벌에서 검색한다.
+    private DateTime _kakaoDownUntilUtc = DateTime.MinValue;
+    private static readonly TimeSpan KakaoDownDuration = TimeSpan.FromMinutes(10);
+
+    private const string KakaoDownReason = "카카오가 응답하지 않아 글로벌에서 검색";
+
+    private bool KakaoDown => DateTime.UtcNow < _kakaoDownUntilUtc;
+
+    private void MarkKakaoDown()
+    {
+        if (!KakaoDown)
+            Log.Warn($"카카오 거래소에 연결하지 못해 {KakaoDownDuration.TotalMinutes:0}분 동안 한글 아이템을 글로벌에서 검색");
+        _kakaoDownUntilUtc = DateTime.UtcNow + KakaoDownDuration;
+    }
+
+    // 게임별 한글→영문 이름 변환표와, 만들 때 쓴 두 서버 아이템 데이터(바뀌면 다시 만든다).
+    private readonly Dictionary<GameVersion, (string Kakao, string Global, ItemNameTranslator Translator)> _translators = new();
     private bool _busy;
     private bool _gameSeen;
 
@@ -46,6 +68,7 @@ public sealed partial class MainViewModel : ObservableObject
 
         Servers = TradeServer.All;
         _selectedServer = TradeServer.FromId(settings.Server);
+        _koreanItemRegion = _selectedServer.Language;
         ScaleOptions = AppSettings.UiScales.Select(s => new ScaleOption(s, $"{s * 100:0}%")).ToList();
         _selectedScale = ScaleOptions.FirstOrDefault(o => o.Value == settings.UiScale) ?? ScaleOptions[0];
         _onlyInGame = settings.OnlyInGame;
@@ -88,6 +111,7 @@ public sealed partial class MainViewModel : ObservableObject
     {
         if (_loading)
             return;
+        _koreanItemRegion = value.Language;
         Settings.Server = value.Id;
         Settings.Save();
         _ = LoadLeaguesAsync();
@@ -223,7 +247,10 @@ public sealed partial class MainViewModel : ObservableObject
         {
             try
             {
-                _currencies[server.Id] = CurrencyCatalog.Parse(await Http.GetStringAsync(server.StaticDataUrl));
+                // 늘 새로 받되 캐시에도 남겨, 그 서버가 안 될 때는 캐시를 쓴다(한글 아이템을 글로벌에서 검색할 때 이름 짝짓기).
+                var (json, _) = await TradeDataCache.GetAsync(Http, server.StaticDataUrl, $"static-{server.Id}.json",
+                    j => TradeDataCache.TryParse(j, CurrencyCatalog.Parse), forceRefresh: true);
+                _currencies[server.Id] = CurrencyCatalog.Parse(json);
             }
             catch (Exception ex)
             {
@@ -275,7 +302,14 @@ public sealed partial class MainViewModel : ObservableObject
         {
             _loading = false;
             Log.Error("리그 목록 로드 실패", ex);
-            LeagueStatus = "리그 목록을 받지 못했습니다: " + ex.Message;
+            if (server.Language == ClientLanguage.Korean && FallbackSearchApi.IsServerDown(ex))
+            {
+                // 카카오가 안 된다: 다음 한글 아이템부터 글로벌에서 검색한다(그때 글로벌 리그 목록을 받는다).
+                MarkKakaoDown();
+                LeagueStatus = "카카오 거래소에 연결하지 못했습니다. 한글 아이템은 잠시 글로벌에서 검색합니다";
+            }
+            else
+                LeagueStatus = "리그 목록을 받지 못했습니다: " + ex.Message;
         }
     }
 
@@ -344,27 +378,37 @@ public sealed partial class MainViewModel : ObservableObject
             var item = ItemTextParser.Parse(text);
             if (game is { } g)
                 item.Game = g;
-            var wanted = TradeServer.For(item.Language, item.Game);
+            // 한글 아이템이라도 사용자가 글로벌을 골라 두었으면 글로벌에서 검색한다(이름은 영문으로 바꾼다).
+            // 카카오가 안 된다고 본 지 10분이 안 됐으면 자동으로 글로벌에서 검색한다.
+            bool translate = item.Language == ClientLanguage.Korean
+                             && (_koreanItemRegion == ClientLanguage.English || KakaoDown);
+            var wanted = TradeServer.For(translate ? ClientLanguage.English : item.Language, item.Game);
             if (wanted != SelectedServer)
             {
                 _loading = true;
                 SelectedServer = wanted;
                 _loading = false;
-                Settings.Server = wanted.Id;
-                Settings.Save();
+                // 카카오 장애로 잠깐 글로벌로 간 것은 저장하지 않는다(다시 켰을 때 글로벌에 머물지 않게).
+                if (!(translate && _koreanItemRegion == ClientLanguage.Korean))
+                {
+                    Settings.Server = wanted.Id;
+                    Settings.Save();
+                }
                 await LoadLeaguesAsync();
             }
             var ctx = Current;
+            // 옵션 글자는 아이템 언어의 데이터로 맞춘다. stat ID는 두 서버가 같아서 글로벌 검색에 그대로 쓴다.
+            var textCtx = translate ? _servers[TradeServer.For(ClientLanguage.Korean, item.Game).Id] : ctx;
 
             IReadOnlyList<MatchedMod> matches;
             try
             {
-                matches = (await ctx.GetMatcherAsync()).Match(item);
+                matches = (await textCtx.GetMatcherAsync()).Match(item);
                 // 못 찾은 옵션이 있고 데이터가 1시간 넘었으면 거래소에서 새로 받아 다시 맞춰 본다(시즌 시작 직후 대비).
-                if (matches.Any(m => !m.IsMatched) && ctx.IsStatsStale)
+                if (matches.Any(m => !m.IsMatched) && textCtx.IsStatsStale)
                 {
                     StatusText = "못 찾은 옵션이 있어 거래소 옵션 데이터를 새로 받는 중...";
-                    if (await ctx.RefreshIfStaleAsync() is { } fresh)
+                    if (await textCtx.RefreshIfStaleAsync() is { } fresh)
                         matches = fresh.Match(item);
                 }
             }
@@ -381,10 +425,30 @@ public sealed partial class MainViewModel : ObservableObject
             }
 
             StatusText = $"검색: {item.Name ?? item.BaseType}";
+            ITradeSearchApi api = ctx.Api;
             var currencies = CurrenciesFor(ctx.Server);
+            if (item.Language == ClientLanguage.Korean && !translate)
+            {
+                // 카카오에서 검색하다 카카오가 안 되면 그 자리에서 글로벌로 바꿔 다시 검색한다.
+                var global = _servers[TradeServer.For(ClientLanguage.English, item.Game).Id];
+                var itemGame = item.Game;
+                api = new FallbackSearchApi(ctx.Api,
+                    async () => new TranslatingSearchApi(global.Api, await GetTranslatorAsync(itemGame)) { Reason = KakaoDownReason },
+                    MarkKakaoDown);
+            }
+            if (translate)
+            {
+                api = new TranslatingSearchApi(ctx.Api, await GetTranslatorAsync(item.Game))
+                {
+                    Reason = _koreanItemRegion == ClientLanguage.Korean ? KakaoDownReason : null,
+                };
+                // 화폐 id는 두 서버가 같다. 한글 이름으로 id를 찾을 수 있게 카카오 화폐 목록을 쓴다(못 받았으면 글로벌).
+                if (CurrenciesFor(textCtx.Server).All.Any())
+                    currencies = CurrenciesFor(textCtx.Server);
+            }
             var exchange = SearchViewModel.ExchangeItemIdFor(item, currencies) is null ? null : await GetExchangePricesAsync(item.Game, league.Id);
             // 모든 검색에 파우스트 비율도 넘겨 결과를 환산·재정렬하게 한다(그 사이 받아진다).
-            var search = new SearchViewModel(item, matches, ctx.Api, currencies, await ctx.GetGemsAsync(),
+            var search = new SearchViewModel(item, matches, api, currencies, await textCtx.GetGemsAsync(),
                                              league.Id, league.Text, exchange, _exchangePrices.GetAsync(item.Game, league.Id))
             {
                 Leagues = Leagues.ToList(),
@@ -396,6 +460,42 @@ public sealed partial class MainViewModel : ObservableObject
         {
             Log.Error("아이템 처리 실패. 원본:\n" + text, ex);
             StatusText = "아이템을 읽지 못했습니다: " + ex.Message;
+        }
+    }
+
+    /// <summary>
+    /// 한글 아이템을 글로벌에서 검색할 때 쓸 한글→영문 이름 변환표. 두 서버의 아이템 데이터(카카오가 안 되면 캐시)로
+    /// 만들고, 데이터가 다시 받아지면 새로 만든다. 데이터가 없으면 빈 표(이름 없이 옵션으로만 검색된다).
+    /// </summary>
+    private async Task<ItemNameTranslator> GetTranslatorAsync(GameVersion game)
+    {
+        var kakao = _servers[TradeServer.For(ClientLanguage.Korean, game).Id];
+        var global = _servers[TradeServer.For(ClientLanguage.English, game).Id];
+        await Task.WhenAll(kakao.GetGemsAsync(), global.GetGemsAsync());
+        if (kakao.ItemsJson is not { } kakaoJson || global.ItemsJson is not { } globalJson)
+            return ItemNameTranslator.Empty;
+        if (_translators.TryGetValue(game, out var cached)
+            && ReferenceEquals(cached.Kakao, kakaoJson) && ReferenceEquals(cached.Global, globalJson))
+            return cached.Translator;
+
+        // 화폐 이름은 두 서버의 같은 id로 확실히 짝지어지므로 정렬의 기준점으로 준다.
+        var globalCurrencies = CurrenciesFor(global.Server);
+        var anchors = CurrenciesFor(kakao.Server).All
+            .Select(c => (Korean: c.Name, English: globalCurrencies.Find(c.Id)?.Name))
+            .Where(p => p.English is not null && p.English != p.Korean)
+            .Select(p => KeyValuePair.Create(p.Korean, p.English!))
+            .ToList();
+        try
+        {
+            var translator = await Task.Run(() => ItemNameTranslator.Build(kakaoJson, globalJson, anchors));
+            Log.Info($"{game} 한글→영문 이름 {translator.Count:N0}개");
+            _translators[game] = (kakaoJson, globalJson, translator);
+            return translator;
+        }
+        catch (Exception ex)
+        {
+            Log.Warn($"{game} 한글→영문 이름표를 만들지 못함: {ex.Message}");
+            return ItemNameTranslator.Empty;
         }
     }
 

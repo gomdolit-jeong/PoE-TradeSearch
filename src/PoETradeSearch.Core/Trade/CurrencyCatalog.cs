@@ -23,6 +23,9 @@ public sealed class CurrencyCatalog
             _byName.TryAdd(c.Name, c);
     }
 
+    /// <summary>모든 항목(서버끼리 같은 id의 이름을 짝지을 때 쓴다).</summary>
+    public IEnumerable<CurrencyInfo> All => _byId.Values;
+
     public CurrencyInfo? Find(string? id) => id is not null && _byId.TryGetValue(id, out var c) ? c : null;
 
     /// <summary>이름(서버 언어)이 정확히 이것인 항목. 예: "카오스 오브" → chaos.</summary>

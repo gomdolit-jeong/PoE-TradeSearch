@@ -45,6 +45,9 @@ public sealed class ServerContext
     public IReadOnlyList<StatDefinition> Stats { get; private set; } = [];
     public string StatusText { get; private set; } = "불러오는 중...";
 
+    /// <summary>거래소 아이템 데이터 원본(/data/items). 한글 이름을 영문으로 바꿀 때 쓴다. 불러오기 전이나 실패하면 null.</summary>
+    public string? ItemsJson { get; private set; }
+
     /// <summary>매처를 (한 번만) 불러와 돌려준다. 이후 호출은 같은 작업을 다시 쓴다.</summary>
     public Task<StatMatcher> GetMatcherAsync() => _matcherTask ??= LoadMatcherAsync();
 
@@ -190,6 +193,7 @@ public sealed class ServerContext
                 var (items, _) = await TradeDataCache.GetAsync(Http, Server.ItemsUrl, $"items-{Server.Id}.json",
                     j => TradeDataCache.TryParse(j, GemCatalog.Parse), forceRefresh: true);
                 _gemsTask = Task.FromResult(GemCatalog.Parse(items));
+                ItemsJson = items;
             }
             catch (Exception ex)
             {
@@ -211,6 +215,7 @@ public sealed class ServerContext
             var (json, source) = await TradeDataCache.GetAsync(Http, Server.ItemsUrl, $"items-{Server.Id}.json",
                 j => TradeDataCache.TryParse(j, GemCatalog.Parse), await NewSeasonAsync());
             var gems = GemCatalog.Parse(json);
+            ItemsJson = json;
             Log.Info($"{Server.Id} 변형 젬 {gems.Count}개 ({source})");
             return gems;
         }

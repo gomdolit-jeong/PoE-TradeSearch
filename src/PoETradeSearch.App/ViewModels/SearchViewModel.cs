@@ -506,7 +506,7 @@ public sealed partial class SearchViewModel : ObservableObject
 
             if (_lastSearch.ResultIds.Count == 0)
             {
-                Status = "검색 결과가 없습니다. " + EmptyResultHint();
+                Status = "검색 결과가 없습니다. " + EmptyResultHint() + MissingNameNote();
                 return;
             }
             await FetchNextAsync(ct);
@@ -568,7 +568,20 @@ public sealed partial class SearchViewModel : ObservableObject
         foreach (var l in all)
             Results.Add(new ListingView { Listing = l, Rank = Results.Count + 1, Currencies = _currencies, Rates = rates });
         HasMore = Results.Count < _lastSearch.ResultIds.Count;
-        Status = $"{_lastSearch.Total:N0}개 중 {Results.Count}개";
+        Status = $"{_lastSearch.Total:N0}개 중 {Results.Count}개" + MissingNameNote();
+    }
+
+    // 한글 아이템을 글로벌에서 검색했는데 영문 이름을 몰라 뺀 조건이 있으면 알린다.
+    // 카카오가 안 돼 글로벌로 바꿔 검색했으면 그것도 알린다.
+    private string MissingNameNote()
+    {
+        var active = _api is FallbackSearchApi f ? f.Active : _api;
+        if (active is not TranslatingSearchApi t)
+            return "";
+        var note = t.Reason is { } reason ? " · " + reason : "";
+        if (t.LastMissing.Count > 0)
+            note += $" (글로벌 이름을 몰라 뺀 조건: {string.Join(", ", t.LastMissing)})";
+        return note;
     }
 
     /// <summary>몇 초 안에 오면 파우스트 비율(거래소를 검색하는 동안 같이 받는다).</summary>
