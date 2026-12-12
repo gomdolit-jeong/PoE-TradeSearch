@@ -55,7 +55,8 @@ public sealed class TradeQueryOptions
 
     public int? ItemLevelMin { get; set; }
     /// <summary>어떤 매물을 볼지: 상인 탭 즉시 구매(골드 비용), 직접 거래, 또는 둘 다.</summary>
-    public TradeMode Mode { get; set; } = TradeMode.InstantAndInPerson;
+    /// <remarks>기본은 즉시 구매만: 직접 거래 매물은 귓속말에 답이 없는 경우가 많아 싼 가격에 속기 쉽다.</remarks>
+    public TradeMode Mode { get; set; } = TradeMode.InstantOnly;
 
     /// <summary>null = 상관없음, true = 타락만, false = 타락 제외.</summary>
     public bool? Corrupted { get; set; }

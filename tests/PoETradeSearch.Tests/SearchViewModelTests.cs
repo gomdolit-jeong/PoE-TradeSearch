@@ -108,14 +108,14 @@ public class SearchViewModelTests
         vm.SocketsOn = true;
         vm.SocketCountText = "4";
         vm.SocketBlueText = "3";
-        vm.Mode = TradeMode.InstantOnly;
+        vm.Mode = TradeMode.InPersonOnly;
         vm.Corrupted = TriState.No;
         vm.NewestFirst = true;
 
         var options = vm.BuildOptions();
         Assert.Equal(4, options.SocketsMin);
         Assert.Equal(new SocketColours(null, null, 3, null), options.SocketColours);
-        Assert.Equal(TradeMode.InstantOnly, options.Mode);
+        Assert.Equal(TradeMode.InPersonOnly, options.Mode);
         Assert.False(options.Corrupted);
         Assert.True(options.NewestFirst);
     }

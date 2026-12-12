@@ -18,12 +18,12 @@ public class TradeQueryBuilderTests
         """);
 
     [Fact]
-    public void Sorts_by_price_ascending_and_includes_instant_buyout()
+    public void Sorts_by_price_ascending_and_searches_instant_buyout_only()
     {
         var body = TradeQueryBuilder.Build(new TradeQueryOptions { Item = Rare() });
 
         Assert.Equal("asc", body["sort"]!["price"]!.GetValue<string>());
-        Assert.Equal("available", body["query"]!["status"]!["option"]!.GetValue<string>()); // 즉시 구매 + 직접 거래
+        Assert.Equal("securable", body["query"]!["status"]!["option"]!.GetValue<string>()); // 즉시 구매만
     }
 
     [Fact]
@@ -280,6 +280,14 @@ public class TradeModeTests
         --------
         +52 to maximum Life
         """);
+
+    [Fact]
+    public void Default_search_is_instant_buyout_only()
+    {
+        var options = TradeQueryOptions.DefaultsFor(Ring());
+        Assert.Equal(TradeMode.InstantOnly, options.Mode);
+        Assert.Equal("securable", TradeQueryBuilder.Build(options)["query"]!["status"]!["option"]!.GetValue<string>());
+    }
 
     [Theory]
     [InlineData(TradeMode.InstantAndInPerson, "available")]
