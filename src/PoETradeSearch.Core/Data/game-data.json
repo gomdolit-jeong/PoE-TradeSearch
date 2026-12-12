@@ -11,7 +11,8 @@
       "tooltip": "켜면 분열된 아이템만 찾습니다. 분열된 옵션은 옵션 줄의 '분열' 토글로 따로 정합니다" },
     { "id": "synthesised", "text": ["Synthesised Item", "결합된 아이템"], "tradeFilter": "synthesised_item", "label": "결합된 아이템" },
     { "id": "searing", "text": ["Searing Exarch Item", "작열의 총주교 아이템"], "tradeFilter": "searing_item", "label": "작열의 총주교" },
-    { "id": "tangled", "text": ["Eater of Worlds Item", "세계 포식자 아이템"], "tradeFilter": "tangled_item", "label": "세계 포식자" }
+    { "id": "tangled", "text": ["Eater of Worlds Item", "세계 포식자 아이템"], "tradeFilter": "tangled_item", "label": "세계 포식자" },
+    { "id": "foreseeing", "text": ["Hinekora's Lock", "히네코라의 머리카락"], "tradeFilter": "foreseeing", "label": "히네코라의 머리카락", "tooltip": "켜면 히네코라의 머리카락이 붙은(예견) 아이템만 찾습니다" }
   ],
 
   "_influences": "영향력. 거래소에서는 pseudo.pseudo_has_{id}_influence 로 검색합니다.",

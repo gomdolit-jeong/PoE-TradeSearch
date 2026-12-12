@@ -7,6 +7,13 @@ internal static partial class NativeMethods
 {
     public const int WM_HOTKEY = 0x0312;
 
+    // 탐색기에 파일이 바뀌었다고 알린다(아이콘 캐시를 다시 읽게). SHCNE_UPDATEITEM, SHCNF_PATHW.
+    public const int SHCNE_UPDATEITEM = 0x00002000;
+    public const uint SHCNF_PATHW = 0x0005;
+
+    [LibraryImport("shell32.dll", StringMarshalling = StringMarshalling.Utf16)]
+    public static partial void SHChangeNotify(int eventId, uint flags, string item1, IntPtr item2);
+
     public const uint MOD_ALT = 0x0001;
     public const uint MOD_CONTROL = 0x0002;
     public const uint MOD_SHIFT = 0x0004;

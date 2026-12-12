@@ -485,6 +485,16 @@ public sealed partial class MainViewModel : ObservableObject
             .Where(p => p.English is not null && p.English != p.Korean)
             .Select(p => KeyValuePair.Create(p.Korean, p.English!))
             .ToList();
+        // 스킬 부여 옵션의 스킬 이름도 기준점이 된다(고유 아이템이 없는 젬 묶음용). 옵션 데이터가 없으면 건너뛴다.
+        try
+        {
+            await Task.WhenAll(kakao.GetMatcherAsync(), global.GetMatcherAsync());
+            anchors.AddRange(ItemNameTranslator.GrantedSkillAnchors(kakao.Stats, global.Stats));
+        }
+        catch (Exception ex)
+        {
+            Log.Warn($"{game} 스킬 이름 기준점 없이 이름표를 만듦: {ex.Message}");
+        }
         try
         {
             var translator = await Task.Run(() => ItemNameTranslator.Build(kakaoJson, globalJson, anchors));

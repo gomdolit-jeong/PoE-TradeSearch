@@ -38,6 +38,24 @@ public sealed class ItemNameTranslator
     public string? UniqueName(string? korean) =>
         korean is not null && _names.TryGetValue(korean.Trim(), out var english) ? english : null;
 
+    /// <summary>
+    /// 두 서버의 스킬 부여 옵션(같은 stat ID)에서 스킬 이름 짝을 뽑는다. 젬 묶음에는 고유 아이템이 없어
+    /// 베이스 짝을 얻을 수 없으므로 이것을 기준점으로 쓴다.
+    /// "Grants Skill: Level # Lightning Bolt" ↔ "스킬 부여: #레벨 낙뢰" → (낙뢰, Lightning Bolt).
+    /// </summary>
+    public static IEnumerable<KeyValuePair<string, string>> GrantedSkillAnchors(
+        IEnumerable<StatDefinition> kakaoStats, IEnumerable<StatDefinition> globalStats)
+    {
+        const string englishPrefix = "Grants Skill: Level # ", koreanPrefix = "스킬 부여: #레벨 ";
+        var english = new Dictionary<string, string>(StringComparer.Ordinal);
+        foreach (var s in globalStats)
+            if (s.Text.StartsWith(englishPrefix, StringComparison.Ordinal))
+                english.TryAdd(s.Id, s.Text[englishPrefix.Length..].Trim());
+        foreach (var s in kakaoStats)
+            if (s.Text.StartsWith(koreanPrefix, StringComparison.Ordinal) && english.TryGetValue(s.Id, out var e))
+                yield return KeyValuePair.Create(s.Text[koreanPrefix.Length..].Trim(), e);
+    }
+
     /// <param name="kakaoItemsJson">카카오 /data/items 응답.</param>
     /// <param name="globalItemsJson">같은 게임의 글로벌 /data/items 응답.</param>
     /// <param name="anchors">미리 아는 짝(한글 → 영문). 예: 두 서버 /data/static의 같은 id 화폐 이름.</param>
@@ -96,11 +114,20 @@ public sealed class ItemNameTranslator
                 // 모양: 고유 여부, 구분자, 표시. 언어와 상관없이 두 서버에서 같아야 짝이 될 수 있다.
                 var disc = e.TryGetProperty("disc", out var d) ? d.GetString() : null;
                 var flags = e.TryGetProperty("flags", out var f) ? f.GetRawText() : null;
-                list.Add(new Entry(type, name, $"{name is not null}|{disc}|{flags}"));
+                list.Add(new Entry(type, name, $"{name is not null}|{disc}|{flags}|{NumberSuffix(type)}"));
             }
             groups[id] = list;
         }
         return groups;
+    }
+
+    // 이름 끝의 로마 숫자·숫자("보조 젬 II" ↔ "Support II")는 언어와 상관없이 같으므로 모양에 넣는다.
+    // PoE2 보조 젬처럼 고유 아이템이 없는 묶음에서 짝을 정하는 실마리가 된다.
+    private static string NumberSuffix(string type)
+    {
+        int space = type.LastIndexOf(' ');
+        var last = space < 0 ? "" : type[(space + 1)..];
+        return last.Length > 0 && (last.All(char.IsAsciiDigit) || last.All(c => c is 'I' or 'V' or 'X')) ? last : "";
     }
 
     /// <summary>카카오 목록 k와 글로벌 목록 g에서 확실한 짝(k 번호, g 번호)만 돌려준다.</summary>

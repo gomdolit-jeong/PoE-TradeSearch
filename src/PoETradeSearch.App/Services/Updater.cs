@@ -117,6 +117,10 @@ public static class Updater
             throw;
         }
 
+        // 같은 경로의 exe가 바뀌었다고 탐색기에 알린다. 안 하면 작업표시줄이 예전에 캐시한(빈) 아이콘을 계속 쓸 수 있다.
+        try { Native.NativeMethods.SHChangeNotify(Native.NativeMethods.SHCNE_UPDATEITEM, Native.NativeMethods.SHCNF_PATHW, ExePath, IntPtr.Zero); }
+        catch (Exception ex) { Log.Warn("아이콘 캐시 갱신 알림 실패: " + ex.Message); }
+
         Process.Start(new ProcessStartInfo(ExePath, $"{AfterUpdateArg} {Environment.ProcessId}") { UseShellExecute = false });
     }
 

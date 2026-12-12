@@ -61,6 +61,30 @@ public class ItemNameTranslatorTests
         Assert.Equal("Orb of Annulment", t.Type("소멸의 오브"));
     }
 
+    [Fact]
+    public void Granted_skill_stats_give_gem_anchors()
+    {
+        var anchors = ItemNameTranslator.GrantedSkillAnchors(
+            [new StatDefinition("skill.firebolt", "스킬 부여: #레벨 화염 화살", "skill")],
+            [new StatDefinition("skill.firebolt", "Grants Skill: Level # Firebolt", "skill"),
+             new StatDefinition("skill.other", "Grants Skill: Level # Other", "skill")]).ToList();
+        Assert.Equal([KeyValuePair.Create("화염 화살", "Firebolt")], anchors);
+    }
+
+    [Fact]
+    public void Number_suffix_places_gap_in_gem_run()
+    {
+        // PoE2 보조 젬: 고유 아이템이 없지만 끝의 로마 숫자가 같아야 짝이 되므로 끼어든 항목의 자리가 정해진다.
+        var kakao = Items(("gem", string.Join(",", Base("추격 I"), Base("추격 II"), Base("대담"))));
+        var global = Items(("gem", string.Join(",", Base("Pursuit I"), Base("Pursuit II"), Base("Pursuit III"), Base("Dauntless"))));
+
+        var t = ItemNameTranslator.Build(kakao, global);
+
+        Assert.Equal("Pursuit I", t.Type("추격 I"));
+        Assert.Equal("Pursuit II", t.Type("추격 II"));
+        Assert.Equal("Dauntless", t.Type("대담"));
+    }
+
     private static ItemNameTranslator Simple() => ItemNameTranslator.Build(
         Items(("armour", $"{Base("가죽 장화")},{Unique("밤의 손길", "가죽 장화")}"),
               ("gem", Base("연쇄 번개"))),
