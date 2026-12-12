@@ -74,6 +74,14 @@
     "Can be used in a Map Device", "Grants Skill:", "지도 장치에서 사용하면", "스킬 부여:", "패시브 스킬 트리에서 포인트를 할당한"
   ],
 
+  "_templeRooms": "앗조아틀의 연대기 방 목록. openHeaders = 열린 방 목록의 머리 줄(그 뒤의 다른 '...:' 머리 줄부터는 닫힌 방), aliases = 아이템 글자와 거래소 글자가 다른 방(아이템 글자 → 거래소 stat id)",
+  "templeRooms": {
+    "openHeaders": ["Open Rooms:", "열린 방:"],
+    "aliases": {
+      "측량사의 조사 (1등급)": "pseudo.pseudo_temple_cartography_room_1"
+    }
+  },
+
   "_itemCategories": "아이템 종류 줄 → 거래소 분류",
   "itemCategories": {
     "Rings": "accessory.ring",

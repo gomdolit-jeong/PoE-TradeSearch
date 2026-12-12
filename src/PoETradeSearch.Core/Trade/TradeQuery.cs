@@ -36,6 +36,9 @@ public sealed class StatFilter
     public bool Enabled { get; set; }
     public double? Min { get; set; }
     public double? Max { get; set; }
+
+    /// <summary>선택형 stat의 값(연대기 방: 1 = 열린 방, 2 = 닫힌 방). 있으면 최소/최대 대신 보낸다.</summary>
+    public int? Option { get; set; }
 }
 
 /// <summary>아이템 하나의 거래소 검색 요청을 만드는 데 필요한 모든 것.</summary>
@@ -314,6 +317,7 @@ public static class TradeQueryBuilder
     {
         var filter = new JsonObject { ["id"] = id };
         var value = new JsonObject();
+        if (stat.Option is { } option) value["option"] = option;
         if (stat.Min is { } min) value["min"] = min;
         if (stat.Max is { } max) value["max"] = max;
         if (value.Count > 0) filter["value"] = value;

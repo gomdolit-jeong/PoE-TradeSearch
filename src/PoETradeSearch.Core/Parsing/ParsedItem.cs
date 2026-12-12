@@ -67,6 +67,9 @@ public sealed record ItemMod(string Text, string Template, IReadOnlyList<double>
 
 public readonly record struct ValueRange(double Min, double Max);
 
+/// <summary>앗조아틀의 연대기의 방 하나: 게임 글자 그대로의 이름("폭풍 제조기 (1등급)")과 열림 여부.</summary>
+public sealed record TempleRoom(string Name, bool Open);
+
 public sealed class ParsedItem
 {
     /// <summary>글자가 온 클라이언트 언어: 영문(글로벌) 또는 한글(카카오).</summary>
@@ -152,6 +155,9 @@ public sealed class ParsedItem
     public Dictionary<string, string> Properties { get; } = new(StringComparer.OrdinalIgnoreCase);
 
     public List<ItemMod> Mods { get; } = [];
+
+    /// <summary>앗조아틀의 연대기의 방 목록(열린 방, 닫힌 방). 다른 아이템은 비어 있다.</summary>
+    public List<TempleRoom> TempleRooms { get; } = [];
 
     public string RawText { get; set; } = "";
 }

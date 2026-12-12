@@ -51,6 +51,10 @@ public static class ModDefaults
             return false;
         var type = match.Source[0].Type;
 
+        // 연대기는 3등급 방이 값을 정한다. 열린 3등급 방만 기본으로 켠다.
+        if (match.Option is { } option)
+            return option == 1 && match.Stat.Id.EndsWith("_3", StringComparison.Ordinal);
+
         // 스킬 군 주얼 인챈트(패시브 개수, 작은 패시브 종류)가 주얼이 무엇인지 정한다.
         if (type == ModType.Enchant)
             return IsClusterJewel(item) && IsVariantStat(match.Stat);

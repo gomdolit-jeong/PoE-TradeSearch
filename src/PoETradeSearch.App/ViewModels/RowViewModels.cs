@@ -35,7 +35,9 @@ public sealed partial class ModFilterRow : ObservableObject
     /// <summary>일반 태그는 분열(토글이 있음)을 뺀 모든 옵션 종류에 보인다.</summary>
     public bool ShowTag => HasTag && !IsFracturedMod;
 
-    public string Tag => Match.Source[0].Type switch
+    public string Tag => Match.Option is { } option
+        ? (option == 1 ? "열린 방" : "닫힌 방")
+        : Match.Source[0].Type switch
     {
         ModType.Implicit when Match.Source[0].FromCorruption => "타락 고정",
         ModType.Implicit => "고정",
@@ -76,7 +78,9 @@ public sealed partial class ModFilterRow : ObservableObject
         get
         {
             if (!Match.IsMatched)
-                return "거래소에서 찾을 수 없는 옵션이라 검색에 쓸 수 없습니다";
+                return Match.Option is not null
+                    ? "거래소에서 이 방 이름을 찾지 못해 검색에 쓸 수 없습니다"
+                    : "거래소에서 찾을 수 없는 옵션이라 검색에 쓸 수 없습니다";
             var hints = new List<string>();
             if (Match.SearchRange is { } range && !ModDefaults.UseExactValue(Match))
             {
@@ -136,6 +140,7 @@ public sealed partial class ModFilterRow : ObservableObject
             Enabled = Enabled,
             Min = ParseNumber(MinText),
             Max = ParseNumber(MaxText),
+            Option = Match.Option,
         };
     }
 

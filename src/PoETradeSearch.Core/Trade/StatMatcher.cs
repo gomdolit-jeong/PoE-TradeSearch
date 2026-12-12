@@ -1,3 +1,4 @@
+using PoETradeSearch.Core.Data;
 using System.Globalization;
 using System.Text.RegularExpressions;
 using PoETradeSearch.Core.Parsing;
@@ -29,6 +30,9 @@ public sealed record MatchedMod(
     /// <summary>stat의 "#" 자리가 아이템 줄의 몇 번째 숫자(0부터, 이어진 줄 전체 기준)를 가져갔는지.</summary>
     internal IReadOnlyList<int> ValueOrdinals { get; init; } = [];
     internal bool Negated { get; init; }
+
+    /// <summary>선택형 stat의 값: 앗조아틀의 연대기 방은 1 = 열린 방, 2 = 닫힌 방. 그 밖에는 null.</summary>
+    public int? Option { get; init; }
 }
 
 /// <summary>
@@ -88,6 +92,49 @@ public sealed partial class StatMatcher
             StatCount++;
         }
         _timeless = TimelessLeaders(_byShape.Values.SelectMany(l => l).Select(c => c.Stat));
+        _templeRooms = TempleRoomStats(_byShape.Values.SelectMany(l => l).Select(c => c.Stat));
+    }
+
+    // ---------------- 앗조아틀의 연대기 ----------------
+
+    /// <summary>연대기 방 stat: "pseudo.pseudo_temple_gem_room_3" "다음의 방 보유: 도리아니의 학회 (3등급)".</summary>
+    public const string TempleRoomStatPrefix = "pseudo.pseudo_temple_";
+
+    // 키: 공백을 뺀 방 이름("도리아니의학회(3등급)"). 거래소 글자에 공백이 하나 더 있는 방이 있다("( 1등급)").
+    private readonly Dictionary<string, StatDefinition> _templeRooms;
+
+    private static Dictionary<string, StatDefinition> TempleRoomStats(IEnumerable<StatDefinition> stats)
+    {
+        var result = new Dictionary<string, StatDefinition>(StringComparer.OrdinalIgnoreCase);
+        foreach (var stat in stats)
+        {
+            if (!stat.Id.StartsWith(TempleRoomStatPrefix, StringComparison.Ordinal))
+                continue;
+            int colon = stat.Text.IndexOf(':');
+            if (colon >= 0)
+                result.TryAdd(RoomKey(stat.Text[(colon + 1)..]), stat);
+        }
+        return result;
+    }
+
+    private static string RoomKey(string name) => string.Concat(name.Where(c => !char.IsWhiteSpace(c)));
+
+    private StatDefinition? FindTempleRoom(string name)
+    {
+        // 아이템 글자와 거래소 글자가 다른 방은 game-data.json에 stat id로 적어 둔다.
+        if (GameData.Current.TempleRooms.Aliases.TryGetValue(name, out var id))
+            return _templeRooms.Values.FirstOrDefault(s => s.Id == id);
+        return _templeRooms.GetValueOrDefault(RoomKey(name));
+    }
+
+    /// <summary>연대기의 방마다 한 줄: 방 stat에 열린 방(1)/닫힌 방(2) 값으로 맞춘다.</summary>
+    private IEnumerable<MatchedMod> MatchTempleRooms(ParsedItem item)
+    {
+        foreach (var room in item.TempleRooms)
+        {
+            var mod = new ItemMod(room.Name, room.Name, [], ModType.Explicit);
+            yield return new MatchedMod([mod], FindTempleRoom(room.Name), [], [], null) { Option = room.Open ? 1 : 2 };
+        }
     }
 
     // ---------------- 무궁한 주얼 ----------------
@@ -171,6 +218,7 @@ public sealed partial class StatMatcher
                 : TryMatchTimeless(mod) ?? new MatchedMod([mod], null, [], mod.Values, null));
         }
 
+        results.AddRange(MatchTempleRooms(item));
         return results;
     }
 

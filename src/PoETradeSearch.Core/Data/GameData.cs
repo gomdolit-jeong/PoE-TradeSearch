@@ -84,6 +84,17 @@ public sealed class GameData
     public IReadOnlyDictionary<string, string> Poe2ItemCategories { get; init; } = new Dictionary<string, string>();
     public IReadOnlyList<ItemClassRule> ItemClassRules { get; init; } = [];
 
+    /// <summary>
+    /// 앗조아틀의 연대기 방 목록 읽기. OpenHeaders = 열린 방 목록의 머리 줄("열린 방:"), 그 뒤의 다른
+    /// "...:" 머리 줄부터는 닫힌 방이다. Aliases = 아이템 글자와 거래소 글자가 다른 방(아이템 글자 → 거래소 stat id).
+    /// </summary>
+    public sealed record TempleRoomWords(IReadOnlyList<string> OpenHeaders, IReadOnlyDictionary<string, string>? Aliases = null)
+    {
+        public IReadOnlyDictionary<string, string> Aliases { get; init; } = Aliases ?? new Dictionary<string, string>();
+    }
+
+    public TempleRoomWords TempleRooms { get; init; } = new(["Open Rooms:", "열린 방:"]);
+
     /// <summary>옵션이 아니라 사용법을 설명하는 줄의 시작("Place into...", "마을이나 은신처에...").</summary>
     public IReadOnlyList<string> UsageHints { get; init; } = [];
 

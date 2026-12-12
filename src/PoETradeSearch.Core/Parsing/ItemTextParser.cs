@@ -64,10 +64,15 @@ public static partial class ItemTextParser
         // game-data.json의 아이템 종류 규칙(살덩이: 옵션 구역이 하나이고 모든 옵션이 내재 옵션).
         var rule = GameData.Current.ClassRule(item.ItemClass);
         int modSections = 0;
+        // 앗조아틀의 연대기: 열린 방 목록을 읽은 뒤면 true(다음 구역이 닫힌 방 목록일 수 있다).
+        bool templeSeen = false;
 
         for (int i = 1; i < sections.Count; i++)
         {
             var section = sections[i];
+
+            if (TryParseTempleRooms(section, item, ref templeSeen))
+                continue;
 
             if (TryParseFlagSection(section, item, strings))
                 continue;
@@ -313,6 +318,33 @@ public static partial class ItemTextParser
                 item.Rarity = r;
         }
     }
+
+    /// <summary>
+    /// 앗조아틀의 연대기의 방 목록 구역: "열린 방:" 머리 줄 아래가 열린 방이고, 그 뒤의 다른 "...:" 머리 줄
+    /// (같은 구역이든 다음 구역이든) 아래는 닫힌 방이다.
+    /// </summary>
+    private static bool TryParseTempleRooms(List<string> section, ParsedItem item, ref bool templeSeen)
+    {
+        bool openHeader = GameData.Current.TempleRooms.OpenHeaders.Contains(section[0]);
+        if (!openHeader && !(templeSeen && IsBareHeader(section[0])))
+            return false;
+
+        templeSeen = true;
+        bool open = openHeader;
+        foreach (var line in section.Skip(1))
+        {
+            if (IsBareHeader(line))
+            {
+                open = false;
+                continue;
+            }
+            item.TempleRooms.Add(new TempleRoom(line, open));
+        }
+        return true;
+    }
+
+    // 값 없이 콜론으로 끝나는 머리 줄("Obstructed Rooms:").
+    private static bool IsBareHeader(string line) => line.EndsWith(':') && !line.StartsWith('"');
 
     /// <summary>"타락" 이나 "결합된 아이템" 같은 표시 말만 있는 구역.</summary>
     private static bool TryParseFlagSection(List<string> section, ParsedItem item, ClientStrings strings)
