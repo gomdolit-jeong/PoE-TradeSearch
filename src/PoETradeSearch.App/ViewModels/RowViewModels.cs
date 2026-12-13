@@ -55,6 +55,11 @@ public sealed partial class ModFilterRow : ObservableObject
 
     public bool HasTag => Tag.Length > 0;
 
+    // 연대기의 닫힌 방은 태그도 회색으로 보인다. 그 밖에는 Theme.xaml의 보라색 배지 그대로.
+    private bool IsClosedRoom => Match.Option == 2;
+    public Brush TagForeground => IsClosedRoom ? Palette.TagGrayText : Palette.ModCrafted;
+    public Brush TagBackground => IsClosedRoom ? Palette.TagNeutral : Palette.TagPurple;
+
     /// <summary>고정 옵션(인챈트, 내재)이 먼저 오고, 아이템 자체 옵션은 따로 묶인다.</summary>
     public bool IsFixedMod => Match.Source[0].Type is ModType.Implicit or ModType.Enchant or ModType.Rune;
 
@@ -323,6 +328,9 @@ public static class Palette
     public static readonly Brush Online = Frozen("#5FBF6A");
     public static readonly Brush TextFaint = Frozen("#5C5546");
     public static readonly Brush Danger = Frozen("#D9534F");
+    public static readonly Brush TagPurple = Frozen("#2A2540");
+    public static readonly Brush TagNeutral = Frozen("#2A2824");
+    public static readonly Brush TagGrayText = Frozen("#8A8475");
 
     public static Brush Rarity(ItemRarity rarity) => rarity switch
     {

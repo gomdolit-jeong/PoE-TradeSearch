@@ -345,10 +345,10 @@
                                                       VerticalAlignment="Top" Margin="0,3,0,0" />
                                             <StackPanel Grid.Column="1" Margin="8,0,8,0">
                                                 <DockPanel MinHeight="22">
-                                                    <Border DockPanel.Dock="Left" CornerRadius="4" Background="#2A2540" Padding="5,0" Margin="0,4,6,0"
+                                                    <Border DockPanel.Dock="Left" CornerRadius="4" Background="{Binding TagBackground}" Padding="5,0" Margin="0,4,6,0"
                                                             VerticalAlignment="Top"
                                                             Visibility="{Binding ShowTag, Converter={StaticResource BoolToVis}}">
-                                                        <TextBlock Text="{Binding Tag}" FontSize="10" Foreground="{StaticResource ModCrafted}" />
+                                                        <TextBlock Text="{Binding Tag}" FontSize="10" Foreground="{Binding TagForeground}" />
                                                     </Border>
                                                     <!-- 분열된 옵션: 누르면 "분열된 것만"과 "상관없음"을 오간다 -->
                                                     <ToggleButton DockPanel.Dock="Left" Style="{StaticResource Chip}" Margin="0,2,6,0" Padding="7,0" FontSize="10.5"
