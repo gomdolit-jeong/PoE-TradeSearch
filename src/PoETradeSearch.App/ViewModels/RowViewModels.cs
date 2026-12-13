@@ -64,7 +64,8 @@ public sealed partial class ModFilterRow : ObservableObject
     /// <summary>여기서 묶음이 바뀌므로 이 줄 위에 선을 긋는다(검색 뷰모델이 정한다).</summary>
     public bool StartsNewGroup { get; set; }
 
-    public Brush TextColor => Match.Source[0].Type switch
+    // 연대기의 닫힌 방은 태그만으로는 눈에 덜 띄어 글자도 흐린 회색으로 보인다.
+    public Brush TextColor => Match.Option == 2 ? Palette.TextFaint : Match.Source[0].Type switch
     {
         ModType.Crafted or ModType.Enchant => Palette.ModCrafted,
         ModType.Fractured => Palette.ModFractured,

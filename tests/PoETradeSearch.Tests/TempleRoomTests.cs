@@ -130,4 +130,33 @@ public class TempleRoomTests
             [new TempleRoom("무덤", true), new TempleRoom("도리아니의 학회 (3등급)", true), new TempleRoom("타락의 현장 (3등급)", false)],
             listing.TempleRooms);
     }
+
+    [Fact]
+    public void Korean_blocked_rooms_follow_in_same_section()
+    {
+        // 실제 카카오 복사: 닫힌 방 머리 줄은 "막힌 방:"이고 열린 방과 같은 구역에 온다.
+        var item = ItemTextParser.Parse("""
+            아이템 종류: 기타 지도 아이템
+            아이템 희귀도: 화폐
+            앗조아틀의 연대기
+            --------
+            지역 레벨: 83
+            --------
+            열린 방:
+            금고의 방 (1등급)
+            아틀라스의 세계 (3등급)
+            앗조아틀의 정점
+            막힌 방:
+            회랑
+            --------
+            "앗조아틀에서 만들어진 방어구는 온 세상의 시샘을 샀다." - 이시우스 페란두스, 유물 모음집, 고대 금속
+            --------
+            우클릭하면 앗조아틀의 사원을 확인할 수 있습니다.
+            """);
+
+        Assert.Equal(
+            [new TempleRoom("금고의 방 (1등급)", true), new TempleRoom("아틀라스의 세계 (3등급)", true),
+             new TempleRoom("앗조아틀의 정점", true), new TempleRoom("회랑", false)],
+            item.TempleRooms);
+    }
 }
