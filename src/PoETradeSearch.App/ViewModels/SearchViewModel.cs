@@ -24,6 +24,7 @@ public sealed partial class SearchViewModel : ObservableObject
     private string _league;
     private readonly GemCatalog.GemType? _transfiguredGem;
     private readonly string? _uniqueName;
+    private readonly GemCatalog.GemType? _mercenaryWarrant;
     private readonly string? _magicBaseType;
     private Task<ExchangePrices>? _rates;
     private readonly string? _exchangeId;
@@ -51,6 +52,7 @@ public sealed partial class SearchViewModel : ObservableObject
         var defaults = TradeQueryOptions.DefaultsFor(item, gems);
         _transfiguredGem = defaults.TransfiguredGem;
         _uniqueName = defaults.UniqueName;
+        _mercenaryWarrant = defaults.MercenaryWarrant;
         _magicBaseType = item.Rarity == ItemRarity.Magic ? gems?.FindBaseIn(item.BaseType) : null;
 
         // 머리 부분
@@ -68,7 +70,9 @@ public sealed partial class SearchViewModel : ObservableObject
 
         // 아이템 줄
         // 마법 아이템은 이름 안에서 찾은 베이스로만 칩을 쓸 수 있다.
-        BaseTypeLabel = item.Rarity != ItemRarity.Magic ? $"베이스 일치: {item.BaseType}"
+        BaseTypeLabel = item.MercenaryBuild is { } build
+            ? (_mercenaryWarrant is not null ? $"빌드 일치: {build}" : "베이스 일치 (거래소에서 빌드를 찾지 못함)")
+            : item.Rarity != ItemRarity.Magic ? $"베이스 일치: {item.BaseType}"
             : _magicBaseType is { } magicBase ? $"베이스 일치: {magicBase}"
             : "베이스 일치 (베이스를 찾지 못함)";
         UseBaseType = defaults.UseBaseType;
@@ -458,6 +462,7 @@ public sealed partial class SearchViewModel : ObservableObject
                 : default,
             TransfiguredGem = _transfiguredGem,
             UniqueName = _uniqueName,
+            MercenaryWarrant = _mercenaryWarrant,
             NewestFirst = NewestFirst,
         };
         foreach (var chip in Chips.Where(c => c.IsChecked))
@@ -657,6 +662,8 @@ public sealed partial class SearchViewModel : ObservableObject
         if (item.GemLevel is { } gemLevel && item.Rarity == ItemRarity.Gem) info.Add($"젬 레벨 {gemLevel}");
         if (item.Quality is { } q) info.Add($"퀄리티 {q}%");
         if (item.ItemLevel is { } ilvl) info.Add($"아이템 레벨 {ilvl}");
+        if (item.MercenaryBuild is { } build) info.Add($"빌드 {build}");
+        if (item.MercenaryLevel is { } mercLevel) info.Add($"용병 레벨 {mercLevel}");
         if (item.Sockets is not null) info.Add($"소켓 {item.Sockets}");
         if (item.Corrupted) info.Add("타락");
         return info;

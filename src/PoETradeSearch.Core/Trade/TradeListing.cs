@@ -67,6 +67,41 @@ public sealed class TradeListing
         }
     }
 
+    /// <summary>용병 소환장 매물의 빌드 이름("우물의 군목"). 다른 아이템은 null.</summary>
+    public string? MercenaryBuild { get; private set; }
+
+    /// <summary>용병 소환장 매물의 스킬과 보조 젬. 다른 아이템은 비어 있다.</summary>
+    public List<MercenarySkill> MercenarySkills { get; } = [];
+
+    /// <summary>
+    /// 용병 소환장은 "mercenarySkills"에 스킬마다 이름과 보조 젬("supports": 이름, tier)이 오고,
+    /// 빌드는 속성("빌드" / "Build")에 있다.
+    /// </summary>
+    private void ReadMercenary(JsonElement item)
+    {
+        if (!item.TryGetProperty("mercenarySkills", out var skills) || skills.ValueKind != JsonValueKind.Array)
+            return;
+        foreach (var skill in skills.EnumerateArray())
+        {
+            var supports = new List<MercenarySupport>();
+            if (skill.TryGetProperty("supports", out var sup) && sup.ValueKind == JsonValueKind.Array)
+                foreach (var s in sup.EnumerateArray())
+                    if (Str(s, "name") is { } supportName)
+                    {
+                        int tier = s.TryGetProperty("tier", out var t) && t.ValueKind == JsonValueKind.Number ? t.GetInt32() : 0;
+                        supports.Add(new MercenarySupport(supportName, tier, $"{supportName} ({tier}등급)"));
+                    }
+            if (Str(skill, "name") is { } skillName)
+                MercenarySkills.Add(new MercenarySkill(skillName, supports));
+        }
+        if (item.TryGetProperty("properties", out var props) && props.ValueKind == JsonValueKind.Array)
+            foreach (var p in props.EnumerateArray())
+                if (Str(p, "name") is { } key && GameData.Current.Mercenary.BuildKeys.Contains(key)
+                    && p.TryGetProperty("values", out var v) && v.ValueKind == JsonValueKind.Array && v.GetArrayLength() > 0
+                    && v[0].ValueKind == JsonValueKind.Array && v[0].GetArrayLength() > 0 && v[0][0].ValueKind == JsonValueKind.String)
+                    MercenaryBuild = v[0][0].GetString();
+    }
+
     /// <summary>매물 속성의 젬 레벨과 퀄리티("Level" / "레벨", "Quality" / "퀄리티").</summary>
     public int? GemLevel { get; private set; }
     public int? Quality { get; private set; }
@@ -147,6 +182,7 @@ public sealed class TradeListing
 
             result.ReadProperties(item);
             result.ReadTempleRooms(item);
+            result.ReadMercenary(item);
             AddMods(result, item, "enchantMods", ListingModKind.Enchant);
             AddMods(result, item, "implicitMods", ListingModKind.Implicit);
             AddMods(result, item, "fracturedMods", ListingModKind.Fractured);

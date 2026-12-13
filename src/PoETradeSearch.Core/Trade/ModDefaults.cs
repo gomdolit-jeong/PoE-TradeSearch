@@ -51,6 +51,10 @@ public static class ModDefaults
             return false;
         var type = match.Source[0].Type;
 
+        // 용병 소환장은 빌드(종류)로 검색하고, 스킬과 보조 젬은 사용자가 고른 것만 조건에 넣는다.
+        if (match.Mercenary is not null)
+            return false;
+
         // 연대기는 3등급 방이 값을 정한다. 열린 3등급 방만 기본으로 켠다.
         if (match.Option is { } option)
             return option == 1 && match.Stat.Id.EndsWith("_3", StringComparison.Ordinal);

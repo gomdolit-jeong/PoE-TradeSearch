@@ -109,6 +109,9 @@ public sealed class TradeQueryOptions
     /// <summary>변형 젬: 기본 젬과 구분자(<see cref="GemCatalog"/> 참고).</summary>
     public GemCatalog.GemType? TransfiguredGem { get; set; }
 
+    /// <summary>용병 소환장: 빌드에 맞는 거래소 종류와 구분자. 베이스 일치가 켜져 있으면 이 빌드만 찾는다.</summary>
+    public GemCatalog.GemType? MercenaryWarrant { get; set; }
+
     /// <summary>거래소에 적힌 고유 이름(끝에 공백이 붙은 것 등, <see cref="GemCatalog"/> 참고). null이면 아이템 이름 그대로.</summary>
     public string? UniqueName { get; set; }
 
@@ -141,6 +144,7 @@ public sealed class TradeQueryOptions
             QualityMin = gem && item.Quality > 0 ? item.Quality : null,
             TransfiguredGem = gem ? gems?.FindTransfigured(item.BaseType) : null,
             UniqueName = item.Rarity == ItemRarity.Unique ? gems?.FindUniqueName(item.Name) : null,
+            MercenaryWarrant = gems?.FindMercenaryWarrant(item.MercenaryBuild),
         };
         options.Influences.AddRange(item.Influences);
         // 거래소 필터가 있는 표시(분열, 결합, 총주교, 포식자, 새 시즌 표시)는 모두 기본으로 유지한다.
@@ -178,6 +182,11 @@ public static class TradeQueryBuilder
             case ItemRarity.Unique when item.Name is not null:
                 query["name"] = options.UniqueName ?? item.Name;
                 if (item.BaseType is not null) query["type"] = item.BaseType;
+                break;
+
+            case ItemRarity.Normal when options.UseBaseType && options.MercenaryWarrant is { } warrant:
+                // 용병 소환장은 베이스가 모두 같고, 빌드가 거래소의 종류(구분자 "mercenary_warrant")다.
+                query["type"] = new JsonObject { ["option"] = warrant.Type, ["discriminator"] = warrant.Discriminator };
                 break;
 
             case ItemRarity.Rare or ItemRarity.Normal:

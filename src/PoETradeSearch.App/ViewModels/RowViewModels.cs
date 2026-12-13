@@ -37,6 +37,8 @@ public sealed partial class ModFilterRow : ObservableObject
 
     public string Tag => Match.Option is { } option
         ? (option == 1 ? "열린 방" : "닫힌 방")
+        : Match.Mercenary is { } part
+        ? (part == MercenaryPart.Skill ? "스킬" : "보조")
         : Match.Source[0].Type switch
     {
         ModType.Implicit when Match.Source[0].FromCorruption => "타락 고정",
@@ -80,6 +82,8 @@ public sealed partial class ModFilterRow : ObservableObject
             if (!Match.IsMatched)
                 return Match.Option is not null
                     ? "거래소에서 이 방 이름을 찾지 못해 검색에 쓸 수 없습니다"
+                    : Match.Mercenary is not null
+                    ? "거래소에서 이 스킬/보조 젬 이름을 찾지 못해 검색에 쓸 수 없습니다"
                     : "거래소에서 찾을 수 없는 옵션이라 검색에 쓸 수 없습니다";
             var hints = new List<string>();
             if (Match.SearchRange is { } range && !ModDefaults.UseExactValue(Match))
@@ -261,7 +265,21 @@ public sealed class ListingView
         .Where(m => m.Kind is not (ListingModKind.Enchant or ListingModKind.Implicit))
         .Select(ModLineView.From)
         .Concat(Listing.TempleRooms.Select(ModLineView.From))
+        .Concat(MercenaryLines())
         .ToList();
+
+    /// <summary>용병 소환장: 빌드, 그리고 스킬마다 한 줄과 그 아래 보조 젬(3등급은 금색).</summary>
+    private IEnumerable<ModLineView> MercenaryLines()
+    {
+        if (Listing.MercenaryBuild is { } build)
+            yield return new ModLineView($"빌드: {build}", Palette.Gold, null);
+        foreach (var skill in Listing.MercenarySkills)
+        {
+            yield return new ModLineView(skill.Name, Palette.ModBlue, "스킬");
+            foreach (var support in skill.Supports)
+                yield return new ModLineView("   " + support.Text, support.Tier >= 3 ? Palette.Gold : Palette.ModCrafted, null);
+        }
+    }
 
     public bool HasTopMods => TopMods.Count > 0;
 

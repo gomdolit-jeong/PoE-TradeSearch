@@ -33,7 +33,12 @@ public sealed record MatchedMod(
 
     /// <summary>선택형 stat의 값: 앗조아틀의 연대기 방은 1 = 열린 방, 2 = 닫힌 방. 그 밖에는 null.</summary>
     public int? Option { get; init; }
+
+    /// <summary>용병 소환장의 스킬/보조 젬 줄이면 그 종류. 그 밖에는 null.</summary>
+    public MercenaryPart? Mercenary { get; init; }
 }
+
+public enum MercenaryPart { Skill, Support }
 
 /// <summary>
 /// 읽은 아이템 옵션을 거래소 stat ID에 맞춘다.
@@ -93,6 +98,55 @@ public sealed partial class StatMatcher
         }
         _timeless = TimelessLeaders(_byShape.Values.SelectMany(l => l).Select(c => c.Stat));
         _templeRooms = TempleRoomStats(_byShape.Values.SelectMany(l => l).Select(c => c.Stat));
+        _mercenary = MercenaryStats(_byShape.Values.SelectMany(l => l).Select(c => c.Stat));
+    }
+
+    // ---------------- 용병 소환장 ----------------
+
+    /// <summary>용병 스킬 stat("mercenary.skill_50122" "심연의 뿌리기")과 보조 젬 stat("mercenary.support_56267" "관통 (2등급)").</summary>
+    public const string MercenaryStatPrefix = "mercenary.";
+
+    // 거래소 보조 젬 글자의 등급: "관통 (2등급)", "Pierce (Tier 2)".
+    [GeneratedRegex(@"^(?<name>.+?)\s*\((?:(?<tier>\d+)등급|Tier (?<tier>\d+))\)$")]
+    private static partial Regex MercenaryStatTierRegex();
+
+    // 키: "이름|등급"(스킬은 등급 0). 값: 같은 글자의 stat들(거래소에 같은 이름이 둘인 것이 있다).
+    private readonly Dictionary<string, List<StatDefinition>> _mercenary;
+
+    private static string MercenaryKey(string name, int tier) => RoomKey(name) + "|" + tier;
+
+    private static Dictionary<string, List<StatDefinition>> MercenaryStats(IEnumerable<StatDefinition> stats)
+    {
+        var result = new Dictionary<string, List<StatDefinition>>(StringComparer.OrdinalIgnoreCase);
+        foreach (var stat in stats)
+        {
+            if (!stat.Id.StartsWith(MercenaryStatPrefix, StringComparison.Ordinal))
+                continue;
+            var m = MercenaryStatTierRegex().Match(stat.Text);
+            var key = m.Success ? MercenaryKey(m.Groups["name"].Value, int.Parse(m.Groups["tier"].Value)) : MercenaryKey(stat.Text, 0);
+            if (!result.TryGetValue(key, out var list))
+                result[key] = list = [];
+            list.Add(stat);
+        }
+        return result;
+    }
+
+    private MatchedMod MercenaryMatch(string text, string key, MercenaryPart part)
+    {
+        var mod = new ItemMod(text, text, [], ModType.Explicit);
+        var stats = _mercenary.GetValueOrDefault(key);
+        return new MatchedMod([mod], stats?[0], stats?.Skip(1).Select(s => s.Id).ToList() ?? [], [], null) { Mercenary = part };
+    }
+
+    /// <summary>용병 소환장의 스킬마다 한 줄, 그 아래 보조 젬마다 한 줄. 값 없이 "있음"으로 검색한다.</summary>
+    private IEnumerable<MatchedMod> MatchMercenary(ParsedItem item)
+    {
+        foreach (var skill in item.MercenarySkills)
+        {
+            yield return MercenaryMatch(skill.Name, MercenaryKey(skill.Name, 0), MercenaryPart.Skill);
+            foreach (var support in skill.Supports)
+                yield return MercenaryMatch(support.Text, MercenaryKey(support.Name, support.Tier), MercenaryPart.Support);
+        }
     }
 
     // ---------------- 앗조아틀의 연대기 ----------------
@@ -219,6 +273,7 @@ public sealed partial class StatMatcher
         }
 
         results.AddRange(MatchTempleRooms(item));
+        results.AddRange(MatchMercenary(item));
         return results;
     }
 

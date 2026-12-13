@@ -95,6 +95,14 @@ public sealed class GameData
 
     public TempleRoomWords TempleRooms { get; init; } = new(["Open Rooms:", "열린 방:"]);
 
+    /// <summary>
+    /// 용병 소환장 읽기. BuildKeys = 빌드 줄의 이름("빌드: 우물의 군목"), LevelKeys = 용병 레벨 줄의 이름.
+    /// 빌드 줄 뒤의 구역들이 스킬(첫 줄)과 그 보조 젬("관통 (등급: 2)")이다.
+    /// </summary>
+    public sealed record MercenaryWords(IReadOnlyList<string> BuildKeys, IReadOnlyList<string> LevelKeys);
+
+    public MercenaryWords Mercenary { get; init; } = new(["Build", "빌드"], ["Mercenary Level", "용병 레벨"]);
+
     /// <summary>옵션이 아니라 사용법을 설명하는 줄의 시작("Place into...", "마을이나 은신처에...").</summary>
     public IReadOnlyList<string> UsageHints { get; init; } = [];
 

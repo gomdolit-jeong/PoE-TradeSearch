@@ -16,6 +16,11 @@ public sealed class GemCatalog
 
     private readonly Dictionary<string, GemType> _byName;
 
+    // 용병 소환장 빌드 이름("우물의 군목") → 거래소 종류("AbyssalTemplar", 구분자 "mercenary_warrant").
+    private readonly Dictionary<string, GemType> _mercenaryBuilds = new(StringComparer.OrdinalIgnoreCase);
+
+    private const string MercenaryWarrantDisc = "mercenary_warrant";
+
     // 앞뒤 공백을 다듬은 고유 이름 → 거래소에 적힌 이름. 둘이 다른 것만 담는다.
     private readonly Dictionary<string, string> _uniqueNames;
 
@@ -59,6 +64,13 @@ public sealed class GemCatalog
 
     public int Count => _byName.Count;
 
+    /// <summary>
+    /// 용병 소환장의 빌드에 맞는 거래소 종류. 거래소 항목 글자가 "용병 소환장 (우물의 군목)" /
+    /// "Mercenary Warrant (Chaplain of the Well)"라서 괄호 안 이름으로 찾는다. 못 찾으면 null.
+    /// </summary>
+    public GemType? FindMercenaryWarrant(string? build) =>
+        build is not null && _mercenaryBuilds.TryGetValue(build.Trim(), out var w) ? w : null;
+
     public GemType? FindTransfigured(string? name) =>
         name is not null && _byName.TryGetValue(name, out var g) ? g : null;
 
@@ -72,6 +84,7 @@ public sealed class GemCatalog
         var byName = new Dictionary<string, GemType>(StringComparer.OrdinalIgnoreCase);
         var bases = new List<string>();
         var uniqueNames = new Dictionary<string, string>(StringComparer.Ordinal);
+        var mercenaryBuilds = new Dictionary<string, GemType>(StringComparer.OrdinalIgnoreCase);
         foreach (var group in doc.RootElement.GetProperty("result").EnumerateArray())
         {
             if (!group.TryGetProperty("entries", out var entries))
@@ -79,6 +92,12 @@ public sealed class GemCatalog
             foreach (var e in entries.EnumerateArray())
                 if (e.TryGetProperty("name", out var n) && n.GetString() is { Length: > 0 } uniqueName && uniqueName != uniqueName.Trim())
                     uniqueNames.TryAdd(uniqueName.Trim(), uniqueName);
+            foreach (var e in entries.EnumerateArray())
+                if (e.TryGetProperty("disc", out var wd) && wd.GetString() == MercenaryWarrantDisc
+                    && e.TryGetProperty("text", out var wt) && wt.GetString() is { } warrantText
+                    && e.TryGetProperty("type", out var wtype) && wtype.GetString() is { } warrantType
+                    && warrantText.LastIndexOf('(') is var open and >= 0 && warrantText.EndsWith(')'))
+                    mercenaryBuilds.TryAdd(warrantText[(open + 1)..^1].Trim(), new GemType(warrantType, MercenaryWarrantDisc));
             var groupId = group.GetProperty("id").GetString();
             if (groupId is not null && MagicGroups.Contains(groupId))
             {
@@ -99,6 +118,9 @@ public sealed class GemCatalog
                     byName.TryAdd(name, new GemType(baseType, d));
             }
         }
-        return new GemCatalog(byName, bases, uniqueNames);
+        var catalog = new GemCatalog(byName, bases, uniqueNames);
+        foreach (var (build, type) in mercenaryBuilds)
+            catalog._mercenaryBuilds[build] = type;
+        return catalog;
     }
 }

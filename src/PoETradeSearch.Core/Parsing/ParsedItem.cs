@@ -70,6 +70,12 @@ public readonly record struct ValueRange(double Min, double Max);
 /// <summary>앗조아틀의 연대기의 방 하나: 게임 글자 그대로의 이름("폭풍 제조기 (1등급)")과 열림 여부.</summary>
 public sealed record TempleRoom(string Name, bool Open);
 
+/// <summary>용병 소환장의 보조 젬 하나: "관통 (등급: 2)" → 이름 "관통", 등급 2.</summary>
+public sealed record MercenarySupport(string Name, int Tier, string Text);
+
+/// <summary>용병 소환장의 스킬 하나와 거기 연결된 보조 젬들. 보조 젬이 없는 스킬(오라 등)도 있다.</summary>
+public sealed record MercenarySkill(string Name, IReadOnlyList<MercenarySupport> Supports);
+
 public sealed class ParsedItem
 {
     /// <summary>글자가 온 클라이언트 언어: 영문(글로벌) 또는 한글(카카오).</summary>
@@ -158,6 +164,15 @@ public sealed class ParsedItem
 
     /// <summary>앗조아틀의 연대기의 방 목록(열린 방, 닫힌 방). 다른 아이템은 비어 있다.</summary>
     public List<TempleRoom> TempleRooms { get; } = [];
+
+    /// <summary>용병 소환장의 빌드 이름("우물의 군목"). 다른 아이템은 null.</summary>
+    public string? MercenaryBuild { get; set; }
+
+    /// <summary>용병 소환장의 용병 레벨. 다른 아이템은 null.</summary>
+    public int? MercenaryLevel { get; set; }
+
+    /// <summary>용병 소환장의 스킬 목록(보조 젬 포함). 다른 아이템은 비어 있다.</summary>
+    public List<MercenarySkill> MercenarySkills { get; } = [];
 
     public string RawText { get; set; } = "";
 }

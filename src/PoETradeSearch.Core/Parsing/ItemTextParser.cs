@@ -66,6 +66,8 @@ public static partial class ItemTextParser
         int modSections = 0;
         // 앗조아틀의 연대기: 열린 방 목록을 읽은 뒤면 true(다음 구역이 닫힌 방 목록일 수 있다).
         bool templeSeen = false;
+        // 용병 소환장: 빌드 줄을 읽은 뒤면 true(그 뒤 구역들이 스킬 목록이다).
+        bool mercenarySeen = false;
 
         for (int i = 1; i < sections.Count; i++)
         {
@@ -75,6 +77,9 @@ public static partial class ItemTextParser
                 continue;
 
             if (TryParseFlagSection(section, item, strings))
+                continue;
+
+            if (TryParseMercenary(section, item, strings, ref mercenarySeen))
                 continue;
 
             // "아이템 레벨" 앞은 모두 속성/요구 사항/홈이다. 무기 속성 구역은 일반 줄("한손 도끼")로
@@ -340,6 +345,55 @@ public static partial class ItemTextParser
             }
             item.TempleRooms.Add(new TempleRoom(line, open));
         }
+        return true;
+    }
+
+    // 용병 보조 젬 줄: "관통 (등급: 2)", "Pierce (Tier: 2)".
+    [GeneratedRegex(@"^(?<name>.+?)\s*\((?:등급|Tier):\s*(?<tier>\d+)\)$")]
+    private static partial Regex MercenarySupportRegex();
+
+    /// <summary>
+    /// 용병 소환장: "빌드: 우물의 군목" / "용병 레벨: 83" 구역을 읽고, 그 뒤의 구역마다 첫 줄은 스킬,
+    /// 나머지 "이름 (등급: N)" 줄은 그 스킬의 보조 젬으로 읽는다. 문장(마침표로 끝나는 줄)이 있는
+    /// 구역은 사용 안내라서 건너뛴다.
+    /// </summary>
+    private static bool TryParseMercenary(List<string> section, ParsedItem item, ClientStrings strings, ref bool mercenarySeen)
+    {
+        if (!mercenarySeen)
+        {
+            var words = GameData.Current.Mercenary;
+            string? build = null;
+            int? level = null;
+            foreach (var line in section)
+            {
+                var m = KeyValueRegex().Match(line);
+                if (!m.Success)
+                    continue;
+                var key = m.Groups["key"].Value.Trim();
+                var value = m.Groups["value"].Value.Trim();
+                if (words.BuildKeys.Contains(key) && value.Length > 0)
+                    build = value;
+                else if (words.LevelKeys.Contains(key))
+                    level = FirstInt(value);
+            }
+            if (build is null)
+                return false;
+            item.MercenaryBuild = build;
+            item.MercenaryLevel = level;
+            mercenarySeen = true;
+            return true;
+        }
+
+        if (section.Any(l => l.EndsWith('.') || l.StartsWith(strings.Note, StringComparison.Ordinal)))
+            return false;
+        var supports = new List<MercenarySupport>();
+        foreach (var line in section.Skip(1))
+        {
+            var m = MercenarySupportRegex().Match(line);
+            if (m.Success)
+                supports.Add(new MercenarySupport(m.Groups["name"].Value, int.Parse(m.Groups["tier"].Value), line));
+        }
+        item.MercenarySkills.Add(new MercenarySkill(section[0], supports));
         return true;
     }
 
