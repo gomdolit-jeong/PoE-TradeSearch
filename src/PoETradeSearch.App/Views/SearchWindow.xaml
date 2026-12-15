@@ -223,6 +223,14 @@
                         <TextBox Width="50" ToolTip="최대 (비우면 제한 없음)"
                                  Text="{Binding QualityMaxText, UpdateSourceTrigger=PropertyChanged}" IsEnabled="{Binding QualityOn}" />
                     </StackPanel>
+                    <StackPanel Orientation="Horizontal" Margin="0,0,12,4" Visibility="{Binding ShowMemoryStrands, Converter={StaticResource BoolToVis}}">
+                        <ToggleButton Style="{StaticResource Chip}" Margin="0" Content="기억 가닥" IsChecked="{Binding MemoryStrandsOn}" />
+                        <TextBox Width="50" Margin="4,0,0,0" ToolTip="최소 (비우면 제한 없음)"
+                                 Text="{Binding MemoryStrandsMinText, UpdateSourceTrigger=PropertyChanged}" IsEnabled="{Binding MemoryStrandsOn}" />
+                        <TextBlock Text="~" Margin="4,0" VerticalAlignment="Center" Foreground="{StaticResource TextFaint}" />
+                        <TextBox Width="50" ToolTip="최대 (비우면 제한 없음)"
+                                 Text="{Binding MemoryStrandsMaxText, UpdateSourceTrigger=PropertyChanged}" IsEnabled="{Binding MemoryStrandsOn}" />
+                    </StackPanel>
                 </WrapPanel>
 
                 <!-- 홈: 총 개수 | 색 | 링크를 확실히 나눠서 -->

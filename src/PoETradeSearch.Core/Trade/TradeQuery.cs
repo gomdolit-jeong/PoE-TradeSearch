@@ -105,6 +105,9 @@ public sealed class TradeQueryOptions
     public int? QualityMax { get; set; }
     public int? GemLevelMin { get; set; }
     public int? GemLevelMax { get; set; }
+    /// <summary>기억 가닥 범위. misc_filters.memory_level로 보낸다(PoE1).</summary>
+    public int? MemoryStrandsMin { get; set; }
+    public int? MemoryStrandsMax { get; set; }
 
     /// <summary>변형 젬: 기본 젬과 구분자(<see cref="GemCatalog"/> 참고).</summary>
     public GemCatalog.GemType? TransfiguredGem { get; set; }
@@ -234,6 +237,8 @@ public static class TradeQueryBuilder
             miscFilters["gem_level"] = gemLevel;
         if (MinMax(options.QualityMin, options.QualityMax) is { } quality)
             levelFilters["quality"] = quality;
+        if (MinMax(options.MemoryStrandsMin, options.MemoryStrandsMax) is { } strands)
+            miscFilters["memory_level"] = strands;
         if (poe2 && typeFilters.Count > 0 && !filters.ContainsKey("type_filters"))
             filters["type_filters"] = new JsonObject { ["filters"] = typeFilters };
         if (options.Corrupted is { } corrupted)

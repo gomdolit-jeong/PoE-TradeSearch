@@ -106,8 +106,12 @@ public sealed class TradeListing
     public int? GemLevel { get; private set; }
     public int? Quality { get; private set; }
 
+    /// <summary>매물 속성의 기억 가닥("Memory Strands" / "기억 가닥").</summary>
+    public int? MemoryStrands { get; private set; }
+
     private static readonly HashSet<string> LevelNames = ["Level", "레벨"];
     private static readonly HashSet<string> QualityNames = ["Quality", "퀄리티"];
+    private static readonly HashSet<string> MemoryStrandsNames = ["Memory Strands", "기억 가닥"];
 
     private void ReadProperties(JsonElement item)
     {
@@ -125,6 +129,7 @@ public sealed class TradeListing
                 continue;
             if (LevelNames.Contains(name)) GemLevel = number;
             else if (QualityNames.Contains(name)) Quality = number;
+            else if (MemoryStrandsNames.Contains(name)) MemoryStrands = number;
         }
     }
 

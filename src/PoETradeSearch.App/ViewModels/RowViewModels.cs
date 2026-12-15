@@ -231,6 +231,7 @@ public sealed class ListingView
             if (Listing.GemLevel is { } gemLevel && Listing.ItemLevel is null or 0) parts.Add($"젬 레벨 {gemLevel}");
             if (Listing.Quality is { } quality) parts.Add($"퀄리티 {quality}%");
             if (Listing.ItemLevel is { } ilvl and > 0) parts.Add($"아이템 레벨 {ilvl}");
+            if (Listing.MemoryStrands is { } strands) parts.Add($"기억 가닥 {strands}");
             if (Listing.Corrupted) parts.Add("타락");
             return string.Join("  ·  ", parts);
         }

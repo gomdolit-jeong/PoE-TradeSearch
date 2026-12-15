@@ -103,6 +103,8 @@ public sealed class ParsedItem
     public int? ItemLevel { get; set; }
     public int? Quality { get; set; }
     public int? GemLevel { get; set; }
+    /// <summary>"기억 가닥: 71"의 수. 없으면 null.</summary>
+    public int? MemoryStrands { get; set; }
     public string? Sockets { get; set; }
     public int? StackSize { get; set; }
 

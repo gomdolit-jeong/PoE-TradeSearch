@@ -140,6 +140,9 @@ public sealed partial class SearchViewModel : ObservableObject
         ShowQuality = gem || item.Quality is not null;
         QualityOn = defaults.QualityMin is not null;
         QualityMinText = item.Quality?.ToString() ?? "";
+        // 기억 가닥: 거래소 필터는 PoE1에만 있다. 기본은 꺼 두고 값만 채운다.
+        ShowMemoryStrands = item.MemoryStrands is not null && item.Game == GameVersion.Poe1;
+        MemoryStrandsMinText = item.MemoryStrands?.ToString() ?? "";
 
         // 홈
         // PoE2 홈은 룬 홈이라 색과 연결이 없다. 개수만 검색한다.
@@ -308,7 +311,8 @@ public sealed partial class SearchViewModel : ObservableObject
     public bool ShowItemLevel { get; }
     public bool ShowGemLevel { get; }
     public bool ShowQuality { get; }
-    public bool ShowNumbers => ShowItemLevel || ShowGemLevel || ShowQuality;
+    public bool ShowMemoryStrands { get; }
+    public bool ShowNumbers => ShowItemLevel || ShowGemLevel || ShowQuality || ShowMemoryStrands;
     [ObservableProperty] private bool _itemLevelOn;
     [ObservableProperty] private string _itemLevelText = "";
     [ObservableProperty] private bool _gemLevelOn;
@@ -317,6 +321,9 @@ public sealed partial class SearchViewModel : ObservableObject
     [ObservableProperty] private bool _qualityOn;
     [ObservableProperty] private string _qualityMinText = "";
     [ObservableProperty] private string _qualityMaxText = "";
+    [ObservableProperty] private bool _memoryStrandsOn;
+    [ObservableProperty] private string _memoryStrandsMinText = "";
+    [ObservableProperty] private string _memoryStrandsMaxText = "";
 
     public bool ShowSockets { get; }
 
@@ -455,6 +462,8 @@ public sealed partial class SearchViewModel : ObservableObject
             GemLevelMax = ShowGemLevel && GemLevelOn ? ParseInt(GemLevelMaxText) : null,
             QualityMin = ShowQuality && QualityOn ? ParseInt(QualityMinText) : null,
             QualityMax = ShowQuality && QualityOn ? ParseInt(QualityMaxText) : null,
+            MemoryStrandsMin = ShowMemoryStrands && MemoryStrandsOn ? ParseInt(MemoryStrandsMinText) : null,
+            MemoryStrandsMax = ShowMemoryStrands && MemoryStrandsOn ? ParseInt(MemoryStrandsMaxText) : null,
             LinksMin = ShowLinks && LinksOn ? ParseInt(LinksText) : null,
             SocketsMin = ShowSockets && SocketsOn ? ParseInt(SocketCountText) : null,
             SocketColours = IsPoe1 && ShowSockets && SocketsOn
@@ -662,6 +671,7 @@ public sealed partial class SearchViewModel : ObservableObject
         if (item.GemLevel is { } gemLevel && item.Rarity == ItemRarity.Gem) info.Add($"젬 레벨 {gemLevel}");
         if (item.Quality is { } q) info.Add($"퀄리티 {q}%");
         if (item.ItemLevel is { } ilvl) info.Add($"아이템 레벨 {ilvl}");
+        if (item.MemoryStrands is { } strands) info.Add($"기억 가닥 {strands}");
         if (item.MercenaryBuild is { } build) info.Add($"빌드 {build}");
         if (item.MercenaryLevel is { } mercLevel) info.Add($"용병 레벨 {mercLevel}");
         if (item.Sockets is not null) info.Add($"소켓 {item.Sockets}");

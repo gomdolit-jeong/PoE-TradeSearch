@@ -28,6 +28,8 @@ public sealed class ClientStrings
     public required string MonsterLevel { get; init; }
     /// <summary>발도 지도의 "보상: 반짝이 거대한 파멸" 줄.</summary>
     public required string Reward { get; init; }
+    /// <summary>"기억 가닥: 71" 줄(PoE1). 거래소 misc_filters.memory_level로 검색한다.</summary>
+    public required string MemoryStrands { get; init; }
     public required IReadOnlyDictionary<string, ItemRarity> Rarities { get; init; }
 
     public static readonly ClientStrings English = new()
@@ -43,6 +45,7 @@ public sealed class ClientStrings
         Note = "Note:",
         MonsterLevel = "Monster Level",
         Reward = "Reward",
+        MemoryStrands = "Memory Strands",
         Rarities = new Dictionary<string, ItemRarity>
         {
             ["Normal"] = ItemRarity.Normal,
@@ -68,6 +71,7 @@ public sealed class ClientStrings
         Note = "메모:",
         MonsterLevel = "몬스터 레벨",
         Reward = "보상",
+        MemoryStrands = "기억 가닥",
         Rarities = new Dictionary<string, ItemRarity>
         {
             ["일반"] = ItemRarity.Normal,

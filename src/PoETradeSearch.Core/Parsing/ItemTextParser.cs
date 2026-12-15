@@ -450,6 +450,8 @@ public static partial class ItemTextParser
             item.Sockets = value;
         else if (key == strings.StackSize)
             item.StackSize = FirstInt(value);
+        else if (key == strings.MemoryStrands)
+            item.MemoryStrands = FirstInt(value);
         else if (key == strings.GemLevel && item.Rarity == ItemRarity.Gem && item.GemLevel is null)
             item.GemLevel = FirstInt(value);
         else if (key == strings.Reward && value.Length > 0)
