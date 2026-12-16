@@ -78,7 +78,9 @@
   "templeRooms": {
     "openHeaders": ["Open Rooms:", "열린 방:"],
     "aliases": {
-      "측량사의 조사 (1등급)": "pseudo.pseudo_temple_cartography_room_1"
+      "측량사의 조사 (1등급)": "pseudo.pseudo_temple_cartography_room_1",
+      "마법부 (2등급)": "pseudo.pseudo_temple_gem_room_2",
+      "이형 연구소 (1등급)": "pseudo.pseudo_temple_breach_room_1"
     }
   },
 

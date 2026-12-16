@@ -61,7 +61,32 @@ public class TempleRoomTests
         new("pseudo.pseudo_temple_corruption_room_3", "Has Room: Locus of Corruption (Tier 3)", "pseudo"),
         new("pseudo.pseudo_temple_gem_room_3", "Has Room: Doryani's Institute (Tier 3)", "pseudo"),
         new("pseudo.pseudo_temple_tunnels", "Has Room: Tunnels", "pseudo"),
+        new("pseudo.pseudo_temple_gem_room_2", "다음의 방 보유: 마석학부 (2등급)", "pseudo"),
+        new("pseudo.pseudo_temple_breach_room_1", "다음의 방 보유: 파편 연구소 (1등급)", "pseudo"),
     ]);
+
+    [Fact]
+    public void Korean_room_aliases_differ_from_trade_text()
+    {
+        // 아이템 글자와 거래소 글자가 다른 방. 카카오 매물의 방 목록으로 확인함.
+        // "마법부 (2등급)" = 거래소 "마석학부 (2등급)", "이형 연구소 (1등급)" = 거래소 "파편 연구소 (1등급)".
+        var item = ItemTextParser.Parse("""
+            아이템 종류: 기타 지도 아이템
+            아이템 희귀도: 화폐
+            앗조아틀의 연대기
+            --------
+            지역 레벨: 83
+            --------
+            열린 방:
+            마법부 (2등급)
+            이형 연구소 (1등급)
+            --------
+            우클릭하면 앗조아틀의 사원을 확인할 수 있습니다.
+            """);
+
+        Assert.Equal(["pseudo.pseudo_temple_gem_room_2", "pseudo.pseudo_temple_breach_room_1"],
+                     Matcher.Match(item).Select(m => m.Stat!.Id));
+    }
 
     [Fact]
     public void Korean_chronicle_rooms_become_room_filters_with_tier3_open_rooms_on()
