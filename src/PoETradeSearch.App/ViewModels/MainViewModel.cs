@@ -111,10 +111,14 @@ public sealed partial class MainViewModel : ObservableObject
     {
         if (_loading)
             return;
+        bool languageChanged = _koreanItemRegion != value.Language;
         _koreanItemRegion = value.Language;
         Settings.Server = value.Id;
         Settings.Save();
         _ = LoadLeaguesAsync();
+        // 다른 언어 서버로 바꿨으면 그 언어의 옵션 데이터를 미리 불러 둔다.
+        if (languageChanged)
+            _ = LoadStatsAsync(value.Language);
     }
 
     partial void OnSelectedLeagueChanged(League? value)
@@ -170,7 +174,7 @@ public sealed partial class MainViewModel : ObservableObject
 
     /// <summary>옵션 데이터(두 서버), 리그, 화폐 데이터를 불러오고 새 버전을 확인한다.</summary>
     public Task InitializeAsync() =>
-        Task.WhenAll(LoadAllStatsAsync(), LoadLeaguesAsync(), LoadCurrenciesAsync(), CheckForUpdateAsync());
+        Task.WhenAll(LoadStatsAsync(SelectedServer.Language), LoadLeaguesAsync(), LoadCurrenciesAsync(), CheckForUpdateAsync());
 
     // ---------------- 업데이트 ----------------
 
@@ -313,19 +317,25 @@ public sealed partial class MainViewModel : ObservableObject
         }
     }
 
-    private async Task LoadAllStatsAsync()
+    /// <summary>
+    /// 고른 서버와 같은 언어의 서버(PoE1·PoE2) 옵션 데이터를 미리 불러온다. 다른 언어 서버의 데이터는
+    /// 처음 필요할 때 불러온다(카카오가 안 돼서 글로벌로 검색할 때, 지도 탐색기를 열 때). 두 지역의 매물은
+    /// 같고 한글 아이템은 카카오 데이터만으로 옵션을 맞추므로, 평소에는 한쪽만 메모리에 둔다.
+    /// </summary>
+    private async Task LoadStatsAsync(ClientLanguage language)
     {
-        await Task.WhenAll(_servers.Values.Select(async ctx =>
+        var servers = _servers.Values.Where(s => s.Server.Language == language).ToList();
+        await Task.WhenAll(servers.Select(async ctx =>
         {
             try { await ctx.GetMatcherAsync(); } catch { /* shown below */ }
             await ctx.GetGemsAsync();
         }));
 
-        bool allOk = _servers.Values.All(s => s.Matcher is not null);
+        bool allOk = servers.All(s => s.Matcher is not null);
         StatsText = allOk
             ? "거래소 데이터 준비 완료"
             : "거래소 데이터 일부를 받지 못했습니다: " + string.Join(" · ",
-                _servers.Values.Where(s => s.Matcher is null).Select(s => $"{s.Server.DisplayName} {s.StatusText}"));
+                servers.Where(s => s.Matcher is null).Select(s => $"{s.Server.DisplayName} {s.StatusText}"));
         StatsBrush = allOk ? Palette.Online : Palette.Danger;
     }
 

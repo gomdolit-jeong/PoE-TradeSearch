@@ -4,7 +4,8 @@ namespace PoETradeSearch.Core.Trade;
 
 /// <summary>
 /// 거래소 사이트 하나: 게임(PoE1/PoE2)과 지역(글로벌/카카오)의 조합. 같은 게임이면 두 지역이 같은 API와
-/// stat ID를 쓴다. 카카오는 글자가 한글이고 카카오 렐름 플레이어만 나오므로 한글 클라이언트는 그쪽에서 검색해야 한다.
+/// stat ID를 쓰고 매물도 같다(2026-12 같은 조건으로 두 사이트를 검색해 매물·판매자가 같음을 확인). 카카오는 글자가 한글이라
+/// 한글 클라이언트의 옵션 글자는 카카오 데이터로 맞춘다.
 /// PoE2는 같은 사이트의 /api/trade2 아래에 있고, 검색·웹 주소에 렐름("poe2/")이 들어간다.
 /// </summary>
 public sealed record TradeServer(string Id, string DisplayName, string BaseUrl, ClientLanguage Language,
