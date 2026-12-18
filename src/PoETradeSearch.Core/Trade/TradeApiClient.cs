@@ -25,7 +25,10 @@ public sealed class TradeApiClient(HttpClient http, RateLimiter limiter, TradeSe
 
     public async Task<IReadOnlyList<League>> GetLeaguesAsync(CancellationToken ct = default)
     {
-        using var doc = JsonDocument.Parse(await http.GetStringAsync(Server.LeaguesUrl, ct));
+        using var response = await http.GetAsync(Server.LeaguesUrl, ct);
+        response.EnsureSuccessStatusCode();
+        EnsureApiResponse(response);
+        using var doc = JsonDocument.Parse(await response.Content.ReadAsStringAsync(ct));
         var leagues = new List<League>();
         foreach (var l in doc.RootElement.GetProperty("result").EnumerateArray())
         {
@@ -43,6 +46,7 @@ public sealed class TradeApiClient(HttpClient http, RateLimiter limiter, TradeSe
         using var content = new StringContent(body.ToJsonString(), Encoding.UTF8, "application/json");
         using var response = await http.PostAsync(Server.SearchUrl(league), content, ct);
         limiter.Update("search", response.StatusCode, response.Headers);
+        EnsureApiResponse(response);
 
         var json = await response.Content.ReadAsStringAsync(ct);
         if (!response.IsSuccessStatusCode)
@@ -64,6 +68,7 @@ public sealed class TradeApiClient(HttpClient http, RateLimiter limiter, TradeSe
         await limiter.WaitAsync("fetch", ct);
         using var response = await http.GetAsync(Server.FetchUrl(ids, queryId), ct);
         limiter.Update("fetch", response.StatusCode, response.Headers);
+        EnsureApiResponse(response);
 
         var json = await response.Content.ReadAsStringAsync(ct);
         if (!response.IsSuccessStatusCode)
@@ -73,6 +78,22 @@ public sealed class TradeApiClient(HttpClient http, RateLimiter limiter, TradeSe
         var listings = TradeListing.ParseFetchResponse(json);
         var order = ids.Select((id, i) => (id, i)).ToDictionary(x => x.id, x => x.i);
         return listings.OrderBy(l => order.GetValueOrDefault(l.Id, int.MaxValue)).ToList();
+    }
+
+    /// <summary>
+    /// 점검 중인 카카오는 API 요청을 점검 안내 페이지(pathofexile.kakaogames.com/inspection)로 넘겨
+    /// HTML을 200으로 돌려준다. 이것을 서버 장애(503)로 바꿔, 리그 목록·검색이 글로벌로 넘어가게 한다.
+    /// </summary>
+    private void EnsureApiResponse(HttpResponseMessage response)
+    {
+        var finalHost = response.RequestMessage?.RequestUri?.Host;
+        bool redirected = finalHost is not null
+            && !string.Equals(finalHost, new Uri(BaseUrl).Host, StringComparison.OrdinalIgnoreCase);
+        // 실패 상태(4xx/5xx)는 원래대로 상태 코드로 다룬다. 성공(200)인데 HTML이면 점검 페이지다.
+        bool html = response.IsSuccessStatusCode
+            && response.Content.Headers.ContentType?.MediaType?.Contains("html", StringComparison.OrdinalIgnoreCase) == true;
+        if (redirected || html)
+            throw new TradeApiException(503, $"거래소가 API 대신 웹 페이지를 돌려줬습니다(점검 중일 수 있음): {response.RequestMessage?.RequestUri}");
     }
 
     private static string ErrorMessage(string json)
