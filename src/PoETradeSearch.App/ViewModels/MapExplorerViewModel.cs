@@ -19,6 +19,41 @@ public sealed record Choice<T>(T Value, string Text)
 }
 
 /// <summary>지도 머리 줄 최소값 입력 칸 하나("아틀라스 획득물 ≥ 80").</summary>
+/// <summary>판매자 찾기의 영향 선택지 하나(쉐이퍼, 엘더, 정복자, 태초자).</summary>
+public sealed partial class MapImplicitChoiceRow : ObservableObject
+{
+    private readonly GameData.MapImplicitChoice _choice;
+
+    public MapImplicitChoiceRow(GameData.MapImplicitChoice choice)
+    {
+        _choice = choice;
+        // 세부 종류 목록: 맨 앞 "전체"(null)는 그 영향 전체.
+        VariantOptions = choice.Variants.Count == 0 ? []
+            : new[] { new Choice<GameData.MapImplicitChoice?>(null, "전체") }
+                .Concat(choice.Variants.Select(v => new Choice<GameData.MapImplicitChoice?>(v, v.Label))).ToList();
+        _selectedVariant = VariantOptions.FirstOrDefault();
+    }
+
+    public string Label => _choice.Label;
+
+    /// <summary>검색할 고정 옵션 id: 세부 종류를 골랐으면 그것, 아니면 그 영향 전체.</summary>
+    public IReadOnlyList<string> Stats => SelectedVariant?.Value?.Stats ?? _choice.Stats;
+
+    /// <summary>세부 종류(엘더 점령자, 정복자). 없으면 빈 목록.</summary>
+    public IReadOnlyList<Choice<GameData.MapImplicitChoice?>> VariantOptions { get; }
+    public bool HasVariants => VariantOptions.Count > 0;
+
+    [ObservableProperty] private bool _isChecked;
+    [ObservableProperty] private Choice<GameData.MapImplicitChoice?>? _selectedVariant;
+
+    // 세부 종류를 고르면 그 영향도 켠다.
+    partial void OnSelectedVariantChanged(Choice<GameData.MapImplicitChoice?>? value)
+    {
+        if (value?.Value is not null)
+            IsChecked = true;
+    }
+}
+
 public sealed partial class MapHeaderRow(GameData.MapHeaderDefinition definition, Action changed) : ObservableObject
 {
     public GameData.MapHeaderDefinition Definition { get; } = definition;
@@ -160,58 +195,39 @@ public sealed partial class MapExplorerViewModel : ObservableObject
     public bool HasBaseTypes => _data.BaseTypes.Count > 0;
 
     /// <summary>
-    /// PoE1 지도는 베이스가 악몽 지도 하나뿐이라 콤보 상자 대신 탭으로 고른다.
+    /// PoE1 지도는 베이스가 악몽 지도 하나뿐이라 콤보 상자 대신 체크박스("악몽 지도만")로 고른다.
     /// 서판처럼 종류가 여럿이면 콤보 상자로 고른다.
     /// </summary>
-    public bool HasBaseTypeTab => _kind == MapKind.Map && _data.BaseTypes.Count == 1;
-    public bool ShowBaseTypeCombo => HasBaseTypes && !HasBaseTypeTab;
-    public string BaseTypeTabText => HasBaseTypeTab ? $"{_data.BaseTypes[0].Ko} 판매자 찾기" : "";
+    public bool HasBaseTypeCheck => _kind == MapKind.Map && _data.BaseTypes.Count == 1;
+    public bool ShowBaseTypeCombo => HasBaseTypes && !HasBaseTypeCheck;
+    public string BaseTypeCheckText => HasBaseTypeCheck ? $"{_data.BaseTypes[0].Ko}만" : "";
 
-    /// <summary>판매자 찾기 탭(베이스 전체). 탭 라디오 버튼이 쓴다.</summary>
+    /// <summary>"악몽 지도만" 체크박스: 켜면 그 베이스만, 끄면 일반 지도(베이스 전체).</summary>
+    public bool BaseTypeChecked
+    {
+        get => SelectedBaseType?.Value is not null;
+        set => SelectedBaseType = value ? BaseTypeOptions.ElementAtOrDefault(1) : BaseTypeOptions.FirstOrDefault();
+    }
+
+    /// <summary>판매자 찾기 탭. 탭 라디오 버튼이 쓴다.</summary>
     public bool SellerTab
     {
-        get => !RegexTab && !ImplicitTabSelected && SelectedBaseType?.Value is null;
+        get => !RegexTab;
         set
         {
-            if (!value) return;
-            RegexTab = false;
-            ImplicitTabSelected = false;
-            SelectedBaseType = BaseTypeOptions.FirstOrDefault();
+            if (value) RegexTab = false;
         }
     }
 
-    /// <summary>고정 옵션으로 가려 찾는 탭(PoE1 태초자 지도)이 있는지.</summary>
-    public bool HasImplicitTab => _kind == MapKind.Map && _data.ImplicitTab is not null;
-    public string ImplicitTabText => _data.ImplicitTab is { } tab ? $"{tab.Label} 판매자 찾기" : "";
+    /// <summary>영향 선택지(쉐이퍼, 엘더, 정복자, 태초자). 고른 영향의 고정 옵션이 있는 지도만 찾는다. 안 고르면 조건 없음.</summary>
+    public ObservableCollection<MapImplicitChoiceRow> ImplicitChoices { get; } = [];
 
-    /// <summary>태초자 지도 판매자 찾기 탭: 판매자 찾기 조건에 그 고정 옵션을 더한다.</summary>
-    public bool ImplicitTab
-    {
-        get => !RegexTab && ImplicitTabSelected && SelectedBaseType?.Value is null;
-        set
-        {
-            if (!value || !HasImplicitTab) return;
-            RegexTab = false;
-            SelectedBaseType = BaseTypeOptions.FirstOrDefault();
-            ImplicitTabSelected = true;
-        }
-    }
+    /// <summary>true면 고른 영향이 모두 있는 지도(태초자 + 엘더), false면 하나라도 있는 지도.</summary>
+    [ObservableProperty] private bool _influenceAll;
 
-    /// <summary>판매자 찾기 화면에서 태초자 지도 탭을 골랐는지(정규식 화면에 갔다 와도 유지).</summary>
-    [ObservableProperty] [NotifyPropertyChangedFor(nameof(SellerTab), nameof(ImplicitTab))] private bool _implicitTabSelected;
+    /// <summary>영향 선택 칸을 보일지(PoE1 지도).</summary>
+    public bool HasInfluence => _kind == MapKind.Map && ImplicitChoices.Count > 0;
 
-    /// <summary>베이스(악몽 지도) 판매자 찾기 탭.</summary>
-    public bool BaseTypeTab
-    {
-        get => !RegexTab && SelectedBaseType?.Value is not null;
-        set
-        {
-            if (!value || !HasBaseTypeTab) return;
-            RegexTab = false;
-            ImplicitTabSelected = false;
-            SelectedBaseType = BaseTypeOptions.ElementAtOrDefault(1);
-        }
-    }
     public bool HasHeaders => _data.Headers.Count > 0;
     public bool SellerUsesWantMods => _data.SellerUsesWantMods;
     public string TierLabel => $"{_data.ItemWord} 등급";
@@ -220,7 +236,7 @@ public sealed partial class MapExplorerViewModel : ObservableObject
         + "즉시 구매 매물은 웹에서 로그인한 뒤 '은신처 방문'을 누르면 게임에서 판매자 은신처로 이동합니다.";
     public string SellerTabText => _kind switch
     {
-        MapKind.Map => "판매자 찾기 (6모드 · 8모드)",
+        MapKind.Map => "지도 판매자 찾기",
         _ => $"{_data.ItemWord} 판매자 찾기",
     };
     public string SellerWantNote => $"'정규식 만들기'에서 '원하는 옵션'으로 고른 옵션이 붙은 {_data.ItemWord}만 찾습니다"
@@ -253,13 +269,24 @@ public sealed partial class MapExplorerViewModel : ObservableObject
         SelectedModCount = ModCountOptions.FirstOrDefault(o => o.Value == saved.ModCount) ?? ModCountOptions[0];
         BaseTypeOptions = new[] { new Choice<string?>(null, $"{_data.ItemWord} 종류 전체") }
             .Concat(_data.BaseTypes.Select(b => new Choice<string?>(b.En, b.Ko))).ToList();
-        SelectedBaseType = BaseTypeOptions.FirstOrDefault(o => o.Value == saved.BaseType) ?? BaseTypeOptions[0];
+        // PoE1 지도는 열 때마다 일반 지도(악몽 지도만 꺼짐)에서 시작한다. 서판 종류는 저장한 것을 쓴다.
+        SelectedBaseType = (_kind == MapKind.Map && _data.BaseTypes.Count == 1 ? null : BaseTypeOptions.FirstOrDefault(o => o.Value == saved.BaseType))
+                           ?? BaseTypeOptions[0];
         WantAll = saved.WantAll;
         HeaderAny = saved.HeaderAny;
         ExcludeValdo = saved.ExcludeValdo;
         TierMinText = saved.TierMin?.ToString(CultureInfo.InvariantCulture) ?? "";
         TierMaxText = saved.TierMax?.ToString(CultureInfo.InvariantCulture) ?? "";
-        ImplicitTabSelected = false;
+        ImplicitChoices.Clear();
+        InfluenceAll = false;
+        if (_data.ImplicitTab is { } implicitTab)
+        {
+            // 예전 형식(선택지 없이 옵션 하나)은 그 옵션 하나짜리 선택지로 만든다.
+            var choices = implicitTab.Choices.Count > 0 ? implicitTab.Choices
+                : implicitTab.Stat is { Length: > 0 } stat ? [new GameData.MapImplicitChoice(implicitTab.Label, [stat])] : [];
+            foreach (var choice in choices)
+                ImplicitChoices.Add(new MapImplicitChoiceRow(choice));
+        }
         RegexHeaders.Clear();
         TradeHeaders.Clear();
         foreach (var h in _data.Headers)
@@ -288,8 +315,8 @@ public sealed partial class MapExplorerViewModel : ObservableObject
         foreach (var name in new[]
                  {
                      nameof(Kind), nameof(IsPoe2), nameof(TabletMode), nameof(ItemWord), nameof(HasModCount), nameof(HasTier), nameof(ShowTier), nameof(ShowFoilFilter),
-                     nameof(HasBaseTypeTab), nameof(ShowBaseTypeCombo), nameof(BaseTypeTabText), nameof(SellerTab), nameof(BaseTypeTab),
-                     nameof(HasImplicitTab), nameof(ImplicitTabText), nameof(ImplicitTab),
+                     nameof(HasBaseTypeCheck), nameof(ShowBaseTypeCombo), nameof(BaseTypeCheckText), nameof(SellerTab), nameof(BaseTypeChecked),
+                     nameof(HasInfluence),
                      nameof(HasFoilFilter), nameof(HasBaseTypes), nameof(HasHeaders), nameof(SellerUsesWantMods), nameof(TierLabel), nameof(SellerTabText), nameof(SellerFooterText),
                      nameof(SellerWantNote), nameof(AvoidCount), nameof(WantCount),
                  })
@@ -398,7 +425,7 @@ public sealed partial class MapExplorerViewModel : ObservableObject
     }
 
     /// <summary>false = 판매자 찾기 화면, true = 정규식 화면.</summary>
-    [ObservableProperty] [NotifyPropertyChangedFor(nameof(SellerTab), nameof(BaseTypeTab), nameof(ImplicitTab))] private bool _regexTab;
+    [ObservableProperty] [NotifyPropertyChangedFor(nameof(SellerTab))] private bool _regexTab;
 
     /// <summary>클립보드에 글자를 넣는다. 테스트에서는 바꿔 끼운다.</summary>
     public Action<string> SetClipboard { get; set; } = text => System.Windows.Clipboard.SetText(text);
@@ -445,7 +472,7 @@ public sealed partial class MapExplorerViewModel : ObservableObject
 
     /// <summary>판매자 찾기의 베이스(서판 종류, PoE1 악몽 지도). 값은 영문 이름, null이면 전체.</summary>
     [ObservableProperty] private IReadOnlyList<Choice<string?>> _baseTypeOptions = [];
-    [ObservableProperty] [NotifyPropertyChangedFor(nameof(ShowTier), nameof(ShowFoilFilter), nameof(SellerTab), nameof(BaseTypeTab), nameof(ImplicitTab))]
+    [ObservableProperty] [NotifyPropertyChangedFor(nameof(ShowTier), nameof(ShowFoilFilter), nameof(BaseTypeChecked))]
     private Choice<string?>? _selectedBaseType;
 
     public IReadOnlyList<Choice<TradeMode>> ModeOptions { get; } =
@@ -483,8 +510,8 @@ public sealed partial class MapExplorerViewModel : ObservableObject
         var search = new MapSellerSearch
         {
             Category = _data.Category,
-            // 태초자 지도는 마법 지도로도 많이 팔려서 희귀도 조건을 뺀다.
-            Rarity = ImplicitTab ? null : _data.Rarity,
+            // 영향 지도(태초자 등)는 마법·일반 지도로도 많이 팔려서 희귀도 조건을 뺀다.
+            Rarity = ImplicitChoices.Any(c => c.IsChecked) ? null : _data.Rarity,
             // 카카오 거래소는 한글 이름, 글로벌은 영문 이름으로 찾는다.
             BaseType = baseType is null ? null : _api.Server.Language == ClientLanguage.Korean ? baseType.Ko : baseType.En,
             ModCount = HasModCount && SelectedModCount?.Value > 0 ? SelectedModCount.Value : null,
@@ -496,8 +523,11 @@ public sealed partial class MapExplorerViewModel : ObservableObject
             Mode = SelectedMode?.Value ?? TradeMode.InstantAndInPerson,
             WantAll = WantAll,
         };
-        if (ImplicitTab && _data.ImplicitTab is { } implicitTab)
-            search.RequiredStats.Add(implicitTab.Stat);
+        // 고른 영향 중 하나라도(또는 모두). 안 골랐으면 영향 조건 없음(일반 지도).
+        var picked = ImplicitChoices.Where(c => c.IsChecked).ToList();
+        foreach (var choice in picked)
+            search.InfluenceGroups.Add(choice.Stats);
+        search.InfluenceAll = picked.Count > 1 && InfluenceAll;
         if (_data.SellerUsesWantMods)
             foreach (var row in _allMods.Where(m => m.IsWant))
                 search.WantMods.Add(row.Entry.StatIds);

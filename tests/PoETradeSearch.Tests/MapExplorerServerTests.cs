@@ -134,12 +134,16 @@ public class MapExplorerServerTests
         var vm = new MapExplorerViewModel(settings, new FakeApi(TradeServer.Kakao), Covens.Id, Covens.Text, CurrencyCatalog.Empty,
             _ => Task.FromResult<(IReadOnlyList<StatDefinition>, IReadOnlyList<StatDefinition>)>(([], [])));
 
-        // 지도는 콤보 상자 대신 '악몽 지도 판매자 찾기' 탭으로 고른다.
-        Assert.True(vm.HasBaseTypeTab);
+        // 지도는 콤보 상자 대신 '악몽 지도만' 체크박스로 고르고, 열 때마다 일반 지도에서 시작한다.
+        Assert.True(vm.HasBaseTypeCheck);
         Assert.False(vm.ShowBaseTypeCombo);
-        Assert.Equal("악몽 지도 판매자 찾기", vm.BaseTypeTabText);
-        Assert.True(vm.BaseTypeTab);
-        Assert.False(vm.SellerTab);
+        Assert.Equal("악몽 지도만", vm.BaseTypeCheckText);
+        Assert.False(vm.BaseTypeChecked);
+        Assert.True(vm.SellerTab);
+        Assert.Null(vm.BuildSellerSearch().BuildQuery()["query"]!["type"]);
+
+        vm.BaseTypeChecked = true;
+        Assert.True(vm.SellerTab);
         Assert.False(vm.ShowFoilFilter);
         Assert.Equal("악몽 지도", vm.SelectedBaseType!.Text);
         // 악몽 지도는 거래소에서 모두 16티어라 등급 칸을 숨기고 조건에서도 뺀다.
@@ -148,49 +152,89 @@ public class MapExplorerServerTests
         Assert.Equal("악몽 지도", query["type"]!.GetValue<string>());
         Assert.Null(query["filters"]!["map_filters"]?["filters"]?["map_tier"]);
 
-        vm.SellerTab = true;
-        Assert.False(vm.BaseTypeTab);
+        vm.BaseTypeChecked = false;
         Assert.True(vm.ShowTier);
         Assert.True(vm.ShowFoilFilter);
         Assert.Null(vm.BuildSellerSearch().BuildQuery()["query"]!["type"]);
-
-        vm.RegexTab = true;
-        vm.BaseTypeTab = true;
-        Assert.False(vm.RegexTab);
-        Assert.Equal("Nightmare Map", vm.SelectedBaseType!.Value);
     }
 
     [Fact]
-    public void Poe1_originator_tab_requires_the_implicit_and_any_rarity()
+    public void Poe1_influence_choices_filter_maps_and_any_rarity()
     {
         var settings = new AppSettings();
         var vm = new MapExplorerViewModel(settings, new FakeApi(TradeServer.Kakao), Covens.Id, Covens.Text, CurrencyCatalog.Empty,
             _ => Task.FromResult<(IReadOnlyList<StatDefinition>, IReadOnlyList<StatDefinition>)>(([], [])));
 
-        Assert.True(vm.HasImplicitTab);
-        Assert.Equal("태초자 지도 판매자 찾기", vm.ImplicitTabText);
-        Assert.True(vm.SellerTab);
-        Assert.False(vm.ImplicitTab);
+        Assert.True(vm.HasInfluence);
+        Assert.Equal(["쉐이퍼", "엘더", "정복자", "태초자"], vm.ImplicitChoices.Select(c => c.Label));
+
+        // 기본은 일반 지도: 영향 조건 없이 희귀 지도
         var plain = vm.BuildSellerSearch().BuildQuery()["query"]!;
-        Assert.DoesNotContain("implicit.stat_2696470877", plain.ToJsonString());
+        Assert.Single((JsonArray)plain["stats"]!);
+        Assert.Equal("rare", plain["filters"]!["type_filters"]!["filters"]!["rarity"]!["option"]!.GetValue<string>());
 
-        vm.ImplicitTab = true;
-        Assert.True(vm.ImplicitTab);
-        Assert.False(vm.SellerTab);
-        Assert.False(vm.BaseTypeTab);
-        Assert.True(vm.ShowTier); // 등급, 옵션 개수 조건은 그대로 쓴다
+        // 태초자 + 엘더, '모두': 영향마다 묶음, 희귀도 조건 없음(마법 지도도 찾는다)
+        vm.ImplicitChoices.Single(c => c.Label == "태초자").IsChecked = true;
+        vm.ImplicitChoices.Single(c => c.Label == "엘더").IsChecked = true;
+        vm.InfluenceAll = true;
         var query = vm.BuildSellerSearch().BuildQuery()["query"]!;
-        Assert.Contains("\"implicit.stat_2696470877\"", query["stats"]!.ToJsonString());
-        Assert.Null(query["filters"]!["type_filters"]!["filters"]!["rarity"]); // 마법 지도도 찾는다
+        Assert.Null(query["filters"]!["type_filters"]!["filters"]!["rarity"]);
+        var both = (JsonArray)query["stats"]!;
+        Assert.Equal(3, both.Count);
+        Assert.Contains("implicit.stat_1792283443|2", both[1]!.ToJsonString());
+        Assert.Contains("implicit.stat_2696470877", both[2]!.ToJsonString());
 
-        // 정규식 화면에 갔다 와도 태초자 탭이 남는다
-        vm.RegexTab = true;
-        Assert.False(vm.ImplicitTab);
-        vm.RegexTab = false;
-        Assert.True(vm.ImplicitTab);
+        // '모두'를 끄면 둘 중 하나라도(묶음 하나)
+        vm.InfluenceAll = false;
+        var either = (JsonArray)vm.BuildSellerSearch().BuildQuery()["query"]!["stats"]!;
+        Assert.Equal(2, either.Count);
+        Assert.Equal(2, ((JsonArray)either[1]!["filters"]!).Count);
 
-        vm.BaseTypeTab = true;
-        Assert.False(vm.ImplicitTab);
-        Assert.DoesNotContain("implicit.stat_2696470877", vm.BuildSellerSearch().BuildQuery().ToJsonString());
+        // 정복자만: 네 시타델 옵션 중 하나라도
+        vm.ImplicitChoices.Single(c => c.Label == "태초자").IsChecked = false;
+        vm.ImplicitChoices.Single(c => c.Label == "엘더").IsChecked = false;
+        vm.ImplicitChoices.Single(c => c.Label == "정복자").IsChecked = true;
+        var conq = (JsonArray)vm.BuildSellerSearch().BuildQuery()["query"]!["stats"]!;
+        Assert.Equal(2, conq.Count);
+        Assert.Equal(4, ((JsonArray)conq[1]!["filters"]!).Count);
+
+        // 악몽 지도만과 함께 쓸 수 있다
+        vm.BaseTypeChecked = true;
+        var nightmare = vm.BuildSellerSearch().BuildQuery()["query"]!;
+        Assert.Equal("악몽 지도", nightmare["type"]!.GetValue<string>());
+        Assert.Contains("implicit.stat_2563183002|1", nightmare["stats"]!.ToJsonString());
+    }
+
+    [Fact]
+    public void Poe1_influence_variants_narrow_elder_and_conqueror()
+    {
+        var settings = new AppSettings();
+        var vm = new MapExplorerViewModel(settings, new FakeApi(TradeServer.Kakao), Covens.Id, Covens.Text, CurrencyCatalog.Empty,
+            _ => Task.FromResult<(IReadOnlyList<StatDefinition>, IReadOnlyList<StatDefinition>)>(([], [])));
+
+        var elder = vm.ImplicitChoices.Single(c => c.Label == "엘더");
+        var conqueror = vm.ImplicitChoices.Single(c => c.Label == "정복자");
+        Assert.Equal(["전체", "조종자", "박멸자", "위압자", "정화자"], elder.VariantOptions.Select(o => o.Text));
+        Assert.Equal(["전체", "바란", "베리타니아", "알-헤즈민", "드록스"], conqueror.VariantOptions.Select(o => o.Text));
+        Assert.False(vm.ImplicitChoices.Single(c => c.Label == "쉐이퍼").HasVariants);
+
+        // 엘더 전체: 엘더 영향 옵션
+        elder.IsChecked = true;
+        Assert.Contains("implicit.stat_1792283443|2", vm.BuildSellerSearch().BuildQuery().ToJsonString());
+
+        // 박멸자를 고르면 박멸자 점령 옵션만
+        elder.IsChecked = false;
+        elder.SelectedVariant = elder.VariantOptions.Single(o => o.Text == "박멸자");
+        Assert.True(elder.IsChecked); // 세부 종류를 고르면 켜진다
+        var stats = vm.BuildSellerSearch().BuildQuery()["query"]!["stats"]!.ToJsonString();
+        Assert.Contains("implicit.stat_3624393862|2", stats);
+        Assert.DoesNotContain("implicit.stat_1792283443|2", stats);
+
+        // 정복자 중 바란만
+        elder.IsChecked = false;
+        conqueror.SelectedVariant = conqueror.VariantOptions.Single(o => o.Text == "바란");
+        var baran = (JsonArray)vm.BuildSellerSearch().BuildQuery()["query"]!["stats"]!;
+        Assert.Equal(2, baran.Count);
+        Assert.Equal("implicit.stat_2563183002|1", (string?)((JsonArray)baran[1]!["filters"]!).Single()!["id"]);
     }
 }

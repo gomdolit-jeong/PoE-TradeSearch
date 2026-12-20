@@ -65,13 +65,15 @@ internal static class DevTools
         await explorer.FindSellersAsync();
         SaveSnapshot(window, Path.Combine(folder, "map-sellers.png"));
 
-        // 태초자 지도 탭도 한 번 찾아 저장하고 판매자 찾기 탭으로 돌아간다.
-        if (explorer.HasImplicitTab)
+        // 영향도 예시 조건(엘더 중 박멸자)으로 한 번 찾아 저장하고 영향 선택을 되돌린다.
+        if (explorer.HasInfluence && explorer.ImplicitChoices.FirstOrDefault(c => c.Label == "엘더") is { } elder)
         {
-            explorer.ImplicitTab = true;
+            elder.SelectedVariant = elder.VariantOptions.FirstOrDefault(o => o.Text == "박멸자") ?? elder.SelectedVariant;
+            elder.IsChecked = true;
             await explorer.FindSellersAsync();
             SaveSnapshot(window, Path.Combine(folder, "map-implicit.png"));
-            explorer.SellerTab = true;
+            elder.SelectedVariant = elder.VariantOptions.FirstOrDefault();
+            elder.IsChecked = false;
         }
 
         explorer.RegexTab = true;

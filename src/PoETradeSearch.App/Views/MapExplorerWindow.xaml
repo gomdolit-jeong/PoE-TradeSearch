@@ -61,10 +61,6 @@
                 </StackPanel>
                 <RadioButton Style="{StaticResource Segment}" GroupName="Tab" Content="{Binding SellerTabText}" FontSize="13.5"
                              IsChecked="{Binding SellerTab}" />
-                <RadioButton Style="{StaticResource Segment}" GroupName="Tab" Content="{Binding BaseTypeTabText}" FontSize="13.5" Margin="6,0,0,0"
-                             IsChecked="{Binding BaseTypeTab}" Visibility="{Binding HasBaseTypeTab, Converter={StaticResource BoolToVis}}" />
-                <RadioButton Style="{StaticResource Segment}" GroupName="Tab" Content="{Binding ImplicitTabText}" FontSize="13.5" Margin="6,0,0,0"
-                             IsChecked="{Binding ImplicitTab}" Visibility="{Binding HasImplicitTab, Converter={StaticResource BoolToVis}}" />
                 <RadioButton Style="{StaticResource Segment}" GroupName="Tab" Content="정규식 만들기" FontSize="13.5" Margin="6,0,0,0"
                              IsChecked="{Binding RegexTab}" />
             </StackPanel>
@@ -93,6 +89,34 @@
                             <CheckBox Content="발도 지도 제외" IsChecked="{Binding ExcludeValdo}" VerticalAlignment="Center" Margin="0,0,0,6"
                                       ToolTip="반짝이 지도(발도 지도)를 뺍니다. 거래소의 '반짝이 변형: 없음' 조건입니다."
                                       Visibility="{Binding ShowFoilFilter, Converter={StaticResource BoolToVis}}" />
+                        </WrapPanel>
+                        <!-- PoE1 지도 종류: 기본은 일반 지도. 악몽 지도만 / 영향(쉐이퍼·엘더·정복자·태초자)으로 가린다 -->
+                        <WrapPanel Margin="0,0,0,6">
+                            <CheckBox Content="{Binding BaseTypeCheckText}" IsChecked="{Binding BaseTypeChecked}" VerticalAlignment="Center" Margin="0,0,18,0"
+                                      ToolTip="악몽 지도만 찾습니다. 악몽 지도는 모두 16등급이라 등급 조건은 쓰지 않습니다."
+                                      Visibility="{Binding HasBaseTypeCheck, Converter={StaticResource BoolToVis}}" />
+                            <StackPanel Orientation="Horizontal" Visibility="{Binding HasInfluence, Converter={StaticResource BoolToVis}}">
+                                <TextBlock Text="영향" Style="{StaticResource FieldLabel}" />
+                                <ItemsControl ItemsSource="{Binding ImplicitChoices}">
+                                    <ItemsControl.ItemsPanel>
+                                        <ItemsPanelTemplate><StackPanel Orientation="Horizontal" /></ItemsPanelTemplate>
+                                    </ItemsControl.ItemsPanel>
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate DataType="{x:Type vm:MapImplicitChoiceRow}">
+                                            <StackPanel Orientation="Horizontal" Margin="0,0,8,0">
+                                                <ToggleButton Style="{StaticResource Chip}" Content="{Binding Label}" IsChecked="{Binding IsChecked}" />
+                                                <!-- 엘더 점령자, 정복자: 더 좁혀 고르기 -->
+                                                <ComboBox Width="96" Margin="4,0,0,0" ItemsSource="{Binding VariantOptions}" SelectedItem="{Binding SelectedVariant}"
+                                                          Visibility="{Binding HasVariants, Converter={StaticResource BoolToVis}}" />
+                                            </StackPanel>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                                <CheckBox Content="고른 영향 모두" IsChecked="{Binding InfluenceAll}" VerticalAlignment="Center" Margin="10,0,0,0"
+                                          ToolTip="켜면 고른 영향이 모두 있는 지도(예: 태초자 + 엘더)만 찾습니다. 끄면 하나라도 있으면 찾습니다." />
+                                <TextBlock Text="안 고르면 일반 지도" Foreground="{StaticResource TextMuted}" FontSize="12"
+                                           VerticalAlignment="Center" Margin="12,0,0,0" />
+                            </StackPanel>
                         </WrapPanel>
                         <!-- 서판: 정규식 화면에서 고른 '원하는 옵션'을 판매자 찾기에도 쓴다 -->
                         <TextBlock Text="{Binding SellerWantNote}" Foreground="{StaticResource TextMuted}" FontSize="12" Margin="0,0,0,6"

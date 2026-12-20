@@ -117,11 +117,22 @@ public sealed class GameData
     public sealed record MapBaseTypeDefinition(string En, string Ko);
 
     /// <summary>
-    /// 고정 옵션 하나로 가려 찾는 지도 탭("태초자 지도": 지역이 태초자의 기억의 영향을 받음).
+    /// 고정 옵션으로 가려 찾는 지도 탭("영향 지도": 쉐이퍼·엘더·정복자·태초자의 영향을 받은 지도).
     /// </summary>
-    /// <param name="Label">탭 이름 앞부분. 예: "태초자 지도" → "태초자 지도 판매자 찾기".</param>
-    /// <param name="Stat">있어야 하는 거래소 옵션 id.</param>
-    public sealed record MapImplicitTabDefinition(string Label, string Stat);
+    /// <param name="Label">탭 이름 앞부분. 예: "영향 지도" → "영향 지도 판매자 찾기".</param>
+    /// <param name="Stat">선택지가 없을 때 꼭 있어야 하는 거래소 옵션 id(예전 game-data.json 형식).</param>
+    public sealed record MapImplicitTabDefinition(string Label, string? Stat = null)
+    {
+        /// <summary>고를 수 있는 영향 종류. 고른 것 중 하나라도 있는 지도를 찾는다.</summary>
+        public IReadOnlyList<MapImplicitChoice> Choices { get; init; } = [];
+    }
+
+    /// <summary>영향 지도 선택지 하나("정복자": 네 정복자의 시타델 옵션 중 하나).</summary>
+    public sealed record MapImplicitChoice(string Label, IReadOnlyList<string> Stats)
+    {
+        /// <summary>더 좁혀 고를 수 있는 세부 종류(엘더: 조종자·박멸자..., 정복자: 바란·베리타니아...). 비면 없음.</summary>
+        public IReadOnlyList<MapImplicitChoice> Variants { get; init; } = [];
+    }
 
     /// <summary>지도 탐색기 데이터: 정규식에서 고를 옵션(거래소 영문 문구)과 머리 줄 수치.</summary>
     /// <remarks>
@@ -164,7 +175,7 @@ public sealed class GameData
         /// <summary>판매자 찾기에서 고를 베이스(서판 종류). 비면 칸을 숨긴다.</summary>
         public IReadOnlyList<MapBaseTypeDefinition> BaseTypes { get; init; } = [];
 
-        /// <summary>고정 옵션으로 가려 찾는 탭(PoE1 태초자 지도). 없으면 탭을 숨긴다.</summary>
+        /// <summary>고정 옵션으로 가려 찾는 탭(PoE1 영향 지도). 없으면 탭을 숨긴다.</summary>
         public MapImplicitTabDefinition? ImplicitTab { get; init; }
 
         /// <summary>판매자 찾기에도 정규식 화면의 "원하는 옵션"을 조건으로 쓴다(서판).</summary>

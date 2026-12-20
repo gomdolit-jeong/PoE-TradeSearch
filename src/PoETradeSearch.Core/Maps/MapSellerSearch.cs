@@ -46,8 +46,13 @@ public sealed class MapSellerSearch
     /// <summary>true면 <see cref="WantMods"/>가 모두 있어야, false면 하나라도 있으면 된다.</summary>
     public bool WantAll { get; set; }
 
-    /// <summary>꼭 있어야 하는 옵션 id(태초자 지도의 고정 옵션 등).</summary>
-    public List<string> RequiredStats { get; } = [];
+    /// <summary>
+    /// 영향 지도 조건: 영향 하나(쉐이퍼, 정복자, ...)마다 그 고정 옵션 id들(그중 하나라도 있으면 그 영향).
+    /// </summary>
+    public List<IReadOnlyList<string>> InfluenceGroups { get; } = [];
+
+    /// <summary>true면 <see cref="InfluenceGroups"/>의 영향이 모두 있어야(태초자 + 엘더), false면 하나라도 있으면 된다.</summary>
+    public bool InfluenceAll { get; set; }
 
     /// <summary>POST /api/trade/search/{league} 본문. 가격 낮은 순.</summary>
     public JsonObject BuildQuery()
@@ -89,8 +94,6 @@ public sealed class MapSellerSearch
         var statFilters = new JsonArray();
         if (ModCount is { } count)
             statFilters.Add(new JsonObject { ["id"] = AffixCountStat, ["value"] = new JsonObject { ["min"] = count, ["max"] = count } });
-        foreach (var id in RequiredStats)
-            statFilters.Add(new JsonObject { ["id"] = id });
         var stats = new JsonArray(new JsonObject { ["type"] = "and", ["filters"] = statFilters });
 
         // 원하는 옵션: 옵션마다 "같은 글자 id 중 하나라도"(count ≥ 1). 모두면 옵션마다 묶음 하나, 하나라도면 한 묶음.
@@ -100,6 +103,14 @@ public sealed class MapSellerSearch
             ["value"] = new JsonObject { ["min"] = 1 },
             ["filters"] = new JsonArray(ids.Select(id => (JsonNode)new JsonObject { ["id"] = id }).ToArray()),
         };
+        if (InfluenceGroups.Count > 0)
+        {
+            if (InfluenceAll)
+                foreach (var group in InfluenceGroups)
+                    stats.Add(CountGroup(group));
+            else
+                stats.Add(CountGroup(InfluenceGroups.SelectMany(g => g).Distinct()));
+        }
         if (WantMods.Count > 0)
         {
             if (WantAll)
