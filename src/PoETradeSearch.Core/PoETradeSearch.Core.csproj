@@ -9,6 +9,7 @@
   <ItemGroup>
     <!-- League-dependent words and filter definitions (see Data/GameData.cs). -->
     <EmbeddedResource Include="Data\game-data.json" LogicalName="PoETradeSearch.Core.Data.game-data.json" />
+    <EmbeddedResource Include="Data\stat-texts.json" LogicalName="PoETradeSearch.Core.Data.stat-texts.json" />
   </ItemGroup>
 
 </Project>

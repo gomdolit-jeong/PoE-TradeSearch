@@ -85,6 +85,12 @@ public sealed class GameData
     public IReadOnlyList<ItemClassRule> ItemClassRules { get; init; } = [];
 
     /// <summary>
+    /// 아이템 옵션 글자가 거래소 옵션 목록의 글자와 다른 옵션: 아이템 글자("#"는 수치) → 묶음 이름을 뺀 거래소 stat 번호
+    /// ("받는 카오스 피해의 #%가 에너지 보호막에 막힘" → "stat_1865744989").
+    /// </summary>
+    public IReadOnlyDictionary<string, string> StatTextAliases { get; init; } = new Dictionary<string, string>();
+
+    /// <summary>
     /// 앗조아틀의 연대기 방 목록 읽기. OpenHeaders = 열린 방 목록의 머리 줄("열린 방:"), 그 뒤의 다른
     /// "...:" 머리 줄부터는 닫힌 방이다. Aliases = 아이템 글자와 거래소 글자가 다른 방(아이템 글자 → 거래소 stat id).
     /// </summary>
@@ -105,6 +111,9 @@ public sealed class GameData
 
     /// <summary>옵션이 아니라 사용법을 설명하는 줄의 시작("Place into...", "마을이나 은신처에...").</summary>
     public IReadOnlyList<string> UsageHints { get; init; } = [];
+
+    /// <summary>옵션이 거래소의 성역 묶음에 있는 아이템의 베이스 이름에 들어가는 말("바리야", "성역").</summary>
+    public IReadOnlyList<string> SanctumBases { get; init; } = [];
 
     /// <summary>
     /// 지도 머리 줄 수치 하나("Atlas Drops: +86%"). En/Ko는 콜론 앞 글자, 비면 그 언어에서 못 쓴다. Hint는 화면 설명.

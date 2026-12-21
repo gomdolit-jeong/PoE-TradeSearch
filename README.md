@@ -62,6 +62,10 @@ src/PoETradeSearch.App/
 
 급하게 다시 빌드하지 않고 바꾸려면 이 파일을 `%LOCALAPPDATA%\PoETradeSearch\game-data.json`으로 복사해서 고치면 됩니다. 프로그램이 시작할 때 그 파일을 대신 읽고, 읽지 못하면 설정 창에 이유를 보여주고 내장 파일을 씁니다. 이 파일이 있으면 새 버전 exe의 내장 데이터보다 우선하므로, 새 릴리스에 반영된 뒤에는 지우세요.
 
+### 거래소와 글자가 다른 옵션: stat-texts.json
+
+아이템의 옵션 글자가 거래소 옵션 목록과 다른 것("명중 시 적 실명 유발"과 "명중 시 #%의 일반 확률로 적 실명 유발")은 `src/PoETradeSearch.Core/Data/stat-texts.json`으로 맞춥니다. 시즌이 바뀌면 `python tools/build-stat-texts.py`로 다시 만듭니다. 데이터 출처는 [Awakened PoE Trade](https://github.com/SnosMe/awakened-poe-trade)(PoE1)와 [Exiled Exchange 2](https://github.com/Kvan7/Exiled-Exchange-2)(PoE2)이고 둘 다 MIT 라이선스입니다. 여기 없는 옵션은 `game-data.json`의 `statTextAliases`에 적습니다.
+
 ## 실행
 
 ```powershell

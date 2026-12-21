@@ -31,6 +31,12 @@ public sealed record MatchedMod(
     internal IReadOnlyList<int> ValueOrdinals { get; init; } = [];
     internal bool Negated { get; init; }
 
+    /// <summary>
+    /// <see cref="AlternativeIds"/> 중 값이 있어야 이 글자가 되는 stat의 최솟값.
+    /// "명중 시 적이 취약성 저주에 걸림"은 수치 없는 stat과 "#%의 확률로" stat(100)이 따로 있다.
+    /// </summary>
+    public IReadOnlyDictionary<string, double> AlternativeMinimums { get; init; } = new Dictionary<string, double>();
+
     /// <summary>선택형 stat의 값: 앗조아틀의 연대기 방은 1 = 열린 방, 2 = 닫힌 방. 그 밖에는 null.</summary>
     public int? Option { get; init; }
 
@@ -69,6 +75,8 @@ public sealed partial class StatMatcher
         ("increased", "reduced"), ("reduced", "increased"),
         ("more", "less"), ("less", "more"),
         ("증가", "감소"), ("감소", "증가"),
+        ("증폭", "감폭"), ("감폭", "증폭"),
+        ("가속", "감속"), ("감속", "가속"),
     ];
 
     /// <summary>"특정" stat 표시: 글로벌은 " (Local)", 카카오는 "(특정)".</summary>
@@ -76,6 +84,9 @@ public sealed partial class StatMatcher
 
     // 키: "묶음|모양", 값: API가 주는 순서대로의 후보.
     private readonly Dictionary<string, List<Candidate>> _byShape = new(StringComparer.Ordinal);
+
+    // 가장 긴 옵션의 줄 수. 아이템 줄을 이보다 많이 이어 볼 필요가 없다.
+    private readonly int _maxLines;
 
     public int StatCount { get; }
 
@@ -88,14 +99,28 @@ public sealed partial class StatMatcher
 
     public StatMatcher(IEnumerable<StatDefinition> stats)
     {
+        var aliases = StatTexts.All.ToLookup(a => a.Stat);
+        var aliased = new List<Candidate>();
         foreach (var stat in stats)
         {
-            var key = Key(stat.Type, Shape(stat.Text));
+            Add(new Candidate(stat, stat.Text));
+            StatCount++;
+            // 거래소 목록의 글자가 아이템 글자와 다른 옵션은 따로 적어 둔 아이템 글자로도 찾는다.
+            foreach (var alias in aliases[stat.Id[(stat.Id.IndexOf('.') + 1)..]])
+                aliased.Add(new Candidate(stat, alias.Text, alias));
+        }
+        // 거래소 글자가 그대로 맞는 stat이 먼저다.
+        aliased.ForEach(Add);
+
+        void Add(Candidate candidate)
+        {
+            var key = Key(candidate.Stat.Type, Shape(candidate.Text));
             if (!_byShape.TryGetValue(key, out var list))
                 _byShape[key] = list = [];
-            list.Add(new Candidate(stat));
-            StatCount++;
+            list.Add(candidate);
         }
+
+        _maxLines = _byShape.Values.SelectMany(l => l).Max(c => (int?)c.Text.Count(ch => ch == '\n')) + 1 ?? 1;
         _timeless = TimelessLeaders(_byShape.Values.SelectMany(l => l).Select(c => c.Stat));
         _templeRooms = TempleRoomStats(_byShape.Values.SelectMany(l => l).Select(c => c.Stat));
         _mercenary = MercenaryStats(_byShape.Values.SelectMany(l => l).Select(c => c.Stat));
@@ -243,6 +268,16 @@ public sealed partial class StatMatcher
 
     public IReadOnlyList<MatchedMod> Match(ParsedItem item)
     {
+        // 유물, 성역 연구, 세케마의 시련 바리야의 옵션은 "sanctum" 묶음에 있고, 이동 속도처럼 장비 옵션과
+        // 글자가 같은 것도 있다. 성역에만 있는 옵션이 하나라도 있으면 그 아이템의 옵션은 모두 성역 옵션이다.
+        bool sanctum = ItemCategories.FromItemClass(item.ItemClass) == "sanctum.relic" ||
+                       GameData.Current.SanctumBases.Any(b => item.BaseType?.Contains(b, StringComparison.Ordinal) == true);
+        var results = Match(item, sanctum);
+        return !sanctum && results.Any(m => m.Stat?.Type == "sanctum") ? Match(item, sanctum: true) : results;
+    }
+
+    private List<MatchedMod> Match(ParsedItem item, bool sanctum)
+    {
         // 무기와 방어구의 방어/피해 옵션은 "특정" 옵션이다(아이템 자체를 바꾼다).
         var category = ItemCategories.FromItemClass(item.ItemClass);
         bool preferLocal = category is not null &&
@@ -254,20 +289,23 @@ public sealed partial class StatMatcher
         {
             var mod = item.Mods[i];
 
-            // 여러 줄 옵션: 먼저 이 줄과 다음 줄을 이어서 맞춰 본다.
-            if (i + 1 < item.Mods.Count && item.Mods[i + 1].Type == mod.Type)
+            // 여러 줄 옵션: 먼저 이 줄에 다음 줄들을 이어서, 긴 것부터 맞춰 본다.
+            var following = item.Mods.Skip(i).Take(_maxLines).TakeWhile(m => m.Type == mod.Type).ToList();
+            MatchedMod? joined = null;
+            for (int count = following.Count; count > 1 && joined is null; count--)
             {
-                var joined = mod.Text + "\n" + item.Mods[i + 1].Text;
-                var two = TryMatch(joined, mod.Type, preferLocal);
-                if (two is not null)
-                {
-                    results.Add(WithRange(two with { Source = [mod, item.Mods[i + 1]] }));
-                    i++;
-                    continue;
-                }
+                var lines = following.Take(count).ToList();
+                if (TryMatch(string.Join('\n', lines.Select(l => l.Text)), mod.Type, preferLocal, sanctum) is { } match)
+                    joined = WithRange(match with { Source = lines });
+            }
+            if (joined is not null)
+            {
+                results.Add(joined);
+                i += joined.Source.Count - 1;
+                continue;
             }
 
-            results.Add(TryMatch(mod.Text, mod.Type, preferLocal) is { } one
+            results.Add(TryMatch(mod.Text, mod.Type, preferLocal, sanctum) is { } one
                 ? WithRange(one with { Source = [mod] })
                 : TryMatchTimeless(mod) ?? new MatchedMod([mod], null, [], mod.Values, null));
         }
@@ -293,13 +331,14 @@ public sealed partial class StatMatcher
         return match with { SearchRange = range };
     }
 
-    private MatchedMod? TryMatch(string text, ModType type, bool preferLocal)
+    private MatchedMod? TryMatch(string text, ModType type, bool preferLocal, bool sanctum)
     {
         if (!TypeToGroup.TryGetValue(type, out var group))
             return null;
 
         // API가 따로 나열하지 않는 분열/제작/... 옵션은 일반 옵션(explicit)으로 찾는다.
         string[] groups = group == "explicit" ? ["explicit"] : [group, "explicit"];
+        groups = sanctum ? ["sanctum", .. groups] : [.. groups, "sanctum"];
 
         foreach (var g in groups)
         {
@@ -356,19 +395,26 @@ public sealed partial class StatMatcher
                 continue;
 
             var (best, bestValues, ordinals) = matching[0];
-            if (negate)
+            bool flip = negate != best.Negate;
+            if (flip)
                 bestValues = bestValues.Select(v => -v).ToList();
 
             var alternatives = matching.Skip(1)
-                .Where(m => m.Candidate.Stat.Text == best.Stat.Text)
-                .Select(m => m.Candidate.Stat.Id)
+                .Where(m => m.Candidate.Stat.Text == best.Stat.Text ||
+                            (m.Candidate.Text == best.Text && m.Candidate.Negate == best.Negate))
+                .Where(m => m.Candidate.Stat.Id != best.Stat.Id)
+                .DistinctBy(m => m.Candidate.Stat.Id)
+                .Select(m => m.Candidate)
                 .ToList();
 
-            double? searchValue = bestValues.Count > 0 ? bestValues.Average() : null;
-            return new MatchedMod([], best.Stat, alternatives, bestValues, searchValue)
+            double? searchValue = bestValues.Count > 0 ? bestValues.Average() : best.FixedValue;
+            return new MatchedMod([], best.Stat, alternatives.Select(a => a.Stat.Id).ToList(), bestValues, searchValue)
             {
+                AlternativeMinimums = searchValue is null
+                    ? alternatives.Where(a => a.FixedValue is not null).ToDictionary(a => a.Stat.Id, a => a.FixedValue!.Value)
+                    : new Dictionary<string, double>(),
                 ValueOrdinals = ordinals,
-                Negated = negate,
+                Negated = flip,
             };
         }
 
@@ -403,19 +449,30 @@ public sealed partial class StatMatcher
         return new Regex(pattern.ToString(), RegexOptions.CultureInvariant);
     }
 
-    private sealed class Candidate(StatDefinition stat)
+    /// <param name="stat">거래소 stat.</param>
+    /// <param name="text">아이템 줄과 맞춰 볼 글자: 보통 stat 글자, 별칭이면 거기 적힌 아이템 글자.</param>
+    /// <param name="alias">별칭이면 그 별칭(고정 값과 부호).</param>
+    private sealed class Candidate(StatDefinition stat, string text, StatText? alias = null)
     {
         private Regex? _regex;
         private Regex? _oneAsValueRegex;
 
         public StatDefinition Stat { get; } = stat;
+        // 거래소 글자에는 줄 끝에 공백이 남은 것이 있다. 아이템 줄은 앞뒤 공백을 뗀 것이다.
+        public string Text { get; } = text.Contains('\n')
+            ? string.Join('\n', text.Split('\n', StringSplitOptions.TrimEntries))
+            : text;
+        public double? FixedValue { get; } = alias?.Value;
+        public bool Negate { get; } = alias?.Negate ?? false;
 
         /// <summary>
         /// "#" 값들과, 각 값이 글자의 몇 번째 숫자인지(글자 안 숫자까지 모두 센다).
         /// 그래야 아이템 줄에서 맞는 티어 범위를 찾을 수 있다.
         /// </summary>
         public (List<double> Values, List<int> Ordinals)? TryExtract(string text) =>
-            Extract(_regex ??= BuildRegex(Stat.Text), text);
+            Extract(_regex ??= BuildRegex(Text), text) is { } extracted
+                ? alias?.PresenceOnly == true ? ([], []) : extracted
+                : null;
 
         /// <summary>
         /// "#"가 없고 글자에 "1"이 있는 stat만: 그 "1"을 값 자리로 보고 맞춘다.
@@ -423,9 +480,9 @@ public sealed partial class StatMatcher
         /// </summary>
         public (List<double> Values, List<int> Ordinals)? TryExtractOneAsValue(string text)
         {
-            if (Stat.Text.Contains('#') || !NumberOrPlaceholderRegex().Matches(Stat.Text).Any(m => m.Value.TrimStart('+', '-') == "1"))
+            if (FixedValue is not null || Text.Contains('#') || !NumberOrPlaceholderRegex().Matches(Text).Any(m => m.Value.TrimStart('+', '-') == "1"))
                 return null;
-            return Extract(_oneAsValueRegex ??= BuildRegex(Stat.Text, oneAsValue: true), text);
+            return Extract(_oneAsValueRegex ??= BuildRegex(Text, oneAsValue: true), text);
         }
 
         private static (List<double> Values, List<int> Ordinals)? Extract(Regex regex, string text)

@@ -74,6 +74,20 @@
     "Can be used in a Map Device", "Grants Skill:", "지도 장치에서 사용하면", "스킬 부여:", "패시브 스킬 트리에서 포인트를 할당한"
   ],
 
+  "_sanctumBases": "유물이 아니면서 옵션이 거래소의 성역(sanctum) 묶음에 있는 아이템의 베이스 이름에 들어가는 말",
+  "sanctumBases": ["성역", "바리야", "Sanctum", "Barya"],
+
+  "_statTextAliases": "아이템 옵션 글자가 거래소 옵션 목록의 글자와 다른 옵션(아이템 글자 → 거래소 stat 번호). '#'는 검색에 쓰는 수치, 그대로 적은 숫자는 같은 숫자만 맞음. 거래소 목록이 100%일 때 글자만 주거나 다른 레벨로 적어 둔 옵션들. 대부분은 내장 stat-texts.json에 있고, 여기에는 거기 없는 것과 급하게 더할 것만 적음",
+  "statTextAliases": {
+    "지역 내 희귀 및 고유 몬스터가 3~4마리의 고통받는 혼백에 사로잡히고 그 소환수들은 손길에 닿게 됨": "stat_362579144",
+    "받는 카오스 피해의 #%가 에너지 보호막에 막힘": "stat_1865744989",
+    "#% of Chaos Damage taken does not bypass Energy Shield": "stat_1865744989",
+    "근접 치명타 시 적 중독": "stat_2635385320",
+    "Melee Critical Strikes Poison the Enemy": "stat_2635385320",
+    "처치 시 1레벨 하위 거미 소환 소환 발동": "stat_32458272",
+    "Trigger Level 1 Lesser Raise Spiders on Kill": "stat_32458272"
+  },
+
   "_templeRooms": "앗조아틀의 연대기 방 목록. openHeaders = 열린 방 목록의 머리 줄(그 뒤의 다른 '...:' 머리 줄부터는 닫힌 방), aliases = 아이템 글자와 거래소 글자가 다른 방(아이템 글자 → 거래소 stat id)",
   "templeRooms": {
     "openHeaders": ["Open Rooms:", "열린 방:"],

@@ -91,4 +91,51 @@ public class VisceraTests
         Assert.Equal("Charred Leg", item.BaseType);
         Assert.Equal(ModType.Implicit, Assert.Single(item.Mods).Type);
     }
+
+    [Fact]
+    public void Chaos_damage_blocked_by_energy_shield_matches_the_stat_without_a_number()
+    {
+        // 거래소 목록에는 수치 없는 글자(100%일 때)만 있지만, 이 stat의 수치로 걸러진다.
+        var item = ItemTextParser.Parse("""
+            아이템 종류: 살덩이
+            마녀단 여왕의 왕관
+            --------
+            머리
+            --------
+            아이템 레벨: 85
+            --------
+            { 고정 속성 부여 }
+            장착 중인 장갑으로 받는 보너스 8(8-10)% 증가
+            { 고정 속성 부여 }
+            받는 카오스 피해의 20(15-20)%가 에너지 보호막에 막힘
+            --------
+            마을이나 은신처에 있는 버들가지 제웅으로 가져가서 부착하십시오.
+            """);
+        var matcher = new StatMatcher(
+        [
+            new("explicit.stat_1865744989", "받는 카오스 피해가 에너지 보호막에 막힘", "explicit"),
+            new("implicit.stat_1865744989", "받는 카오스 피해가 에너지 보호막에 막힘", "implicit"),
+            new("implicit.stat_3971521684", "장착 중인 장갑으로 받는 보너스 #% 증가", "implicit"),
+        ]);
+
+        var matches = matcher.Match(item);
+        Assert.Equal(["implicit.stat_3971521684", "implicit.stat_1865744989"], matches.Select(m => m.Stat?.Id));
+        Assert.Equal(20, matches[1].SearchValue);
+        Assert.Equal(new ValueRange(15, 20), matches[1].SearchRange);
+        Assert.Equal(3, matcher.StatCount); // 별칭은 옵션 개수에 넣지 않는다
+    }
+
+    [Theory]
+    [InlineData("근접 치명타 시 적 중독", "implicit.stat_2635385320", "근접 치명타 시 #%의 확률로 적 중독 유발")]
+    [InlineData("Melee Critical Strikes Poison the Enemy", "implicit.stat_2635385320", "Melee Critical Strikes have #% chance to Poison the Enemy")]
+    [InlineData("처치 시 1레벨 하위 거미 소환 소환 발동", "implicit.stat_32458272", "처치 시 20레벨 하위 거미 소환 발동")]
+    [InlineData("Trigger Level 1 Lesser Raise Spiders on Kill", "implicit.stat_32458272", "Trigger Level 20 Lesser Raise Spiders on Kill")]
+    public void Aliased_text_without_a_value_searches_by_presence(string itemText, string id, string tradeText)
+    {
+        var item = new ParsedItem { RawText = "" };
+        item.Mods.Add(new ItemMod(itemText, itemText, [], ModType.Implicit));
+        var match = Assert.Single(new StatMatcher([new(id, tradeText, "implicit")]).Match(item));
+        Assert.Equal(id, match.Stat?.Id);
+        Assert.Null(match.SearchValue);
+    }
 }

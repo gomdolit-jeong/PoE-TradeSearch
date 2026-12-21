@@ -33,6 +33,9 @@ public sealed class StatFilter
     /// </summary>
     public IReadOnlyList<string> AlternativeIds { get; init; } = [];
 
+    /// <summary>최소를 비워 둔 채로도 이 값 이상이어야 하는 <see cref="AlternativeIds"/>의 stat들.</summary>
+    public IReadOnlyDictionary<string, double> AlternativeMinimums { get; init; } = new Dictionary<string, double>();
+
     public bool Enabled { get; set; }
     public double? Min { get; set; }
     public double? Max { get; set; }
@@ -335,6 +338,7 @@ public static class TradeQueryBuilder
         if (stat.Option is { } option) value["option"] = option;
         if (stat.Min is { } min) value["min"] = min;
         if (stat.Max is { } max) value["max"] = max;
+        if (value.Count == 0 && stat.AlternativeMinimums.TryGetValue(id, out var fixedMin)) value["min"] = fixedMin;
         if (value.Count > 0) filter["value"] = value;
         return filter;
     }

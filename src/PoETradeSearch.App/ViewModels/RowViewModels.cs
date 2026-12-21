@@ -147,6 +147,8 @@ public sealed partial class ModFilterRow : ObservableObject
         {
             StatId = asExplicit ? TradeQueryBuilder.AsExplicit(Match.Stat.Id) : Match.Stat.Id,
             AlternativeIds = Match.AlternativeIds.Select(id => asExplicit ? TradeQueryBuilder.AsExplicit(id) : id).ToList(),
+            AlternativeMinimums = Match.AlternativeMinimums.ToDictionary(
+                a => asExplicit ? TradeQueryBuilder.AsExplicit(a.Key) : a.Key, a => a.Value),
             Enabled = Enabled,
             Min = ParseNumber(MinText),
             Max = ParseNumber(MaxText),
