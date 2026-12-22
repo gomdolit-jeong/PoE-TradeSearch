@@ -443,7 +443,7 @@ public sealed partial class MapExplorerViewModel : ObservableObject
         try
         {
             var (global, kakao) = await _loadStats(_api.Server.Game);
-            catalog = MapModCatalog.Build(data.Mods, global, kakao, data.Headers, data.AutoStarts, data.AutoExclude, data.AutoContains);
+            catalog = MapModCatalog.Build(data.Mods, global, kakao, data.Headers, data.AutoStarts, data.AutoExclude, data.AutoContains, data.OtherLines);
         }
         catch (Exception ex)
         {

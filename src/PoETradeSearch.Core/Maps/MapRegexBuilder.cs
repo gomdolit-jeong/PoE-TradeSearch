@@ -46,19 +46,21 @@ public static class MapRegexBuilder
         var skipped = new List<string>();
 
         // 피할 옵션: "!a|b" (하나라도 있으면 빼기)
-        var avoid = Texts(request.Avoid, language, skipped);
+        var avoid = WithText(request.Avoid, language, skipped);
         if (avoid.Count > 0)
-            groups.Add("\"!" + string.Join("|", Tokens(avoid, catalog, language, merge: true)) + "\"");
+            groups.Add("\"!" + string.Join("|", CoverTokens(avoid, catalog, language)) + "\"");
 
         // 원하는 옵션: 하나라도면 "a|b", 모두면 "a" "b" (따옴표 묶음끼리는 모두 맞아야 한다)
-        var want = Texts(request.Want, language, skipped);
+        var want = WithText(request.Want, language, skipped);
         if (want.Count > 0)
         {
-            var tokens = Tokens(want, catalog, language, merge: !request.WantAll);
             if (request.WantAll)
-                groups.AddRange(tokens.Select(t => "\"" + t + "\""));
+            {
+                var others = Others(want, catalog, language);
+                groups.AddRange(want.Select(m => "\"" + string.Join("|", ModTokens(m, others, MinLength(language), language)) + "\"").Distinct());
+            }
             else
-                groups.Add("\"" + string.Join("|", tokens) + "\"");
+                groups.Add("\"" + string.Join("|", CoverTokens(want, catalog, language)) + "\"");
         }
 
         // 머리 줄 수치: "Atlas Drops: +86%" → "drops:.*(9.|8[6-9]|\d..)%"
@@ -97,7 +99,7 @@ public static class MapRegexBuilder
         var others = headers.Select(h => language == MapLanguage.Korean ? h.Ko : h.En)
             .Where(t => !string.IsNullOrWhiteSpace(t) && !string.Equals(t.Trim(), label.Trim(), StringComparison.OrdinalIgnoreCase))
             .Select(t => t!.Trim().ToLowerInvariant() + ":")
-            .Concat(catalog.Mods.Select(m => m.Text(language)).OfType<string>().Select(t => t.ToLowerInvariant()))
+            .Concat(catalog.Mods.SelectMany(m => m.Shown(language)).Select(t => t.ToLowerInvariant()))
             .Concat(catalog.Others(language).Select(t => t.ToLowerInvariant()))
             .ToList();
         // 짧으면 모르는 줄("Quality: +20%" 등)에 걸릴 수 있어 영문 5글자, 한글 3글자부터.
@@ -111,55 +113,71 @@ public static class MapRegexBuilder
         return lower + ":";
     }
 
-    private static List<string> Texts(IEnumerable<MapModEntry> mods, MapLanguage language, List<string> skipped)
+    private static List<MapModEntry> WithText(IEnumerable<MapModEntry> mods, MapLanguage language, List<string> skipped)
     {
-        var texts = new List<string>();
+        var usable = new List<MapModEntry>();
         foreach (var mod in mods)
         {
-            if (mod.Text(language) is { } text) texts.Add(text);
+            if (mod.Text(language) is not null) usable.Add(mod);
             else skipped.Add(mod.DisplayText);
         }
-        return texts;
+        return usable;
     }
 
+    // 너무 짧으면 지도 이름(무작위 희귀 이름)에 걸릴 수 있어 영문 4글자, 한글 3글자부터 쓴다.
+    private static int MinLength(MapLanguage language) => language == MapLanguage.Korean ? 3 : 4;
+
     /// <summary>
-    /// 고른 문구들의 조각. 조각은 고르지 않은 옵션과 다른 지도 줄에는 없어야 한다.
-    /// <paramref name="merge"/>가 false면(원하는 옵션 "모두") 문구마다 따로 조각을 만든다.
+    /// 조각이 들어 있으면 안 되는 문구: 고르지 않은 옵션과 다른 지도 줄. 고른 옵션과 똑같은 줄이 있는 문구는
+    /// 게임에서도 구분할 수 없으므로 뺀다(두 줄 옵션과, 그중 한 줄만 있는 옵션).
     /// </summary>
-    private static IReadOnlyList<string> Tokens(List<string> texts, MapModCatalog catalog, MapLanguage language, bool merge)
+    private static List<string> Others(IReadOnlyList<MapModEntry> selected, MapModCatalog catalog, MapLanguage language)
     {
-        var selected = texts.ToHashSet();
-        var others = catalog.Mods.Select(m => m.Text(language)).OfType<string>()
-            .Where(t => !selected.Contains(t))
+        var selectedLines = selected.SelectMany(m => m.Shown(language)).SelectMany(t => t.ToLowerInvariant().Split('\n')).ToHashSet();
+        return catalog.Mods.Except(selected).SelectMany(m => m.Shown(language))
             .Concat(catalog.Others(language))
             .Select(t => t.ToLowerInvariant())
-            .ToList();
-        // 너무 짧으면 지도 이름(무작위 희귀 이름)에 걸릴 수 있어 영문 4글자, 한글 3글자부터 쓴다.
-        int minLength = language == MapLanguage.Korean ? 3 : 4;
-        if (merge)
-            return CoverTokens(texts, others, minLength);
-        return texts.Select(t => t.ToLowerInvariant()).Distinct()
-            .Select(t => ShortestUnique(t, others, minLength)).Distinct().ToList();
+            .Where(t => !t.Split('\n').Any(selectedLines.Contains))
+            .Distinct().ToList();
     }
 
     /// <summary>
-    /// 고른 문구마다 다른 문구(<paramref name="others"/>)에는 없는 가장 짧은 조각을 찾는다. 이미 고른 조각에
-    /// 걸리는 문구는 따로 조각을 만들지 않는다(예: "th e" 하나로 Elemental Weakness와 Enfeeble을 함께 잡음).
+    /// 옵션 하나를 잡는 조각들. 아이템에 나올 수 있는 문구가 여럿이면 모두에 맞는 조각 하나를 먼저 찾고,
+    /// 문구마다 따로 만든 것이 더 짧으면 그것을 쓴다.
     /// </summary>
-    public static IReadOnlyList<string> CoverTokens(IReadOnlyList<string> texts, IReadOnlyList<string> others, int minLength)
+    private static IReadOnlyList<string> ModTokens(MapModEntry mod, IReadOnlyList<string> others, int minLength, MapLanguage language)
     {
-        var lowered = texts.Select(t => t.ToLowerInvariant()).Distinct().ToList();
-        var candidates = lowered.Select(t => (Text: t, Token: ShortestUnique(t, others, minLength))).ToList();
+        var texts = mod.Shown(language).Select(t => t.ToLowerInvariant()).Distinct().ToList();
+        var separate = new List<string>();
+        foreach (var text in texts)
+            if (!separate.Any(t => Matches(text, t)))
+                separate.Add(ShortestUnique(text, others, minLength));
+        if (separate.Count == 1)
+            return separate;
+        var common = ShortestUnique(texts[0], others, minLength, texts);
+        return texts.All(t => Matches(t, common)) && common.Length <= separate.Sum(t => t.Length + 1) - 1 ? [common] : separate;
+    }
+
+    /// <summary>
+    /// 고른 옵션을 하나라도 잡는 조각들. 이미 고른 조각에 걸리는 문구는 따로 조각을 만들지 않는다
+    /// (예: "th e" 하나로 Elemental Weakness와 Enfeeble을 함께 잡음).
+    /// </summary>
+    private static IReadOnlyList<string> CoverTokens(IReadOnlyList<MapModEntry> mods, MapModCatalog catalog, MapLanguage language)
+    {
+        var others = Others(mods, catalog, language);
+        var texts = mods.SelectMany(m => m.Shown(language)).Select(t => t.ToLowerInvariant()).Distinct().ToList();
+        var candidates = mods.SelectMany(m => ModTokens(m, others, MinLength(language), language)).Distinct()
+            .Select(t => (Token: t, Hits: texts.Where(x => Matches(x, t)).ToList()));
 
         var tokens = new List<string>();
+        var covered = new HashSet<string>();
         // 여러 문구를 한꺼번에 잡는 조각을 먼저 쓴다. 같으면 짧은 것부터.
-        foreach (var (text, token) in candidates
-                     .OrderByDescending(c => lowered.Count(t => Matches(t, c.Token)))
-                     .ThenBy(c => c.Token.Length))
+        foreach (var (token, hits) in candidates.OrderByDescending(c => c.Hits.Count).ThenBy(c => c.Token.Length))
         {
-            if (tokens.Any(t => Matches(text, t)))
+            if (hits.All(covered.Contains))
                 continue;
             tokens.Add(token);
+            covered.UnionWith(hits);
         }
         return tokens;
     }
@@ -171,8 +189,10 @@ public static class MapRegexBuilder
     /// 줄 끝 조각은 "$"를 붙여 그 글자로 끝나는 줄만 잡을 수 있다: "Players cannot Block"은
     /// "Players cannot Block Spell Damage" 안에 통째로 들어 있지만 "lock$"으로 구분된다.
     /// </summary>
-    public static string ShortestUnique(string text, IReadOnlyList<string> others, int minLength)
+    /// <param name="all">조각이 모두 맞아야 하는 문구들(소문자). 없으면 <paramref name="text"/>만 본다.</param>
+    public static string ShortestUnique(string text, IReadOnlyList<string> others, int minLength, IReadOnlyList<string>? all = null)
     {
+        bool Fits(string token) => (all is null || all.All(t => Matches(t, token))) && !others.Any(o => Matches(o, token));
         var lower = text.ToLowerInvariant();
         var fragments = Fragments(lower).ToList();
         int longest = fragments.Count == 0 ? 0 : fragments.Max(f => f.Text.Length);
@@ -185,7 +205,7 @@ public static class MapRegexBuilder
                     var piece = fragment.Substring(start, length);
                     if (piece[0] == ' ' || piece[^1] == ' ')
                         continue;
-                    if (!others.Any(o => o.Contains(piece, StringComparison.Ordinal)))
+                    if (Fits(piece))
                         return piece;
                 }
             }
@@ -195,7 +215,7 @@ public static class MapRegexBuilder
                 if (!endsLine || length > fragment.Length)
                     continue;
                 var token = fragment[^length..] + "$";
-                if (token[0] != ' ' && !others.Any(o => Matches(o, token)))
+                if (token[0] != ' ' && Fits(token))
                     return token;
             }
         }
@@ -216,7 +236,7 @@ public static class MapRegexBuilder
                     if (head[0] == ' ' || tail[^1] == ' ')
                         continue;
                     var token = head + ".*" + tail;
-                    if (token.Length - 2 < minLength || others.Any(o => Matches(o, token)))
+                    if (token.Length - 2 < minLength || !Fits(token))
                         continue;
                     best = token;
                     break;

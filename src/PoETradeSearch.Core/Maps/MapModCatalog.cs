@@ -12,6 +12,17 @@ public sealed record MapModEntry(string English, string? Korean, IReadOnlyList<s
     /// <summary>그 언어의 문구. 한글 문구가 없으면 null.</summary>
     public string? Text(MapLanguage language) => language == MapLanguage.Korean ? Korean : English;
 
+    /// <summary>
+    /// 거래소 목록과 다르게 아이템에 쓰이는 문구. 예: 100%면 "#%의 확률로"가 빠지고("몬스터가 명중 시 격분 충전 획득"),
+    /// 값이 음수면 "more"가 "less"로 나온다.
+    /// </summary>
+    public IReadOnlyList<string> EnglishVariants { get; init; } = [];
+    public IReadOnlyList<string> KoreanVariants { get; init; } = [];
+
+    /// <summary>아이템에 나올 수 있는 그 언어의 문구 전부(거래소 문구 먼저). 그 언어 문구가 없으면 비어 있다.</summary>
+    public IReadOnlyList<string> Shown(MapLanguage language) =>
+        Text(language) is { } text ? [text, .. language == MapLanguage.Korean ? KoreanVariants : EnglishVariants] : [];
+
     /// <summary>목록에 보여줄 이름: 한글이 있으면 한글, 없으면 영문.</summary>
     public string DisplayText => Korean ?? English;
 }
@@ -50,10 +61,11 @@ public sealed class MapModCatalog
     /// <param name="autoStarts">이 말로 시작하는 거래소 옵션도 지도 옵션으로 더한다(17티어 옵션 등). 비면 더하지 않는다.</param>
     /// <param name="autoExclude">이 말이 들어 있으면 자동으로 더하지 않는다(아틀라스 패시브, 갑충석 옵션 등).</param>
     /// <param name="autoContains">이 말이 들어 있는 거래소 옵션도 더한다(PoE2 서판의 "in Map" 등).</param>
+    /// <param name="otherLines">옵션이 아닌데 아이템에 늘 나오는 줄(사용 설명, "타락" 등). 한글/영문을 섞어 둔다.</param>
     public static MapModCatalog Build(IEnumerable<string> englishTexts, IReadOnlyList<StatDefinition> global,
                                       IReadOnlyList<StatDefinition>? kakao, IEnumerable<GameData.MapHeaderDefinition>? headers = null,
                                       IReadOnlyList<string>? autoStarts = null, IReadOnlyList<string>? autoExclude = null,
-                                      IReadOnlyList<string>? autoContains = null)
+                                      IReadOnlyList<string>? autoContains = null, IReadOnlyList<string>? otherLines = null)
     {
         var explicitGlobal = global.Where(s => s.Type == "explicit").ToList();
         var idsByEnglish = explicitGlobal
@@ -81,6 +93,19 @@ public sealed class MapModCatalog
             }
         }
 
+        // 거래소 문구와 다른 아이템 문구(번호 → 문구들)
+        var shownByStat = StatTexts.All.ToLookup(t => t.Stat, t => t.Text);
+        var tradeTexts = explicitGlobal.Concat(kakao ?? []).Select(s => s.Text).ToHashSet();
+        List<string> Variants(string text, IEnumerable<string> ids, bool korean)
+        {
+            var variants = ids.SelectMany(id => shownByStat[id[(id.IndexOf('.') + 1)..].Split('|')[0]])
+                .Where(t => IsKorean(t) == korean).ToList();
+            // 다른 거래소 옵션으로 따로 있는 문구면 넣지 않는다.
+            if (Opposite(text) is { } opposite && !tradeTexts.Contains(opposite))
+                variants.Add(opposite);
+            return variants.Where(t => t != text).Distinct().ToList();
+        }
+
         // 자주 쓰는 옵션 먼저, 그다음 자동으로 모은 나머지 지도 옵션(한 줄짜리만).
         bool Auto(string t) =>
             !t.Contains('\n')
@@ -96,7 +121,11 @@ public sealed class MapModCatalog
                 continue;
             var korean = koreanByEnglish.GetValueOrDefault(text)
                          ?? ids.Select(id => koreanById.GetValueOrDefault(id)).FirstOrDefault(t => t is not null);
-            mods.Add(new MapModEntry(text, korean, ids));
+            mods.Add(new MapModEntry(text, korean, ids)
+            {
+                EnglishVariants = Variants(text, ids, korean: false),
+                KoreanVariants = korean is null ? [] : Variants(korean, ids, korean: true),
+            });
         }
 
         // 목록 밖 지도 줄: 고른 옵션과 글자가 겹치면 안 되는 줄들. 자동 수집 조건에 맞는 줄도 넣는다.
@@ -112,9 +141,15 @@ public sealed class MapModCatalog
             if (!mapLike)
                 continue;
             otherEnglish.Add(s.Text);
+            otherEnglish.AddRange(Variants(s.Text, [s.Id], korean: false));
             if (koreanByEnglish.GetValueOrDefault(s.Text) is { } k)
+            {
                 otherKorean.Add(k);
+                otherKorean.AddRange(Variants(k, [s.Id], korean: true));
+            }
         }
+        foreach (var line in otherLines ?? [])
+            (IsKorean(line) ? otherKorean : otherEnglish).Add(line);
         foreach (var h in headers ?? [])
         {
             if (!string.IsNullOrEmpty(h.En)) otherEnglish.Add(h.En);
@@ -122,5 +157,21 @@ public sealed class MapModCatalog
         }
 
         return new MapModCatalog(mods, otherEnglish.Distinct().ToList(), otherKorean.Distinct().ToList());
+    }
+
+    private static bool IsKorean(string text) => text.Any(c => c is >= '\uAC00' and <= '\uD7A3');
+
+    /// <summary>
+    /// 플레이어에게 불리한 옵션은 값이 음수라 아이템에 반대말로 나온다:
+    /// "Players have #% more Accuracy Rating" → "Players have 25% less Accuracy Rating". 해당 없으면 null.
+    /// </summary>
+    private static string? Opposite(string text)
+    {
+        if (!text.StartsWith("Player", StringComparison.Ordinal) && !text.StartsWith("플레이어", StringComparison.Ordinal))
+            return null;
+        foreach (var (from, to) in new[] { ("#% more ", "#% less "), ("#% increased ", "#% reduced "), ("#% 증폭", "#% 감폭"), ("#% 증가", "#% 감소") })
+            if (text.Contains(from, StringComparison.Ordinal))
+                return text.Replace(from, to, StringComparison.Ordinal);
+        return null;
     }
 }

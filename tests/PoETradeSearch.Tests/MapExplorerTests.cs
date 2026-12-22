@@ -306,4 +306,80 @@ public class MapExplorerTests
         // 매물 하나는 거래소 귓속말 그대로
         Assert.Equal("@b_char hi", sellers[1].BulkWhisper(true, "Covens", c => c));
     }
+
+    // 거래소 문구와 실제 지도 문구가 다른 옵션(2026-12-23 거래소 매물에서 확인).
+    private static readonly StatDefinition[] VariantGlobal =
+    [
+        new("explicit.stat_1742567045", "Monsters have #% chance to gain a Frenzy Charge on Hit", "explicit"),
+        new("explicit.stat_3667574329", "Players have #% more Accuracy Rating", "explicit"),
+        new("explicit.stat_286947568", "Players Prevent +#% of Suppressed Spell Damage", "explicit"),
+        new("explicit.stat_mine", "Players' Mine Throwing Skills throw up to # fewer Mines", "explicit"),
+        new("explicit.stat_798009319", "Monsters' Action Speed cannot be modified to below Base Value\nMonsters' Movement Speed cannot be modified to below Base Value", "explicit"),
+        new("explicit.stat_777421120", "Monsters' Movement Speed cannot be modified to below Base Value", "explicit"),
+    ];
+
+    private static readonly StatDefinition[] VariantKakao =
+    [
+        new("explicit.stat_1742567045", "몬스터가 명중 시 #%의 확률로 격분 충전 획득", "explicit"),
+        new("explicit.stat_3667574329", "플레이어의 정확도 #% 증폭", "explicit"),
+        new("explicit.stat_286947568", "플레이어가 억제된 주문 피해의 +#% 방지", "explicit"),
+        new("explicit.stat_mine", "플레이어의 지뢰 투척 스킬이 지뢰를 최대 #개 덜 투척", "explicit"),
+        new("explicit.stat_798009319", "몬스터의 동작 속도가 기본 수치 밑으로 내려가지 않음\n몬스터의 이동 속도가 기본 수치 밑으로 내려가지 않음", "explicit"),
+        new("explicit.stat_777421120", "몬스터의 이동 속도가 기본 수치 밑으로 내려가지 않음", "explicit"),
+    ];
+
+    private static MapModCatalog VariantCatalog()
+    {
+        var data = GameData.BuiltIn().MapExplorer;
+        return MapModCatalog.Build(VariantGlobal.Select(s => s.Text), VariantGlobal, VariantKakao, data.Headers, otherLines: data.OtherLines);
+    }
+
+    [Theory]
+    [InlineData(MapLanguage.Korean, "explicit.stat_1742567045", "몬스터가 명중 시 격분 충전 획득", "몬스터가 명중 시 50%의 확률로 격분 충전 획득")]
+    [InlineData(MapLanguage.Korean, "explicit.stat_286947568", "플레이어가 방지하는 억제된 주문 피해 -20%", "플레이어가 억제된 주문 피해의 +20% 방지")]
+    [InlineData(MapLanguage.English, "explicit.stat_1742567045", "Monsters gain a Frenzy Charge on Hit", "Monsters have 50% chance to gain a Frenzy Charge on Hit")]
+    [InlineData(MapLanguage.English, "explicit.stat_3667574329", "Players have 25% less Accuracy Rating", "Players have 25% more Accuracy Rating")]
+    [InlineData(MapLanguage.English, "explicit.stat_286947568", "Players have -20% to amount of Suppressed Spell Damage Prevented", "Players Prevent +20% of Suppressed Spell Damage")]
+    [InlineData(MapLanguage.English, "explicit.stat_798009319", "Monsters' Action Speed cannot be modified to below Base Value\nMonsters' Movement Speed cannot be modified to below Base Value",
+                "Monsters' Action Speed cannot be modified to below Base Value\nMonsters' Movement Speed cannot be modified to below Base Value")]
+    public void Regex_hits_the_text_shown_on_the_map_not_only_the_trade_text(MapLanguage language, string id, string shown, string tradeForm)
+    {
+        var catalog = VariantCatalog();
+        var mod = catalog.Mods.Single(m => m.StatIds.Contains(id));
+        foreach (var wantAll in new[] { false, true })
+        {
+            var request = new MapRegexRequest { WantAll = wantAll };
+            request.Want.Add(mod);
+            var regex = Group(MapRegexBuilder.Build(request, language, catalog, []).Regex);
+            Assert.Matches(regex, shown);
+            Assert.Matches(regex, tradeForm);
+        }
+    }
+
+    [Theory]
+    [InlineData(MapLanguage.Korean)]
+    [InlineData(MapLanguage.English)]
+    public void Regex_does_not_hit_lines_every_map_has(MapLanguage language)
+    {
+        var catalog = VariantCatalog();
+        var lines = GameData.BuiltIn().MapExplorer.OtherLines;
+        Assert.NotEmpty(lines);
+        foreach (var mod in catalog.Mods)
+        {
+            var request = new MapRegexRequest();
+            request.Want.Add(mod);
+            var regex = Group(MapRegexBuilder.Build(request, language, catalog, []).Regex);
+            Assert.All(lines, l => Assert.DoesNotMatch(regex, l.Replace("#", "16")));
+        }
+    }
+
+    [Fact]
+    public void Built_in_list_has_the_nightmare_map_mods_that_were_missing()
+    {
+        var mods = GameData.BuiltIn().MapExplorer.Mods;
+        Assert.Contains("All Monster Damage from Hits always Ignites", mods);
+        Assert.Contains("+#% to Monster Critical Strike Multiplier", mods);
+        Assert.Contains("#% less effect of Curses on Monsters", mods);
+        Assert.Contains(VariantGlobal[4].Text, mods);
+    }
 }

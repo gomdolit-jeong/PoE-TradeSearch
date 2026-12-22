@@ -160,6 +160,9 @@ public sealed class GameData
         /// <summary>이 말이 들어 있는 거래소 옵션도 자동으로 더한다(서판의 "in Map", "Map has" 등).</summary>
         public IReadOnlyList<string> AutoContains { get; init; } = [];
 
+        /// <summary>옵션이 아닌데 아이템에 늘 나오는 줄(사용 설명, "타락" 등, 한글/영문). 정규식 조각이 여기에 걸리지 않게 한다.</summary>
+        public IReadOnlyList<string> OtherLines { get; init; } = [];
+
         /// <summary>화면과 귓속말에 쓰는 아이템 이름("지도", "경로석", "서판").</summary>
         public string ItemWord { get; init; } = "지도";
 
