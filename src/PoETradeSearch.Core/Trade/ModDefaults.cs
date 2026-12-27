@@ -63,6 +63,10 @@ public static class ModDefaults
         if (type == ModType.Enchant)
             return IsClusterJewel(item) && IsVariantStat(match.Stat);
 
+        // 부여된 젬은 어떤 보조가 붙었는지로 값이 정해진다.
+        if (type == ModType.Imbued)
+            return true;
+
         // 결합된 내재 옵션은 무작위이고, 그걸 보고 아이템을 산다.
         if (type == ModType.Implicit && item.Synthesised)
             return true;

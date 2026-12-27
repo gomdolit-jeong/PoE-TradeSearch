@@ -68,6 +68,7 @@ public sealed partial class StatMatcher
         // PoE2: 룬 옵션은 "rune" 묶음에 있지만 항목 종류가 "augment"다.
         [ModType.Rune] = "augment",
         [ModType.Desecrated] = "desecrated",
+        [ModType.Imbued] = "imbued",
     };
 
     private static readonly (string From, string To)[] OppositeWords =

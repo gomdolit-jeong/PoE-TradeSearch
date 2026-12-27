@@ -50,6 +50,7 @@ public sealed partial class ModFilterRow : ObservableObject
         ModType.Crucible => "도가니",
         ModType.Rune => "룬",
         ModType.Desecrated => "모독",
+        ModType.Imbued => "부여",
         _ => "",
     };
 

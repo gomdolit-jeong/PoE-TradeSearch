@@ -27,6 +27,8 @@ public enum ModType
     Rune,
     /// <summary>PoE2 모독된 옵션: "(desecrated)".</summary>
     Desecrated,
+    /// <summary>부여된 젬의 보조 효과: "1레벨 번개 피해 추가 보조 효과 적용".</summary>
+    Imbued,
 }
 
 /// <summary>옵션이 붙은 자리. 상세 복사의 머리 줄("접두어 속성 부여")에서만 알 수 있다.</summary>

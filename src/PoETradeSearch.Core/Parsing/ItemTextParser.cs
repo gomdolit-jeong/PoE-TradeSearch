@@ -35,6 +35,10 @@ public static partial class ItemTextParser
     private static partial Regex KeyValueRegex();
 
 
+    // 부여된 젬의 보조 효과 줄. 혼자 한 구역을 이룬다.
+    [GeneratedRegex(@"^(?:\d+레벨 .+ 보조 효과 적용|Supported by Level \d+ .+)$")]
+    private static partial Regex ImbuedSupportRegex();
+
     public static bool LooksLikeItem(string? text) =>
         !string.IsNullOrWhiteSpace(text) &&
         ClientStrings.Detect(text) is not null &&
@@ -81,6 +85,12 @@ public static partial class ItemTextParser
 
             if (TryParseMercenary(section, item, strings, ref mercenarySeen))
                 continue;
+
+            if (item.Rarity == ItemRarity.Gem && section.Count == 1 && ImbuedSupportRegex().IsMatch(section[0]))
+            {
+                item.Mods.Add(ParseModLine(section[0])! with { Type = ModType.Imbued });
+                continue;
+            }
 
             // "아이템 레벨" 앞은 모두 속성/요구 사항/홈이다. 무기 속성 구역은 일반 줄("한손 도끼")로
             // 시작하므로 "이름: 값" 줄만 읽고 나머지는 건너뛴다.
