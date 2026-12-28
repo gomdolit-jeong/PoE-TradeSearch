@@ -53,7 +53,7 @@ public sealed partial class SearchViewModel : ObservableObject
         _transfiguredGem = defaults.TransfiguredGem;
         _uniqueName = defaults.UniqueName;
         _mercenaryWarrant = defaults.MercenaryWarrant;
-        _magicBaseType = item.Rarity == ItemRarity.Magic ? gems?.FindBaseIn(item.BaseType) : null;
+        _magicBaseType = defaults.MagicBaseType;
 
         // 머리 부분
         ItemName = (item.Foulborn ? "삿된 " : "") + (item.Name ?? item.DisplayBaseType ?? "알 수 없는 아이템");

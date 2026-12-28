@@ -7,6 +7,31 @@ namespace PoETradeSearch.Tests;
 /// <summary>마법 아이템 이름에서 베이스 찾기, 매물 희귀도 읽기.</summary>
 public class MagicBaseTests
 {
+    [Fact]
+    public void Unidentified_expedition_tablet_searches_by_base_without_catalog()
+    {
+        var item = ItemTextParser.Parse("""
+            아이템 종류: 서판
+            아이템 희귀도: 마법
+            탐험 서판
+            --------
+            아이템 레벨: 81
+            --------
+            { 고정 속성 부여 }
+            지도에 칼구르 탐험 1개 추가
+            잔여 사용 횟수 10회
+            --------
+            미확인
+            --------
+            전용 지도 장치에서 지도에 속성을 부여할 수 있습니다.
+            """);
+        Assert.Equal(GameVersion.Poe2, item.Game);
+        var vm = new SearchViewModel(item, [], new NoApi(), CurrencyCatalog.Empty, null, "Standard", "스탠다드");
+        var query = TradeQueryBuilder.Build(vm.BuildOptions())["query"]!;
+        Assert.Equal("탐험 서판", (string?)query["type"]);
+        Assert.Equal("map.tablet", (string?)query["filters"]!["type_filters"]!["filters"]!["category"]!["option"]);
+    }
+
     private static readonly GemCatalog Items = GemCatalog.Parse("""
         {"result":[
           {"id":"accessory","label":"장신구","entries":[

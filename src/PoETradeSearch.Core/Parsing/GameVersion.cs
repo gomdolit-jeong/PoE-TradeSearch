@@ -21,6 +21,7 @@ public static class GameDetector
     [
         "\n요구 사항: ", "\nRequires: ", "\n홈: S", "\nSockets: S", " (rune)",
         "아이템 종류: 경로석", "Item Class: Waystones",
+        "아이템 종류: 서판", "Item Class: Tablet",
     ];
 
     // PoE1 복사 글자에만 있는 줄: 요구 사항이 여러 줄("요구사항:" / "Requirements:" 머리 줄).

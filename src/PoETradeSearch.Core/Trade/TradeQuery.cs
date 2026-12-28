@@ -134,10 +134,15 @@ public sealed class TradeQueryOptions
         bool gem = item.Rarity == ItemRarity.Gem;
         // PoE2 홈("S S")은 색과 연결이 없다. 룬 홈 개수는 기본으로 조건에 넣지 않는다.
         bool poe1 = item.Game == GameVersion.Poe1;
+        // 미확인 마법 서판에는 접두·접미사가 없어 복사한 이름이 그대로 거래소 베이스다.
+        bool unidentifiedTablet = item.Rarity == ItemRarity.Magic && item.Unidentified
+            && item.BaseType is not null && ItemCategories.For(item) == "map.tablet";
         var options = new TradeQueryOptions
         {
             Item = item,
-            UseBaseType = item.Rarity is not (ItemRarity.Rare or ItemRarity.Magic) || IsRareSearchedByBase(item),
+            UseBaseType = item.Rarity is not (ItemRarity.Rare or ItemRarity.Magic) || IsRareSearchedByBase(item) || unidentifiedTablet,
+            MagicBaseType = unidentifiedTablet ? item.BaseType
+                : item.Rarity == ItemRarity.Magic ? gems?.FindBaseIn(item.BaseType) : null,
             LinksMin = poe1 && item.MaxLinks >= 5 ? item.MaxLinks : null,
             // 흰 홈은 드물고 비싸서(예: 디알라의 악의) 기본으로 유지한다.
             SocketColours = poe1 && item.SocketsOfColour('W') > 0 ? new SocketColours(null, null, null, item.SocketsOfColour('W')) : default,
