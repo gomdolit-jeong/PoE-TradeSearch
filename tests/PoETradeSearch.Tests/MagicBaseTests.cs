@@ -29,7 +29,7 @@ public class MagicBaseTests
         var vm = new SearchViewModel(item, [], new NoApi(), CurrencyCatalog.Empty, null, "Standard", "스탠다드");
         var query = TradeQueryBuilder.Build(vm.BuildOptions())["query"]!;
         Assert.Equal("탐험 서판", (string?)query["type"]);
-        Assert.Equal("map.tablet", (string?)query["filters"]!["type_filters"]!["filters"]!["category"]!["option"]);
+        Assert.Null(query["filters"]?["type_filters"]?["filters"]?["category"]);
     }
 
     [Fact]
@@ -57,7 +57,13 @@ public class MagicBaseTests
         Assert.True(vm.UseBaseType);
         var query = TradeQueryBuilder.Build(vm.BuildOptions())["query"]!;
         Assert.Equal("탐험 서판", (string?)query["type"]);
-        Assert.Equal("map.tablet", (string?)query["filters"]!["type_filters"]!["filters"]!["category"]!["option"]);
+        Assert.Null(query["filters"]?["type_filters"]?["filters"]?["category"]);
+
+        // 베이스 일치를 끄면 대신 분류(map.tablet)로 검색한다.
+        vm.UseBaseType = false;
+        var byCategory = TradeQueryBuilder.Build(vm.BuildOptions())["query"]!;
+        Assert.Null(byCategory["type"]);
+        Assert.Equal("map.tablet", (string?)byCategory["filters"]!["type_filters"]!["filters"]!["category"]!["option"]);
     }
 
     private static readonly GemCatalog Items = GemCatalog.Parse("""

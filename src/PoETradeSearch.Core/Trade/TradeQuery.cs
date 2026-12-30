@@ -234,7 +234,10 @@ public static class TradeQueryBuilder
 
         var typeFilters = new JsonObject();
         var category = ItemCategories.For(item);
-        if (category is not null && item.Rarity is not (ItemRarity.Unique or ItemRarity.Gem or ItemRarity.Currency or ItemRarity.DivinationCard))
+        // 베이스(type)를 지정했을 때 category까지 같이 보내면 PoE2 거래소에서 비로그인 쿼리 복잡도 제한(400)에
+        // 바로 걸린다(서판 3옵션만 넣어도 400, category를 빼면 5옵션도 통과). 베이스가 있으면 category는 뺀다.
+        if (category is not null && !query.ContainsKey("type")
+            && item.Rarity is not (ItemRarity.Unique or ItemRarity.Gem or ItemRarity.Currency or ItemRarity.DivinationCard))
             typeFilters["category"] = new JsonObject { ["option"] = category };
         if (typeFilters.Count > 0)
             filters["type_filters"] = new JsonObject { ["filters"] = typeFilters };

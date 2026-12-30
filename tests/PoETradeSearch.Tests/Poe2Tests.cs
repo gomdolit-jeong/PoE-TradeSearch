@@ -197,7 +197,8 @@ public class Poe2Tests
         Assert.True(options.UseBaseType);
         var query = TradeQueryBuilder.Build(options)["query"]!;
         Assert.Equal("경로석 (15등급)", (string?)query["type"]);
-        Assert.Equal("map.waystone", (string?)query["filters"]!["type_filters"]!["filters"]!["category"]!["option"]);
+        // 베이스(type)가 있으면 PoE2 복잡도 제한을 피하기 위해 중복 category 필터를 보내지 않는다.
+        Assert.Null(query["filters"]?["type_filters"]?["filters"]?["category"]);
     }
 
     [Fact]
