@@ -179,8 +179,12 @@ public sealed class TradeQueryOptions
 
 public static class TradeQueryBuilder
 {
-    /// <summary>POST /api/trade/search/{league}에 보낼 JSON 본문을 만든다. 가격 낮은 순으로 정렬한다.</summary>
-    public static JsonObject Build(TradeQueryOptions options)
+    /// <summary>
+    /// POST /api/trade/search/{league}에 보낼 JSON 본문을 만든다. 가격 낮은 순으로 정렬한다.
+    /// <paramref name="collapseAlternatives"/>가 true면 같은 문구의 중복 ID(count 묶음)를 펼치지 않고
+    /// 대표 ID 하나만 and 묶음에 넣어 비로그인 쿼리 복잡도 제한을 피한다.
+    /// </summary>
+    public static JsonObject Build(TradeQueryOptions options, bool collapseAlternatives = false)
     {
         var item = options.Item;
         var query = new JsonObject
@@ -275,7 +279,7 @@ public static class TradeQueryBuilder
                 };
             if (filters.Count > 0)
                 query["filters"] = filters;
-            return Finish(query, options, influences: false);
+            return Finish(query, options, influences: false, collapseAlternatives);
         }
 
         var socketFilters = new JsonObject();
@@ -297,17 +301,17 @@ public static class TradeQueryBuilder
         if (filters.Count > 0)
             query["filters"] = filters;
 
-        return Finish(query, options, influences: true);
+        return Finish(query, options, influences: true, collapseAlternatives);
     }
 
     /// <summary>옵션 조건을 붙이고 정렬을 정해 요청 본문을 마무리한다. 영향력은 PoE1에만 있다.</summary>
-    private static JsonObject Finish(JsonObject query, TradeQueryOptions options, bool influences)
+    private static JsonObject Finish(JsonObject query, TradeQueryOptions options, bool influences, bool collapseAlternatives)
     {
         var statFilters = new JsonArray();
         var anyOfGroups = new List<JsonObject>();
         foreach (var stat in options.Stats.Where(s => s.Enabled))
         {
-            if (stat.AlternativeIds.Count == 0)
+            if (collapseAlternatives || stat.AlternativeIds.Count == 0)
             {
                 statFilters.Add(StatFilterJson(stat.StatId, stat));
                 continue;

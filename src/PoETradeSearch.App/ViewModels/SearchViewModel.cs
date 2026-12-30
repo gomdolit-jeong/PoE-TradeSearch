@@ -29,6 +29,7 @@ public sealed partial class SearchViewModel : ObservableObject
     private Task<ExchangePrices>? _rates;
     private readonly string? _exchangeId;
     private TradeSearchResult? _lastSearch;
+    private bool _simplified;
     private CancellationTokenSource? _cts;
 
     public SearchViewModel(ParsedItem item, IReadOnlyList<MatchedMod> matches, ITradeSearchApi api,
@@ -510,17 +511,33 @@ public sealed partial class SearchViewModel : ObservableObject
         HasMore = false;
         HasSearch = false;
         _lastSearch = null;
+        _simplified = false;
 
         try
         {
-            var body = TradeQueryBuilder.Build(BuildOptions());
+            var options = BuildOptions();
+            var body = TradeQueryBuilder.Build(options);
             Services.Log.Info($"검색 요청 ({_api.Server.Id}/{_league}): {body.ToJsonString()}");
-            _lastSearch = await _api.SearchAsync(_league, body, ct);
+            try
+            {
+                _lastSearch = await _api.SearchAsync(_league, body, ct);
+            }
+            catch (TradeApiException ex) when (ex.StatusCode == 400
+                && options.Stats.Any(s => s.Enabled && s.AlternativeIds.Count > 0))
+            {
+                // 비로그인 상태에서는 같은 문구 중복 옵션(count 묶음)이 많으면 거래소가 400(복잡도 초과)을 돌려준다.
+                // 대표 옵션 ID 하나로 단순화해 다시 검색한다.
+                Services.Log.Warn($"400 응답({ex.ApiMessage}) — 중복 옵션 묶음을 대표 ID로 단순화해 재검색");
+                var simpleBody = TradeQueryBuilder.Build(options, collapseAlternatives: true);
+                Services.Log.Info($"재검색 요청 ({_api.Server.Id}/{_league}): {simpleBody.ToJsonString()}");
+                _lastSearch = await _api.SearchAsync(_league, simpleBody, ct);
+                _simplified = true;
+            }
             HasSearch = true;
 
             if (_lastSearch.ResultIds.Count == 0)
             {
-                Status = "검색 결과가 없습니다. " + EmptyResultHint() + MissingNameNote();
+                Status = "검색 결과가 없습니다. " + EmptyResultHint() + MissingNameNote() + SimplifiedNote();
                 return;
             }
             await FetchNextAsync(ct);
@@ -582,8 +599,10 @@ public sealed partial class SearchViewModel : ObservableObject
         foreach (var l in all)
             Results.Add(new ListingView { Listing = l, Rank = Results.Count + 1, Currencies = _currencies, Rates = rates });
         HasMore = Results.Count < _lastSearch.ResultIds.Count;
-        Status = $"{_lastSearch.Total:N0}개 중 {Results.Count}개" + MissingNameNote();
+        Status = $"{_lastSearch.Total:N0}개 중 {Results.Count}개" + MissingNameNote() + SimplifiedNote();
     }
+
+    private string SimplifiedNote() => _simplified ? " · 단순화됨" : "";
 
     // 한글 아이템을 글로벌에서 검색했는데 영문 이름을 몰라 뺀 조건이 있으면 알린다.
     // 카카오가 안 돼 글로벌로 바꿔 검색했으면 그것도 알린다.
@@ -686,9 +705,17 @@ public sealed partial class SearchViewModel : ObservableObject
         {
             RateLimitedException r => $"요청 제한에 걸리지 않도록 {Math.Ceiling(r.Wait.TotalSeconds)}초 쉬는 중입니다. 잠시 후 다시 검색하세요.",
             TradeApiException { StatusCode: 429 } => "거래소 요청 제한에 걸렸습니다. 잠시 후 다시 시도하세요.",
+            TradeApiException { StatusCode: 400 } api when IsComplexityError(api.ApiMessage) =>
+                $"거래소 오류 (400): {api.ApiMessage}\n옵션을 몇 개 끄고 다시 검색해 보세요.",
             TradeApiException api => $"거래소 오류 ({api.StatusCode}): {api.ApiMessage}",
             System.Net.Http.HttpRequestException or TaskCanceledException => "거래소에 연결하지 못했습니다: " + ex.Message,
             _ => "오류: " + ex.Message,
         };
     }
+
+    private static bool IsComplexityError(string message) =>
+        message.Contains("complex", StringComparison.OrdinalIgnoreCase)
+        || message.Contains("복잡", StringComparison.Ordinal)
+        || message.Contains("Log in", StringComparison.OrdinalIgnoreCase)
+        || message.Contains("로그인", StringComparison.Ordinal);
 }

@@ -231,4 +231,59 @@ public class SearchViewModelTests
         vm.OpenWebCommand.Execute(null);
         Assert.Equal("https://example.test/Hardcore Covens/q1", opened);
     }
+
+    [Fact]
+    public async Task Retries_with_collapsed_alternatives_when_api_returns_400()
+    {
+        var item = ItemTextParser.Parse("""
+            아이템 종류: 서판
+            아이템 희귀도: 희귀
+            신을 저버린 명령
+            탐험 서판
+            --------
+            아이템 레벨: 81
+            --------
+            지도 내 무리 규모 5% 증가
+            지도에 희귀 상자 3개 추가 등장
+            """);
+        var matcher = new StatMatcher(
+        [
+            new("explicit.stat_1", "지도 내 무리 규모 #% 증가", "explicit"),
+            new("explicit.stat_1_alt", "지도 내 무리 규모 #% 증가", "explicit"),
+            new("explicit.stat_2", "지도에 희귀 상자 #개 추가 등장", "explicit"),
+            new("explicit.stat_2_alt", "지도에 희귀 상자 #개 추가 등장", "explicit"),
+        ]);
+        var api = new ComplexRejectingApi();
+        var vm = new SearchViewModel(item, matcher.Match(item), api, CurrencyCatalog.Empty, null, "Standard", "스탠다드");
+
+        await vm.SearchAsync();
+
+        Assert.Equal(2, api.SentQueries.Count);
+        // 첫 요청은 count 묶음이 있고, 재시도 요청은 단일 and 묶음으로 단순화된다.
+        Assert.Equal(3, api.SentQueries[0]["query"]!["stats"]!.AsArray().Count);
+        var retriedStats = api.SentQueries[1]["query"]!["stats"]!.AsArray();
+        Assert.Single(retriedStats);
+        Assert.Equal("and", (string?)retriedStats[0]!["type"]);
+        Assert.Equal(2, retriedStats[0]!["filters"]!.AsArray().Count);
+        Assert.Contains("단순화됨", vm.Status);
+    }
+
+    private sealed class ComplexRejectingApi : ITradeSearchApi
+    {
+        public TradeServer Server => TradeServer.Kakao2;
+        public List<System.Text.Json.Nodes.JsonObject> SentQueries { get; } = [];
+
+        public Task<TradeSearchResult> SearchAsync(string league, System.Text.Json.Nodes.JsonObject body, CancellationToken ct = default)
+        {
+            SentQueries.Add(body);
+            if (body["query"]!["stats"]!.AsArray().Count > 1)
+                throw new TradeApiException(400, "Query is too complex. Log in to increase the limit.");
+            return Task.FromResult(new TradeSearchResult("q-simple", [], 0));
+        }
+
+        public Task<IReadOnlyList<TradeListing>> FetchAsync(IEnumerable<string> resultIds, string queryId, CancellationToken ct = default) =>
+            Task.FromResult<IReadOnlyList<TradeListing>>([]);
+
+        public string WebSearchUrl(string league, string queryId) => $"https://example.test/{league}/{queryId}";
+    }
 }
