@@ -1,0 +1,33 @@
+<Window x:Class="PoETradeSearch.App.Views.TradeLoginWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:wv2="clr-namespace:Microsoft.Web.WebView2.Wpf;assembly=Microsoft.Web.WebView2.Wpf"
+        Title="거래소 로그인" Width="560" Height="720" MinWidth="420" MinHeight="520"
+        WindowStartupLocation="CenterOwner"
+        Icon="/Assets/app.ico"
+        Background="{StaticResource Bg}" Foreground="{StaticResource Text}"
+        FontFamily="{StaticResource UiFont}" FontSize="13.5">
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <Border Grid.Row="0" Background="{StaticResource Panel}" BorderBrush="{StaticResource Border}"
+                BorderThickness="0,0,0,1" Padding="14,10">
+            <DockPanel>
+                <Button x:Name="CompleteButton" DockPanel.Dock="Right" Content="로그인 완료"
+                        Style="{StaticResource PrimaryButton}" VerticalAlignment="Center"
+                        Margin="12,0,0,0" Click="CompleteButton_Click" IsEnabled="False" />
+                <StackPanel VerticalAlignment="Center">
+                    <TextBlock x:Name="TitleLabel" FontWeight="SemiBold" Foreground="{StaticResource GoldBright}" />
+                    <TextBlock x:Name="HintLabel" Foreground="{StaticResource TextMuted}" FontSize="12"
+                               Margin="0,3,0,0" TextWrapping="Wrap"
+                               Text="로그인을 완료하면 창이 자동으로 닫힙니다. 로그인 후에도 창이 안 닫히면 오른쪽 '로그인 완료'를 눌러 주세요." />
+                </StackPanel>
+            </DockPanel>
+        </Border>
+
+        <wv2:WebView2 x:Name="WebView" Grid.Row="1" />
+    </Grid>
+</Window>

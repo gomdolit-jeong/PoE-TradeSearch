@@ -72,6 +72,9 @@ public static partial class ItemTextParser
         bool templeSeen = false;
         // 용병 소환장: 빌드 줄을 읽은 뒤면 true(그 뒤 구역들이 스킬 목록이다).
         bool mercenarySeen = false;
+        // 상세 복사에서는 2줄짜리 복합 옵션도 머리 줄({ ... }) 하나당 접두/접미 1개로 센다.
+        bool sawAffixHeader = false;
+        int affixHeaderCount = 0;
 
         for (int i = 1; i < sections.Count; i++)
         {
@@ -122,9 +125,12 @@ public static partial class ItemTextParser
                 bool hasExplicit = false;
                 bool mutatedHeader = false;
                 bool implicitHeader = false;
+                bool enchantHeader = false;
                 bool corruptedHeader = false;
                 bool fracturedHeader = false;
                 bool craftedHeader = false;
+                bool hasHeader = false;
+                bool headerCounted = false;
                 var affix = ModAffix.Unknown;
                 int? tier = null;
                 foreach (var line in section)
@@ -140,6 +146,8 @@ public static partial class ItemTextParser
                         corruptedHeader = implicitHeader && GameData.ContainsAny(line, headers.Corrupted);
                         // "{ 분열된 접미어 속성 부여 "- 바메스" (등급: 1) — 카오스, 저항 }": 옵션 이름과 태그는 빼고 본다.
                         var headerName = line.Split('"', '—')[0];
+                        enchantHeader = headerName.Contains("Enchant", StringComparison.OrdinalIgnoreCase)
+                                        || headerName.Contains("인챈트", StringComparison.Ordinal);
                         fracturedHeader = GameData.ContainsAny(headerName, headers.Fractured);
                         craftedHeader = GameData.ContainsAny(headerName, headers.Crafted);
                         affix = GameData.ContainsAny(headerName, headers.Prefix) ? ModAffix.Prefix
@@ -147,6 +155,8 @@ public static partial class ItemTextParser
                               : ModAffix.Unknown;
                         var tierMatch = TierRegex.Match(line);
                         tier = tierMatch.Success ? int.Parse(tierMatch.Groups[1].Value) : null;
+                        hasHeader = true;
+                        headerCounted = false;
                         continue;
                     }
                     // 옵션 아래의 도움말: ("능력치"는 힘, 민첩, 지능입니다), (Attributes are Strength, ...)
@@ -156,7 +166,9 @@ public static partial class ItemTextParser
                     if (mod is null)
                         continue;
                     // 살덩이의 일반 복사(Ctrl+C)에는 "(implicit)" 표시가 없지만 옵션이 모두 내재 옵션이다.
-                    if ((implicitHeader || rule?.ModsAreImplicit == true) && mod.Type == ModType.Explicit)
+                    if (enchantHeader && mod.Type == ModType.Explicit)
+                        mod = mod with { Type = ModType.Enchant };
+                    else if ((implicitHeader || rule?.ModsAreImplicit == true) && mod.Type == ModType.Explicit)
                         mod = mod with { Type = ModType.Implicit };
                     if (corruptedHeader)
                         mod = mod with { FromCorruption = true };
@@ -171,6 +183,16 @@ public static partial class ItemTextParser
                     if (tier is not null)
                         mod = mod with { Tier = tier };
                     item.Mods.Add(mod);
+                    bool isAffixMod = mod.Type is ModType.Explicit or ModType.Fractured or ModType.Crafted or ModType.Desecrated;
+                    if (isAffixMod && hasHeader)
+                    {
+                        sawAffixHeader = true;
+                        if (!headerCounted)
+                        {
+                            affixHeaderCount++;
+                            headerCounted = true;
+                        }
+                    }
                     // 룬 옵션 구역(PoE2)은 고정 옵션처럼 직접 옵션 앞에 온다.
                     hasExplicit |= mod.Type is not (ModType.Implicit or ModType.Enchant or ModType.Rune);
                 }
@@ -181,6 +203,15 @@ public static partial class ItemTextParser
         // "(fractured)" 옵션이 있으면 표시 줄을 못 알아봤어도 분열된 아이템이다.
         if (item.Mods.Any(m => m.Type == ModType.Fractured))
             item.FracturedItem = true;
+
+        if (item.Rarity is ItemRarity.Rare or ItemRarity.Magic)
+        {
+            int count = sawAffixHeader
+                ? affixHeaderCount
+                : item.Mods.Count(m => m.Type is ModType.Explicit or ModType.Fractured or ModType.Crafted or ModType.Desecrated);
+            if (count > 0)
+                item.AffixCount = count;
+        }
 
         return item;
     }

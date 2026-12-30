@@ -11,7 +11,7 @@ namespace PoETradeSearch.Core.Maps;
 /// </summary>
 public sealed class MapSellerSearch
 {
-    public const string AffixCountStat = "pseudo.pseudo_number_of_affix_mods";
+    public const string AffixCountStat = TradeQueryBuilder.AffixCountStat;
 
     /// <summary>정확히 이 개수인 지도만. null이면 개수 상관없음.</summary>
     public int? ModCount { get; set; }
@@ -69,18 +69,25 @@ public sealed class MapSellerSearch
             if (min > 0)
                 mapFilters[filter] = new JsonObject { ["min"] = min };
 
-        var filters = new JsonObject
-        {
-            ["type_filters"] = new JsonObject
-            {
-                ["filters"] = new JsonObject
-                {
-                    ["category"] = new JsonObject { ["option"] = Category },
-                },
-            },
-        };
-        if (Rarity is { Length: > 0 } rarity)
-            filters["type_filters"]!["filters"]!["rarity"] = new JsonObject { ["option"] = rarity };
+        // PoE2 비로그인 거래소는 필터 개수 제한이 엄격하다(pseudo_number_of_affix_mods 포함 3개 초과 시 400).
+        // 중복 조건은 뺀다:
+        // - 경로석은 map_filters(등급·희귀도 등)가 있으면 분류(map.waystone)가 중복이고,
+        //   옵션 3개 이상(4·6·7·8모드)이면 일반·마법(최대 2개)이 배제돼 희귀도(rare)도 중복이다(고유 경로석 없음).
+        // - 서판은 베이스(type)를 고르면 분류(map.tablet)가 중복이다.
+        bool isWaystone = Category == "map.waystone";
+        bool omitCategory = (isWaystone && mapFilters.Count > 0)
+                            || (Category == "map.tablet" && BaseType is { Length: > 0 });
+        bool omitRarity = isWaystone && ModCount >= 3;
+
+        var typeFilters = new JsonObject();
+        if (!omitCategory)
+            typeFilters["category"] = new JsonObject { ["option"] = Category };
+        if (!omitRarity && Rarity is { Length: > 0 } rarity)
+            typeFilters["rarity"] = new JsonObject { ["option"] = rarity };
+
+        var filters = new JsonObject();
+        if (typeFilters.Count > 0)
+            filters["type_filters"] = new JsonObject { ["filters"] = typeFilters };
         if (mapFilters.Count > 0)
             filters["map_filters"] = new JsonObject { ["filters"] = mapFilters };
         var miscFilters = new JsonObject();

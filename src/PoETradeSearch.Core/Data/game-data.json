@@ -344,7 +344,7 @@
     "englishWord": "waystones",
     "category": "map.waystone",
     "rarity": "rare",
-    "modCounts": [6, 7, 8],
+    "modCounts": [8, 7, 6, 4],
     "hasTier": true,
     "foilFilter": false,
     "headers": [
@@ -353,8 +353,7 @@
       { "id": "pack", "label": "무리 규모", "en": "Pack Size", "ko": "무리 규모", "tradeFilter": "map_packsize" },
       { "id": "monsterRarity", "label": "몬스터 희귀도", "en": "Monster Rarity", "ko": "몬스터 희귀도", "tradeFilter": "map_rare_monsters" },
       { "id": "revives", "label": "부활 횟수", "en": "Revives Available", "ko": "부활 횟수", "tradeFilter": "map_revives", "unit": "" },
-      { "id": "effectiveness", "label": "몬스터 효율", "tradeFilter": "map_magic_monsters",
-        "hint": "거래소 '몬스터 효율' 필터. 경로석에 보이는 글자를 아직 확인하지 못해 정규식에는 쓰지 않습니다" }
+      { "id": "effectiveness", "label": "몬스터 효율", "en": "Monster Effectiveness", "ko": "몬스터 효율", "tradeFilter": "map_magic_monsters" }
     ],
     "autoStarts": ["Monster", "Players", "Area has patches", "#% more Monster", "+#% Monster", "-#% maximum Player", "#% less effect of Curses on Monsters",
                    "Rare Monsters have", "Unique Monsters have", "#% increased Monster Damage"],

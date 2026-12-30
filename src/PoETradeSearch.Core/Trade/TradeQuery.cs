@@ -112,6 +112,10 @@ public sealed class TradeQueryOptions
     public int? MemoryStrandsMin { get; set; }
     public int? MemoryStrandsMax { get; set; }
 
+    /// <summary>접두어+접미어 옵션 개수 범위(6모드 = 6~6, 8모드 = 8~8). pseudo.pseudo_number_of_affix_mods로 보낸다.</summary>
+    public int? AffixCountMin { get; set; }
+    public int? AffixCountMax { get; set; }
+
     /// <summary>변형 젬: 기본 젬과 구분자(<see cref="GemCatalog"/> 참고).</summary>
     public GemCatalog.GemType? TransfiguredGem { get; set; }
 
@@ -137,6 +141,7 @@ public sealed class TradeQueryOptions
         // 미확인 마법 서판에는 접두·접미사가 없어 복사한 이름이 그대로 거래소 베이스다.
         bool unidentifiedTablet = item.Rarity == ItemRarity.Magic && item.Unidentified
             && item.BaseType is not null && ItemCategories.For(item) == "map.tablet";
+        bool waystoneModCount = IsModCountDefault(item);
         var options = new TradeQueryOptions
         {
             Item = item,
@@ -153,6 +158,8 @@ public sealed class TradeQueryOptions
             ItemLevelMin = ModDefaults.ClusterItemLevelMin(item),
             GemLevelMin = gem ? item.GemLevel : null,
             QualityMin = gem && item.Quality > 0 ? item.Quality : null,
+            AffixCountMin = waystoneModCount ? item.AffixCount : null,
+            AffixCountMax = waystoneModCount ? item.AffixCount : null,
             TransfiguredGem = gem ? gems?.FindTransfigured(item.BaseType) : null,
             UniqueName = item.Rarity == ItemRarity.Unique ? gems?.FindUniqueName(item.Name) : null,
             MercenaryWarrant = gems?.FindMercenaryWarrant(item.MercenaryBuild),
@@ -169,6 +176,12 @@ public sealed class TradeQueryOptions
     // 그것만으로 분열된 아이템으로 좁혀지므로 "분열된 아이템만"은 기본으로 켜지 않는다.
     private static bool HasFracturedMod(ParsedItem item) => item.Mods.Any(m => m.Type == ModType.Fractured);
 
+    /// <summary>
+    /// PoE2 희귀 경로석은 개별 전투 옵션 대신 등급(베이스)과 모드 수(6모드·8모드)로 시세를 본다.
+    /// </summary>
+    public static bool IsModCountDefault(ParsedItem item) =>
+        item.Rarity == ItemRarity.Rare && item.AffixCount is > 0 && ItemCategories.For(item) == "map.waystone";
+
     // 희귀 지도는 보통 "지도" 분류로만 찾지만 "쉐이퍼 수호자 지도"는 거래소에서 따로 된 베이스다.
     // PoE2 경로석은 등급이 베이스 이름에 있어서("경로석 (15등급)") 희귀도 늘 베이스로 찾는다.
     private static bool IsRareSearchedByBase(ParsedItem item) =>
@@ -179,6 +192,9 @@ public sealed class TradeQueryOptions
 
 public static class TradeQueryBuilder
 {
+    /// <summary>거래소의 "# Modifiers" / "# 속성 부여"(접두어 + 접미어 수) 의사 옵션.</summary>
+    public const string AffixCountStat = "pseudo.pseudo_number_of_affix_mods";
+
     /// <summary>
     /// POST /api/trade/search/{league}에 보낼 JSON 본문을 만든다. 가격 낮은 순으로 정렬한다.
     /// <paramref name="collapseAlternatives"/>가 true면 같은 문구의 중복 ID(count 묶음)를 펼치지 않고
@@ -329,6 +345,8 @@ public static class TradeQueryBuilder
         if (influences)
             foreach (var influence in options.Influences)
                 statFilters.Add(new JsonObject { ["id"] = $"pseudo.pseudo_has_{influence}_influence" });
+        if (MinMax(options.AffixCountMin, options.AffixCountMax) is { } affixCount)
+            statFilters.Add(new JsonObject { ["id"] = AffixCountStat, ["value"] = affixCount });
         var stats = new JsonArray(new JsonObject { ["type"] = "and", ["filters"] = statFilters });
         foreach (var group in anyOfGroups)
             stats.Add(group);

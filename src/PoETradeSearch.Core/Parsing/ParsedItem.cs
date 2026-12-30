@@ -166,6 +166,12 @@ public sealed class ParsedItem
 
     public List<ItemMod> Mods { get; } = [];
 
+    /// <summary>
+    /// 희귀·마법 아이템의 접두어+접미어 개수(6모드 = 6, 8모드 = 8).
+    /// 상세 복사에서는 2줄짜리 복합 옵션도 머리 줄({ ... }) 하나당 1개로 센다.
+    /// </summary>
+    public int? AffixCount { get; set; }
+
     /// <summary>앗조아틀의 연대기의 방 목록(열린 방, 닫힌 방). 다른 아이템은 비어 있다.</summary>
     public List<TempleRoom> TempleRooms { get; } = [];
 

@@ -144,6 +144,13 @@ public sealed partial class SearchViewModel : ObservableObject
         // 기억 가닥: 거래소 필터는 PoE1에만 있다. 기본은 꺼 두고 값만 채운다.
         ShowMemoryStrands = item.MemoryStrands is not null && item.Game == GameVersion.Poe1;
         MemoryStrandsMinText = item.MemoryStrands?.ToString() ?? "";
+        // 옵션 개수(6모드/8모드): 경로석·지도·서판에서 보인다. PoE2 희귀 경로석은 기본으로 켠다.
+        var category = ItemCategories.For(item);
+        ShowModCount = item.Rarity is ItemRarity.Rare or ItemRarity.Magic or ItemRarity.Normal
+                       && category is "map.waystone" or "map" or "map.tablet";
+        ModCountOn = defaults.AffixCountMin is not null || defaults.AffixCountMax is not null;
+        ModCountMinText = (defaults.AffixCountMin ?? item.AffixCount)?.ToString() ?? "";
+        ModCountMaxText = (defaults.AffixCountMax ?? item.AffixCount)?.ToString() ?? "";
 
         // 홈
         // PoE2 홈은 룬 홈이라 색과 연결이 없다. 개수만 검색한다.
@@ -313,7 +320,8 @@ public sealed partial class SearchViewModel : ObservableObject
     public bool ShowGemLevel { get; }
     public bool ShowQuality { get; }
     public bool ShowMemoryStrands { get; }
-    public bool ShowNumbers => ShowItemLevel || ShowGemLevel || ShowQuality || ShowMemoryStrands;
+    public bool ShowModCount { get; }
+    public bool ShowNumbers => ShowItemLevel || ShowGemLevel || ShowQuality || ShowMemoryStrands || ShowModCount;
     [ObservableProperty] private bool _itemLevelOn;
     [ObservableProperty] private string _itemLevelText = "";
     [ObservableProperty] private bool _gemLevelOn;
@@ -325,6 +333,9 @@ public sealed partial class SearchViewModel : ObservableObject
     [ObservableProperty] private bool _memoryStrandsOn;
     [ObservableProperty] private string _memoryStrandsMinText = "";
     [ObservableProperty] private string _memoryStrandsMaxText = "";
+    [ObservableProperty] private bool _modCountOn;
+    [ObservableProperty] private string _modCountMinText = "";
+    [ObservableProperty] private string _modCountMaxText = "";
 
     public bool ShowSockets { get; }
 
@@ -465,6 +476,8 @@ public sealed partial class SearchViewModel : ObservableObject
             QualityMax = ShowQuality && QualityOn ? ParseInt(QualityMaxText) : null,
             MemoryStrandsMin = ShowMemoryStrands && MemoryStrandsOn ? ParseInt(MemoryStrandsMinText) : null,
             MemoryStrandsMax = ShowMemoryStrands && MemoryStrandsOn ? ParseInt(MemoryStrandsMaxText) : null,
+            AffixCountMin = ShowModCount && ModCountOn ? ParseInt(ModCountMinText) : null,
+            AffixCountMax = ShowModCount && ModCountOn ? ParseInt(ModCountMaxText) : null,
             LinksMin = ShowLinks && LinksOn ? ParseInt(LinksText) : null,
             SocketsMin = ShowSockets && SocketsOn ? ParseInt(SocketCountText) : null,
             SocketColours = IsPoe1 && ShowSockets && SocketsOn
@@ -660,6 +673,7 @@ public sealed partial class SearchViewModel : ObservableObject
         if (ShowSockets && SocketsOn) strict.Add(SocketLabel);
         if (ShowGemLevel && GemLevelOn) strict.Add("젬 레벨");
         if (ShowQuality && QualityOn) strict.Add("퀄리티");
+        if (ShowModCount && ModCountOn) strict.Add("옵션 개수");
         if (Mode == TradeMode.InstantOnly) strict.Add("즉시 구매만");
         if (Mode == TradeMode.InPersonOnly) strict.Add("직접 거래만");
         int mods = Mods.Count(r => r.Enabled);
@@ -687,6 +701,7 @@ public sealed partial class SearchViewModel : ObservableObject
     {
         var info = new List<string>();
         if (item.Name is not null && item.BaseType is not null) info.Add(item.BaseType);
+        if (item.AffixCount is { } affixes && ItemCategories.For(item) is "map.waystone" or "map") info.Add($"{affixes}모드");
         if (item.GemLevel is { } gemLevel && item.Rarity == ItemRarity.Gem) info.Add($"젬 레벨 {gemLevel}");
         if (item.Quality is { } q) info.Add($"퀄리티 {q}%");
         if (item.ItemLevel is { } ilvl) info.Add($"아이템 레벨 {ilvl}");
@@ -706,14 +721,14 @@ public sealed partial class SearchViewModel : ObservableObject
             RateLimitedException r => $"요청 제한에 걸리지 않도록 {Math.Ceiling(r.Wait.TotalSeconds)}초 쉬는 중입니다. 잠시 후 다시 검색하세요.",
             TradeApiException { StatusCode: 429 } => "거래소 요청 제한에 걸렸습니다. 잠시 후 다시 시도하세요.",
             TradeApiException { StatusCode: 400 } api when IsComplexityError(api.ApiMessage) =>
-                $"거래소 오류 (400): {api.ApiMessage}\n옵션을 몇 개 끄고 다시 검색해 보세요.",
+                $"거래소 오류 (400): {api.ApiMessage}\n옵션을 몇 개 끄거나 설정 창에서 거래소에 로그인해 보세요.",
             TradeApiException api => $"거래소 오류 ({api.StatusCode}): {api.ApiMessage}",
             System.Net.Http.HttpRequestException or TaskCanceledException => "거래소에 연결하지 못했습니다: " + ex.Message,
             _ => "오류: " + ex.Message,
         };
     }
 
-    private static bool IsComplexityError(string message) =>
+    internal static bool IsComplexityError(string message) =>
         message.Contains("complex", StringComparison.OrdinalIgnoreCase)
         || message.Contains("복잡", StringComparison.Ordinal)
         || message.Contains("Log in", StringComparison.OrdinalIgnoreCase)

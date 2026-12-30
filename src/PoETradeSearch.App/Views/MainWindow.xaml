@@ -102,6 +102,7 @@
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
                 </Grid.RowDefinitions>
 
                 <TextBlock Grid.Row="0" Grid.ColumnSpan="2" Text="설정" Style="{StaticResource Caption}" />
@@ -139,7 +140,19 @@
                     <TextBlock Style="{StaticResource SettingHint}" Text="검색 창의 글자와 창 크기" />
                 </StackPanel>
 
-                <StackPanel Grid.Row="5" Grid.Column="1">
+                <!-- 거래소 로그인: 비로그인 400 복잡도 제한 완화 (PoE1·PoE2 공통) -->
+                <TextBlock Grid.Row="5" Text="로그인" Style="{StaticResource SettingLabel}" />
+                <StackPanel Grid.Row="5" Grid.Column="1" Orientation="Horizontal" Margin="0,0,0,10">
+                    <Ellipse Width="7" Height="7" Fill="{Binding LoginStatusBrush}" Margin="0,1,7,0" VerticalAlignment="Center" />
+                    <TextBlock Text="{Binding LoginStatusText}" VerticalAlignment="Center" Margin="0,0,10,0"
+                               Foreground="{StaticResource TextMuted}" />
+                    <Button Content="{Binding LoginButtonText}" Padding="10,4" Command="{Binding LoginTradeCommand}"
+                            ToolTip="거래소에 로그인하면 6옵션 희귀 아이템 등의 복잡도 제한(400)이 완화됩니다" />
+                    <Button Content="로그아웃" Margin="6,0,0,0" Padding="10,4" Command="{Binding LogoutTradeCommand}"
+                            Visibility="{Binding IsCurrentRegionLoggedIn, Converter={StaticResource BoolToVis}}" />
+                </StackPanel>
+
+                <StackPanel Grid.Row="6" Grid.Column="1">
                     <!-- 세 줄 높이를 같게 맞춘다: 버튼이 있는 줄만 높아져 간격이 들쭉날쭉해 보이지 않게 -->
                     <Grid Height="28">
                         <CheckBox Content="PoE 창이 앞에 있을 때만 단축키 동작" IsChecked="{Binding OnlyInGame}" VerticalAlignment="Center" />

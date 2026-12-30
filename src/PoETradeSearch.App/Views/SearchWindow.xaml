@@ -198,10 +198,19 @@
                     </StackPanel>
                 </Border>
 
-                <!-- 수치: 아이템 레벨, 젬 레벨, 퀄리티 -->
+                <!-- 수치: 옵션 개수(경로석·지도), 아이템 레벨, 젬 레벨, 퀄리티 -->
                 <TextBlock Grid.Row="3" Text="수치" Style="{StaticResource RowLabel}" Margin="0,4,0,0"
                            Visibility="{Binding ShowNumbers, Converter={StaticResource BoolToVis}}" />
                 <WrapPanel Grid.Row="3" Grid.Column="1" Visibility="{Binding ShowNumbers, Converter={StaticResource BoolToVis}}">
+                    <StackPanel Orientation="Horizontal" Margin="0,0,12,4" Visibility="{Binding ShowModCount, Converter={StaticResource BoolToVis}}">
+                        <ToggleButton Style="{StaticResource Chip}" Margin="0" Content="옵션 개수" IsChecked="{Binding ModCountOn}"
+                                      ToolTip="접두어+접미어 옵션 개수(예: 6모드 = 6 ~ 6, 8모드 = 8 ~ 8)" />
+                        <TextBox Width="38" Margin="4,0,0,0" ToolTip="최소 (비우면 제한 없음)"
+                                 Text="{Binding ModCountMinText, UpdateSourceTrigger=PropertyChanged}" IsEnabled="{Binding ModCountOn}" />
+                        <TextBlock Text="~" Margin="4,0" VerticalAlignment="Center" Foreground="{StaticResource TextFaint}" />
+                        <TextBox Width="38" ToolTip="최대 (비우면 제한 없음)"
+                                 Text="{Binding ModCountMaxText, UpdateSourceTrigger=PropertyChanged}" IsEnabled="{Binding ModCountOn}" />
+                    </StackPanel>
                     <StackPanel Orientation="Horizontal" Margin="0,0,12,4" Visibility="{Binding ShowItemLevel, Converter={StaticResource BoolToVis}}">
                         <ToggleButton Style="{StaticResource Chip}" Margin="0" Content="아이템 레벨 최소" IsChecked="{Binding ItemLevelOn}" />
                         <TextBox Width="50" Margin="4,0,0,0" Text="{Binding ItemLevelText, UpdateSourceTrigger=PropertyChanged}"

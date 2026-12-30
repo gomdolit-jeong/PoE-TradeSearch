@@ -94,14 +94,36 @@ public class MapExplorerServerTests
         Assert.Equal("PoE2 카카오", vm.LeagueGameText);
         Assert.False(vm.HasFoilFilter);
         Assert.Contains(vm.TradeHeaders, h => h.Definition.TradeFilter == "map_bonus");
-        Assert.Contains(vm.ModCountOptions, o => o.Value == 6);
+        Assert.Contains(vm.ModCountOptions, o => o.Value == 6 && o.Text == "6개 (6모드)");
+        Assert.Contains(vm.ModCountOptions, o => o.Value == 8 && o.Text == "8개 (8모드)");
 
+        // 기본 경로석(15등급 이상 + 6모드): PoE2 비로그인 복잡도 제한(3개)을 넘지 않게
+        // 중복 category(map_tier가 있음)와 rarity(3모드 이상이라 희귀)를 뺀다.
         var query = vm.BuildSellerSearch().BuildQuery()["query"]!;
-        var type = query["filters"]!["type_filters"]!["filters"]!;
-        Assert.Equal("map.waystone", type["category"]!["option"]!.GetValue<string>());
-        Assert.Equal("rare", type["rarity"]!["option"]!.GetValue<string>());
+        Assert.Null(query["filters"]!["type_filters"]);
+        Assert.Equal(15, query["filters"]!["map_filters"]!["filters"]!["map_tier"]!["min"]!.GetValue<int>());
+        var affix = Assert.Single(query["stats"]![0]!["filters"]!.AsArray());
+        Assert.Equal(TradeQueryBuilder.AffixCountStat, affix!["id"]!.GetValue<string>());
+        Assert.Equal(6, affix["value"]!["min"]!.GetValue<int>());
+        Assert.Equal(6, affix["value"]!["max"]!.GetValue<int>());
         // PoE2 거래소에는 발도 지도(반짝이 변형) 필터가 없다.
         Assert.Null(query["filters"]!["misc_filters"]?["filters"]?["foil_variation"]);
+
+        // 8모드 + 등급 비움: map_filters가 없으므로 분류(map.waystone)는 유지하고 희귀도만 뺀다.
+        vm.SelectedModCount = vm.ModCountOptions.Single(o => o.Value == 8);
+        vm.TierMinText = "";
+        var noTier = vm.BuildSellerSearch().BuildQuery()["query"]!;
+        Assert.Equal("map.waystone", noTier["filters"]!["type_filters"]!["filters"]!["category"]!["option"]!.GetValue<string>());
+        Assert.Null(noTier["filters"]!["type_filters"]!["filters"]!["rarity"]);
+        Assert.Equal(8, noTier["stats"]![0]!["filters"]![0]!["value"]!["min"]!.GetValue<int>());
+
+        // 옵션 개수 '상관없음' + 15등급: 희귀도(rare)는 유지하고 분류는 뺀다.
+        vm.SelectedModCount = vm.ModCountOptions.Single(o => o.Value == 0);
+        vm.TierMinText = "15";
+        var anyCount = vm.BuildSellerSearch().BuildQuery()["query"]!;
+        Assert.Null(anyCount["filters"]!["type_filters"]!["filters"]!["category"]);
+        Assert.Equal("rare", anyCount["filters"]!["type_filters"]!["filters"]!["rarity"]!["option"]!.GetValue<string>());
+        Assert.Empty(anyCount["stats"]![0]!["filters"]!.AsArray());
     }
 
     [Fact]
@@ -122,8 +144,16 @@ public class MapExplorerServerTests
         Assert.True(vm.SellerUsesWantMods);
         var query = vm.BuildSellerSearch().BuildQuery()["query"]!;
         Assert.Equal("균열 서판", query["type"]!.GetValue<string>());
-        Assert.Equal("map.tablet", query["filters"]!["type_filters"]!["filters"]!["category"]!["option"]!.GetValue<string>());
+        // 베이스(type)를 고르면 중복 category는 빼서 PoE2 복잡도 제한을 아낀다.
+        Assert.Null(query["filters"]!["type_filters"]!["filters"]!["category"]);
+        Assert.Equal("nonunique", query["filters"]!["type_filters"]!["filters"]!["rarity"]!["option"]!.GetValue<string>());
         Assert.Null(query["filters"]!["map_filters"]);
+
+        // 서판 종류 전체(베이스 없음)면 category(map.tablet)로 검색한다.
+        vm.SelectedBaseType = vm.BaseTypeOptions[0];
+        var allTablets = vm.BuildSellerSearch().BuildQuery()["query"]!;
+        Assert.Null(allTablets["type"]);
+        Assert.Equal("map.tablet", allTablets["filters"]!["type_filters"]!["filters"]!["category"]!["option"]!.GetValue<string>());
     }
     [Fact]
     public void Poe1_nightmare_maps_search_by_type_without_tier()
@@ -236,5 +266,51 @@ public class MapExplorerServerTests
         var baran = (JsonArray)vm.BuildSellerSearch().BuildQuery()["query"]!["stats"]!;
         Assert.Equal(2, baran.Count);
         Assert.Equal("implicit.stat_2563183002|1", (string?)((JsonArray)baran[1]!["filters"]!).Single()!["id"]);
+    }
+
+    [Fact]
+    public async Task OpenSeller_falls_back_to_simpler_query_when_poe2_returns_400_complexity()
+    {
+        var api = new ComplexityFailingApi(TradeServer.Kakao2);
+        var settings = new AppSettings();
+        var vm = new MapExplorerViewModel(settings, api, "Conquerors of Wraeclast", "레이클라스트의 정복자들", CurrencyCatalog.Empty,
+            _ => Task.FromResult<(IReadOnlyList<StatDefinition>, IReadOnlyList<StatDefinition>)>(([], [])));
+        string? opened = null;
+        vm.OpenUrl = url => opened = url;
+        var seller = new MapSellerView
+        {
+            Seller = new Core.Maps.MapSeller { Account = "seller#1234", Listings = [] },
+            TotalText = "10 엑잘티드",
+            CheapestText = "최저 10 엑잘티드",
+        };
+
+        await vm.OpenSellerCommand.ExecuteAsync(seller);
+
+        Assert.Equal(2, api.Sent.Count);
+        // 첫 시도는 옵션 개수 포함, 재시도는 옵션 개수를 빼고 판매자 + 등급으로 단순화한다.
+        Assert.NotEmpty(api.Sent[0]["query"]!["stats"]![0]!["filters"]!.AsArray());
+        Assert.Empty(api.Sent[1]["query"]!["stats"]![0]!["filters"]!.AsArray());
+        Assert.Equal("seller#1234", api.Sent[1]["query"]!["filters"]!["trade_filters"]!["filters"]!["account"]!["input"]!.GetValue<string>());
+        Assert.Equal(15, api.Sent[1]["query"]!["filters"]!["map_filters"]!["filters"]!["map_tier"]!["min"]!.GetValue<int>());
+        Assert.Equal("https://example.test/Conquerors of Wraeclast/q-simple", opened);
+    }
+
+    private sealed class ComplexityFailingApi(TradeServer server) : ITradeSearchApi
+    {
+        public TradeServer Server => server;
+        public List<JsonObject> Sent { get; } = [];
+
+        public Task<TradeSearchResult> SearchAsync(string league, JsonObject body, CancellationToken ct = default)
+        {
+            Sent.Add(body);
+            if (body["query"]!["stats"]![0]!["filters"]!.AsArray().Count > 0)
+                throw new TradeApiException(400, "쿼리가 너무 복잡합니다. 사용하는 필터 개수를 줄이십시오.");
+            return Task.FromResult(new TradeSearchResult("q-simple", [], 0));
+        }
+
+        public Task<IReadOnlyList<TradeListing>> FetchAsync(IEnumerable<string> resultIds, string queryId, CancellationToken ct = default) =>
+            Task.FromResult<IReadOnlyList<TradeListing>>([]);
+
+        public string WebSearchUrl(string league, string queryId) => $"https://example.test/{league}/{queryId}";
     }
 }

@@ -264,7 +264,7 @@ public sealed partial class MapExplorerViewModel : ObservableObject
         };
 
         var saved = Saved;
-        ModCountOptions = _data.ModCounts.Select(n => new Choice<int>(n, _kind == MapKind.Map ? $"{n}개 ({n}모드)" : $"{n}개"))
+        ModCountOptions = _data.ModCounts.Select(n => new Choice<int>(n, $"{n}개 ({n}모드)"))
             .Append(new Choice<int>(0, "상관없음")).ToList();
         SelectedModCount = ModCountOptions.FirstOrDefault(o => o.Value == saved.ModCount) ?? ModCountOptions[0];
         BaseTypeOptions = new[] { new Choice<string?>(null, $"{_data.ItemWord} 종류 전체") }
@@ -676,13 +676,22 @@ public sealed partial class MapExplorerViewModel : ObservableObject
         IsBusy = true;
         try
         {
-            var body = BuildSellerSearch().BuildQuery();
-            var filters = body["query"]!["filters"]!.AsObject();
-            filters["trade_filters"] = new JsonObject
+            var search = BuildSellerSearch();
+            var body = search.BuildQuery();
+            AddAccountFilter(body, seller.Seller.Account);
+            TradeSearchResult result;
+            try
             {
-                ["filters"] = new JsonObject { ["account"] = new JsonObject { ["input"] = seller.Seller.Account } },
-            };
-            var result = await _api.SearchAsync(_league, body);
+                result = await _api.SearchAsync(_league, body);
+            }
+            catch (TradeApiException ex) when (ex.StatusCode == 400 && SearchViewModel.IsComplexityError(ex.ApiMessage))
+            {
+                // PoE2 비로그인 상태에서는 판매자(account) 필터까지 더하면 복잡도 제한(400)에 걸릴 수 있다.
+                // 판매자 + 기본 분류/베이스/등급만으로 단순화해 웹을 연다.
+                Log.Warn($"판매자 웹 열기 400({ex.ApiMessage}) — 조건을 단순화해 재시도");
+                result = await _api.SearchAsync(_league, BuildSimpleSellerWebQuery(search, seller.Seller.Account));
+                SellerStatus = $"{seller.Seller.Character ?? seller.Seller.Account} 판매자의 {ItemWord} 매물을 열었습니다 (비로그인 조건 제한으로 일부 조건 제외)";
+            }
             OpenUrl(_api.WebSearchUrl(_league, result.QueryId));
         }
         catch (Exception ex)
@@ -693,6 +702,32 @@ public sealed partial class MapExplorerViewModel : ObservableObject
         {
             IsBusy = false;
         }
+    }
+
+    private static void AddAccountFilter(JsonObject body, string account)
+    {
+        var filters = (body["query"]!["filters"] ??= new JsonObject()).AsObject();
+        filters["trade_filters"] = new JsonObject
+        {
+            ["filters"] = new JsonObject { ["account"] = new JsonObject { ["input"] = account } },
+        };
+    }
+
+    private static JsonObject BuildSimpleSellerWebQuery(MapSellerSearch search, string account)
+    {
+        var simple = new MapSellerSearch
+        {
+            Category = search.Category,
+            Rarity = null,
+            BaseType = search.BaseType,
+            TierMin = search.TierMin,
+            TierMax = search.TierMax,
+            ExcludeValdo = false,
+            Mode = search.Mode,
+        };
+        var body = simple.BuildQuery();
+        AddAccountFilter(body, account);
+        return body;
     }
 
     private void SaveSellerSettings()
@@ -854,6 +889,8 @@ public sealed partial class MapExplorerViewModel : ObservableObject
         {
             RateLimitedException r => $"요청 제한에 걸리지 않도록 {Math.Ceiling(r.Wait.TotalSeconds)}초 쉬는 중입니다. 잠시 후 다시 하세요.",
             TradeApiException { StatusCode: 429 } => "거래소 요청 제한에 걸렸습니다. 잠시 후 다시 시도하세요.",
+            TradeApiException { StatusCode: 400 } api when SearchViewModel.IsComplexityError(api.ApiMessage) =>
+                $"거래소 오류 (400): {api.ApiMessage}\n비로그인 검색은 조건 개수 제한이 있습니다. 타락이나 최소 수치 조건을 줄여 보세요.",
             TradeApiException api => $"거래소 오류 ({api.StatusCode}): {api.ApiMessage}",
             System.Net.Http.HttpRequestException or TaskCanceledException => "거래소에 연결하지 못했습니다: " + ex.Message,
             _ => "오류: " + ex.Message,

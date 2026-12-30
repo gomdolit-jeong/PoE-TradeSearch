@@ -88,6 +88,9 @@ public sealed partial class MainViewModel : ObservableObject
     /// <summary>지도 탐색기 창을 열어야 한다.</summary>
     public event Action<MapExplorerViewModel>? MapExplorerRequested;
 
+    /// <summary>거래소 로그인 창을 열어야 한다.</summary>
+    public event Action<ClientLanguage>? LoginRequested;
+
     /// <summary>게임이 종료됐고 "게임을 종료하면 같이 종료"가 켜져 있다.</summary>
     public event Action? ExitRequested;
 
@@ -109,6 +112,7 @@ public sealed partial class MainViewModel : ObservableObject
 
     partial void OnSelectedServerChanged(TradeServer value)
     {
+        RefreshLoginStatus();
         if (_loading)
             return;
         bool languageChanged = _koreanItemRegion != value.Language;
@@ -160,11 +164,47 @@ public sealed partial class MainViewModel : ObservableObject
     /// <summary>화면 위 작은 "실행 중" 표시의 글자.</summary>
     public string OverlayText => $"PoE 검색기 실행 중 · {HotkeyText}";
 
+    // ---------------- 거래소 로그인 ----------------
+
+    private string RegionName => SelectedServer.Language == ClientLanguage.Korean ? "카카오" : "글로벌";
+
+    public bool IsCurrentRegionLoggedIn => TradeSessionStore.IsLoggedIn(SelectedServer.Language);
+    public string LoginStatusText => IsCurrentRegionLoggedIn ? $"{RegionName} 로그인됨" : $"{RegionName} 비로그인";
+    public Brush LoginStatusBrush => IsCurrentRegionLoggedIn ? Palette.Online : Palette.TextFaint;
+    public string LoginButtonText => IsCurrentRegionLoggedIn ? "다시 로그인" : $"{RegionName} 로그인";
+
+    [RelayCommand]
+    private void LoginTrade() => LoginRequested?.Invoke(SelectedServer.Language);
+
+    [RelayCommand]
+    private void LogoutTrade()
+    {
+        TradeSessionStore.Clear(SelectedServer.Language);
+        RefreshLoginStatus();
+        StatusText = $"{RegionName} 거래소에서 로그아웃했습니다";
+    }
+
+    public void CompleteLogin(ClientLanguage language, string sessionId)
+    {
+        TradeSessionStore.Set(language, sessionId);
+        RefreshLoginStatus();
+        var region = language == ClientLanguage.Korean ? "카카오" : "글로벌";
+        StatusText = $"{region} 거래소에 로그인했습니다";
+    }
+
+    private void RefreshLoginStatus()
+    {
+        OnPropertyChanged(nameof(IsCurrentRegionLoggedIn));
+        OnPropertyChanged(nameof(LoginStatusText));
+        OnPropertyChanged(nameof(LoginStatusBrush));
+        OnPropertyChanged(nameof(LoginButtonText));
+    }
+
     // ---------------- 데이터 ----------------
 
     private static HttpClient CreateHttpClient()
     {
-        var http = new HttpClient { Timeout = TimeSpan.FromSeconds(20) };
+        var http = new HttpClient(new TradeSessionHandler()) { Timeout = TimeSpan.FromSeconds(20) };
         // GGG는 도구가 자신을 밝히길 요구한다. User-Agent가 없는 요청은 거부된다.
         http.DefaultRequestHeaders.UserAgent.ParseAdd("PoETradeSearch/" + Updater.CurrentVersion);
         return http;

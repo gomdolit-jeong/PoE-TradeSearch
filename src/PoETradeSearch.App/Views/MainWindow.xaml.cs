@@ -38,6 +38,7 @@ public partial class MainWindow : Window
 
         _vm.SearchRequested += OpenSearchWindow;
         _vm.MapExplorerRequested += OpenMapExplorer;
+        _vm.LoginRequested += OpenLoginWindow;
         _vm.ExitRequested += Close;
         _vm.PropertyChanged += Vm_PropertyChanged;
 
@@ -125,6 +126,13 @@ public partial class MainWindow : Window
     }
 
     private void MoveOverlayButton_Click(object sender, RoutedEventArgs e) => _overlay.BeginMove();
+
+    private void OpenLoginWindow(Core.Parsing.ClientLanguage language)
+    {
+        var dialog = new TradeLoginWindow(language) { Owner = this };
+        if (dialog.ShowDialog() == true && dialog.SessionId is { Length: > 0 } sessionId)
+            _vm.CompleteLogin(language, sessionId);
+    }
 
     private void ResetOverlayButton_Click(object sender, RoutedEventArgs e)
     {

@@ -268,6 +268,138 @@ public class SearchViewModelTests
         Assert.Contains("단순화됨", vm.Status);
     }
 
+    private const string EightModWaystone = """
+        아이템 종류: 경로석
+        아이템 희귀도: 희귀
+        외딴 궤적
+        경로석 (15등급)
+        --------
+        부활 횟수: 0 (augmented)
+        아이템 희귀도: +24% (augmented)
+        무리 규모: +25% (augmented)
+        몬스터 희귀도: +42% (augmented)
+        경로석 출현 확률: +120% (augmented)
+        --------
+        아이템 레벨: 82
+        --------
+        { 접두어 속성 부여 "쾌속" (등급: 1) }
+        몬스터의 공격, 시전 및 이동 속도 11(10-15)% 증가
+        { 접두어 속성 부여 "산산조각의" (등급: 1) }
+        몬스터가 준 물리 피해의 28(25-30)%와 동일한 방어구 파괴
+        { 접두어 속성 부여 "복합" (등급: 1) }
+        몬스터 생명력 30(25-35)% 증폭
+        몬스터 기절 한계치 40(35-45)% 증가
+        { 접두어 속성 부여 "강인한" (등급: 1) }
+        몬스터 피해 25(20-30)% 증가
+        { 접미어 속성 부여 "- 압도" (등급: 1) }
+        몬스터의 원소 상태 이상 적용 116(100-119)% 증가
+        { 접미어 속성 부여 "감전의" (등급: 1) }
+        지역에 감전 지대 존재 — 변경이 불가능한 값
+        { 접미어 속성 부여 "- 치명" (등급: 1) }
+        몬스터의 치명타 명중 확률 200(180-220)% 증가
+        { 접미어 속성 부여 "- 저주" (등급: 1) }
+        플레이어가 시간의 사슬 저주에 걸림
+        --------
+        타락
+        --------
+        지도 장치에서 사용하면 지도 안으로 이동할 수 있습니다. 경로석은 한 번만 사용할 수 있습니다.
+        """;
+
+    [Fact]
+    public void Rare_waystone_defaults_to_mod_count_search_and_counts_hybrid_mod_as_one()
+    {
+        var item = ItemTextParser.Parse(EightModWaystone);
+        // 8개 머리 줄 중 1개가 2줄짜리 복합 옵션이라 줄은 9개지만 모드 수는 8개다.
+        Assert.Equal(9, item.Mods.Count);
+        Assert.Equal(8, item.AffixCount);
+
+        var matcher = new StatMatcher(
+        [
+            new("explicit.stat_1", "몬스터 피해 #% 증가", "explicit"),
+            new("explicit.stat_2", "지역에 감전 지대 존재", "explicit"),
+        ]);
+        var vm = new SearchViewModel(item, matcher.Match(item), new FakeApi(), CurrencyCatalog.Empty, null, "Conquerors of Wraeclast", "레이클라스트의 정복자들");
+
+        Assert.True(vm.ShowModCount);
+        Assert.True(vm.ModCountOn);
+        Assert.Equal("8", vm.ModCountMinText);
+        Assert.Equal("8", vm.ModCountMaxText);
+        Assert.Contains("8모드", vm.ItemInfoParts);
+        // 개별 전투 옵션은 기본으로 꺼 두고 옵션 개수(8모드)로 바로 검색한다.
+        Assert.All(vm.Mods, r => Assert.False(r.Enabled));
+
+        var query = TradeQueryBuilder.Build(vm.BuildOptions())["query"]!;
+        Assert.Equal("경로석 (15등급)", (string?)query["type"]);
+        Assert.Null(query["filters"]?["type_filters"]);
+        var stat = Assert.Single(query["stats"]![0]!["filters"]!.AsArray());
+        Assert.Equal(TradeQueryBuilder.AffixCountStat, (string?)stat!["id"]);
+        Assert.Equal(8, stat["value"]!["min"]!.GetValue<int>());
+        Assert.Equal(8, stat["value"]!["max"]!.GetValue<int>());
+
+        // 6모드 이상(최대 비움)으로 바꿀 수 있고, 끄면 옵션 개수 조건이 빠진다.
+        vm.ModCountMinText = "6";
+        vm.ModCountMaxText = "";
+        var atLeast6 = TradeQueryBuilder.Build(vm.BuildOptions())["query"]!["stats"]![0]!["filters"]![0]!;
+        Assert.Equal(6, atLeast6["value"]!["min"]!.GetValue<int>());
+        Assert.Null(atLeast6["value"]!["max"]);
+
+        vm.ModCountOn = false;
+        Assert.Empty(TradeQueryBuilder.Build(vm.BuildOptions())["query"]!["stats"]![0]!["filters"]!.AsArray());
+    }
+
+    [Fact]
+    public void Waystone_enchant_is_not_counted_in_affix_count()
+    {
+        var item = ItemTextParser.Parse("""
+            아이템 종류: 경로석
+            아이템 희귀도: 희귀
+            외딴 궤적
+            경로석 (15등급)
+            --------
+            아이템 레벨: 82
+            --------
+            플레이어가 18% 환영에 빠짐 (enchant)
+            --------
+            몬스터 피해 25% 증가
+            몬스터 생명력 30% 증폭
+            지역에 감전 지대 존재
+            플레이어가 시간의 사슬 저주에 걸림
+            몬스터의 치명타 명중 확률 200% 증가
+            몬스터가 물리 피해의 28%와 동일한 방어구 파괴
+            """);
+        Assert.Equal(6, item.AffixCount);
+        var defaults = TradeQueryOptions.DefaultsFor(item);
+        Assert.Equal(6, defaults.AffixCountMin);
+        Assert.Equal(6, defaults.AffixCountMax);
+    }
+
+    [Fact]
+    public void Rare_tablet_shows_mod_count_off_by_default_and_keeps_explicit_mods_on()
+    {
+        var item = ItemTextParser.Parse("""
+            아이템 종류: 서판
+            아이템 희귀도: 희귀
+            신을 저버린 명령
+            탐험 서판
+            --------
+            아이템 레벨: 81
+            --------
+            지도 내 무리 규모 5% 증가
+            지도에 희귀 상자 3개 추가 등장
+            """);
+        var matcher = new StatMatcher(
+        [
+            new("explicit.stat_1", "지도 내 무리 규모 #% 증가", "explicit"),
+            new("explicit.stat_2", "지도에 희귀 상자 #개 추가 등장", "explicit"),
+        ]);
+        var vm = new SearchViewModel(item, matcher.Match(item), new FakeApi(), CurrencyCatalog.Empty, null, "Standard", "스탠다드");
+
+        Assert.True(vm.ShowModCount);
+        Assert.False(vm.ModCountOn);
+        Assert.Equal("2", vm.ModCountMinText);
+        Assert.All(vm.Mods, r => Assert.True(r.Enabled));
+    }
+
     private sealed class ComplexRejectingApi : ITradeSearchApi
     {
         public TradeServer Server => TradeServer.Kakao2;
