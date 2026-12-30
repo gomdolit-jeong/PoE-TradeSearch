@@ -676,23 +676,24 @@ public sealed partial class MapExplorerViewModel : ObservableObject
         IsBusy = true;
         try
         {
-            var search = BuildSellerSearch();
-            var body = search.BuildQuery();
-            AddAccountFilter(body, seller.Seller.Account);
-            TradeSearchResult result;
+            var body = BuildSellerSearch().BuildQuery();
+            var filters = (body["query"]!["filters"] ??= new JsonObject()).AsObject();
+            filters["trade_filters"] = new JsonObject
+            {
+                ["filters"] = new JsonObject { ["account"] = new JsonObject { ["input"] = seller.Seller.Account } },
+            };
             try
             {
-                result = await _api.SearchAsync(_league, body);
+                var result = await _api.SearchAsync(_league, body);
+                OpenUrl(_api.WebSearchUrl(_league, result.QueryId));
             }
             catch (TradeApiException ex) when (ex.StatusCode == 400 && SearchViewModel.IsComplexityError(ex.ApiMessage))
             {
-                // PoE2 비로그인 상태에서는 판매자(account) 필터까지 더하면 복잡도 제한(400)에 걸릴 수 있다.
-                // 판매자 + 기본 분류/베이스/등급만으로 단순화해 웹을 연다.
-                Log.Warn($"판매자 웹 열기 400({ex.ApiMessage}) — 조건을 단순화해 재시도");
-                result = await _api.SearchAsync(_league, BuildSimpleSellerWebQuery(search, seller.Seller.Account));
-                SellerStatus = $"{seller.Seller.Character ?? seller.Seller.Account} 판매자의 {ItemWord} 매물을 열었습니다 (비로그인 조건 제한으로 일부 조건 제외)";
+                // PoE2 비로그인 API는 판매자 계정(account) 필터를 400으로 거절한다.
+                // 브라우저 로그인 세션에서 쿼리를 바로 실행하도록 ?q= 주소로 연다.
+                Log.Warn($"판매자 웹 열기 400({ex.ApiMessage}) — ?q= 주소로 브라우저에서 직접 열기");
+                OpenUrl(_api.Server.WebQueryUrl(_league, body.ToJsonString()));
             }
-            OpenUrl(_api.WebSearchUrl(_league, result.QueryId));
         }
         catch (Exception ex)
         {
@@ -702,32 +703,6 @@ public sealed partial class MapExplorerViewModel : ObservableObject
         {
             IsBusy = false;
         }
-    }
-
-    private static void AddAccountFilter(JsonObject body, string account)
-    {
-        var filters = (body["query"]!["filters"] ??= new JsonObject()).AsObject();
-        filters["trade_filters"] = new JsonObject
-        {
-            ["filters"] = new JsonObject { ["account"] = new JsonObject { ["input"] = account } },
-        };
-    }
-
-    private static JsonObject BuildSimpleSellerWebQuery(MapSellerSearch search, string account)
-    {
-        var simple = new MapSellerSearch
-        {
-            Category = search.Category,
-            Rarity = null,
-            BaseType = search.BaseType,
-            TierMin = search.TierMin,
-            TierMax = search.TierMax,
-            ExcludeValdo = false,
-            Mode = search.Mode,
-        };
-        var body = simple.BuildQuery();
-        AddAccountFilter(body, account);
-        return body;
     }
 
     private void SaveSellerSettings()

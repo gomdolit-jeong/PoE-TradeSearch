@@ -50,5 +50,12 @@ public sealed record TradeServer(string Id, string DisplayName, string BaseUrl, 
     public string WebSearchUrl(string league, string queryId) =>
         $"{BaseUrl}/{ApiName}/search/{RealmPath}{Uri.EscapeDataString(league)}/{queryId}";
 
+    /// <summary>
+    /// 비로그인 검색 API가 400(복잡도 제한, PoE2의 판매자 계정 필터 등)으로 거절할 때
+    /// 브라우저 로그인 세션에서 바로 열 수 있는 ?q= 주소.
+    /// </summary>
+    public string WebQueryUrl(string league, string queryJson) =>
+        $"{BaseUrl}/{ApiName}/search/{RealmPath}{Uri.EscapeDataString(league)}?q={Uri.EscapeDataString(queryJson)}";
+
     public override string ToString() => DisplayName;
 }

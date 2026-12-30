@@ -269,7 +269,7 @@ public class MapExplorerServerTests
     }
 
     [Fact]
-    public async Task OpenSeller_falls_back_to_simpler_query_when_poe2_returns_400_complexity()
+    public async Task OpenSeller_opens_direct_query_url_when_poe2_rejects_account_filter()
     {
         var api = new ComplexityFailingApi(TradeServer.Kakao2);
         var settings = new AppSettings();
@@ -286,13 +286,12 @@ public class MapExplorerServerTests
 
         await vm.OpenSellerCommand.ExecuteAsync(seller);
 
-        Assert.Equal(2, api.Sent.Count);
-        // 첫 시도는 옵션 개수 포함, 재시도는 옵션 개수를 빼고 판매자 + 등급으로 단순화한다.
-        Assert.NotEmpty(api.Sent[0]["query"]!["stats"]![0]!["filters"]!.AsArray());
-        Assert.Empty(api.Sent[1]["query"]!["stats"]![0]!["filters"]!.AsArray());
-        Assert.Equal("seller#1234", api.Sent[1]["query"]!["filters"]!["trade_filters"]!["filters"]!["account"]!["input"]!.GetValue<string>());
-        Assert.Equal(15, api.Sent[1]["query"]!["filters"]!["map_filters"]!["filters"]!["map_tier"]!["min"]!.GetValue<int>());
-        Assert.Equal("https://example.test/Conquerors of Wraeclast/q-simple", opened);
+        Assert.Single(api.Sent);
+        Assert.NotNull(opened);
+        Assert.StartsWith("https://poe.kakaogames.com/trade2/search/poe2/Conquerors%20of%20Wraeclast?q=", opened, StringComparison.Ordinal);
+        var decoded = Uri.UnescapeDataString(opened.Split("?q=")[1]);
+        Assert.Contains("seller#1234", decoded);
+        Assert.Contains(TradeQueryBuilder.AffixCountStat, decoded);
     }
 
     private sealed class ComplexityFailingApi(TradeServer server) : ITradeSearchApi
@@ -303,9 +302,7 @@ public class MapExplorerServerTests
         public Task<TradeSearchResult> SearchAsync(string league, JsonObject body, CancellationToken ct = default)
         {
             Sent.Add(body);
-            if (body["query"]!["stats"]![0]!["filters"]!.AsArray().Count > 0)
-                throw new TradeApiException(400, "쿼리가 너무 복잡합니다. 사용하는 필터 개수를 줄이십시오.");
-            return Task.FromResult(new TradeSearchResult("q-simple", [], 0));
+            throw new TradeApiException(400, "쿼리가 너무 복잡합니다. 사용하는 필터 개수를 줄이십시오.");
         }
 
         public Task<IReadOnlyList<TradeListing>> FetchAsync(IEnumerable<string> resultIds, string queryId, CancellationToken ct = default) =>
