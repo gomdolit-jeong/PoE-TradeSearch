@@ -1,3 +1,5 @@
+using System.Windows.Media;
+using System.Windows.Media.Imaging;
 using PoETradeSearch.App.Services;
 using PoETradeSearch.App.ViewModels;
 using PoETradeSearch.Core.Data;
@@ -25,27 +27,149 @@ public class RuneshapeTests
         Assert.Contains(catalog.Recipes, r => r.Reward == "아주 희귀한 고유 아이템");
     }
 
+    private static RuneshapeRecipe Recipe(string reward) => RuneshapeCatalog.BuiltIn.Recipes.First(r => r.Reward == reward);
+
     [Fact]
-    public void Scan_result_auto_selects_active_runes_and_ranks_craftable_then_one_missing()
+    public void Scan_result_shows_only_recipes_on_screen_until_a_rune_is_picked()
     {
         var scan = new RuneshapeScanResult(
-            ["RemnantRuneCelestial", "RemnantRuneTempest", "RemnantRuneLightning", "RemnantRunePrismatic"],
-            ["RemnantRuneWisdom"],
-            []);
+        [
+            new([new("RemnantRuneCelestial", 0.9)], [Recipe("고유 투구")]),
+            new([new("RemnantRuneCelestial", 0.9)], [Recipe("고유 갑옷")]),
+            new([new("RemnantRuneCelestial", 0.9)], []),
+        ]);
         var vm = new RuneshapeViewModel(RuneshapeCatalog.BuiltIn, CurrencyCatalog.Empty, initialScan: scan);
 
         Assert.True(vm.HasScannedRunes);
-        Assert.True(vm.AllowOneMissing);
-        Assert.Contains("4개 인식", vm.ScanStatusText);
-        // '바로 가능'(0개 부족)이 먼저 오고, 그다음 '1개 부족'(고유 투구 등)이 와야 한다.
-        Assert.NotEmpty(vm.Recipes);
-        Assert.Contains(vm.Recipes, r => r.MissingCount == 0);
-        Assert.Contains(vm.Recipes, r => r.Reward == "고유 투구" && r.MissingCount == 1);
-        Assert.True(vm.Recipes[0].MissingCount <= vm.Recipes[^1].MissingCount);
+        Assert.True(vm.OnlyOnScreen);
+        Assert.Contains("조합 2개 인식 (목록에 없는 조합 1개)", vm.ScanStatusText);
+        Assert.Equal(["고유 갑옷", "고유 투구"], vm.Recipes.Select(r => r.Reward).Order());
+
+        // 룬을 직접 고르면 전체 목록에서 찾는다.
+        vm.Runes.First(r => r.Id == "RemnantRareRunePower").IsSelected = true;
+        Assert.False(vm.OnlyOnScreen);
+        Assert.Contains(vm.Recipes, r => r.Reward == "칼란드라의 거울");
     }
 
     [Fact]
-    public void Optional_real_screenshot_scan_recognizes_left_panel_runes()
+    public void Empty_scan_shows_the_whole_catalog()
+    {
+        var vm = new RuneshapeViewModel(RuneshapeCatalog.BuiltIn, CurrencyCatalog.Empty, initialScan: RuneshapeScanResult.Empty);
+        Assert.False(vm.HasScannedRunes);
+        Assert.False(vm.OnlyOnScreen);
+        Assert.Equal(RuneshapeCatalog.BuiltIn.Recipes.Count, vm.Recipes.Count);
+    }
+
+    /// <summary>
+    /// 게임 패널을 본떠 그린 그림: 룬 6개 이상이면 두 줄 높이가 되고, 룬 색은 종류마다 다르다(희귀 보라, 풍요 노랑, 지혜 은색).
+    /// </summary>
+    [Theory]
+    [InlineData(720)]
+    [InlineData(900)]
+    [InlineData(1080)]
+    [InlineData(1440)]
+    [InlineData(2160)]
+    public void Scanner_reads_rows_at_any_resolution(int clientHeight)
+    {
+        string[] rewards = ["고유 투구", "올로스의 영웅담", "카오스 오브 x3", "무작위 화폐 5개", "칼란드라의 거울", "고유 갑옷"];
+        var (pixels, width, height) = DrawPanel(rewards.Select(Recipe).ToList(), clientHeight);
+
+        var scan = RuneshapeScreenScanner.ScanBgra(pixels, width, height, clientHeight);
+
+        Assert.Equal(rewards, scan.Rows.Select(r => Assert.Single(r.Recipes).Reward));
+    }
+
+    [Fact]
+    public void Scanner_finds_nothing_without_the_panel()
+    {
+        var pixels = new byte[600 * 780 * 4];
+        new Random(1).NextBytes(pixels);
+        Assert.Empty(RuneshapeScreenScanner.ScanBgra(pixels, 600, 780, 1080).Rows);
+        Assert.Empty(RuneshapeScreenScanner.ScanBgra(new byte[pixels.Length], 600, 780, 1080).Rows);
+    }
+
+    private static (byte[] Pixels, int Width, int Height) DrawPanel(IReadOnlyList<RuneshapeRecipe> recipes, int clientHeight)
+    {
+        const double s = 2; // 4K로 그린 뒤 원하는 해상도로 매끄럽게 줄인다
+        int width = (int)(600 * s), height = (int)(780 * s);
+        var pixels = new byte[width * height * 4];
+        void Fill(double x0, double y0, double x1, double y1, Func<double, double, (int R, int G, int B)?> color)
+        {
+            for (int y = (int)(y0 * s); y < Math.Min(height, y1 * s); y++)
+                for (int x = (int)(x0 * s); x < Math.Min(width, x1 * s); x++)
+                    if (color((x + 0.5) / s, (y + 0.5) / s) is { } c)
+                        (pixels[(y * width + x) * 4 + 2], pixels[(y * width + x) * 4 + 1], pixels[(y * width + x) * 4]) = ((byte)c.R, (byte)c.G, (byte)c.B);
+        }
+
+        Fill(0, 0, 600, 780, (_, _) => (110, 102, 85));
+        double top = 152;
+        foreach (var recipe in recipes)
+        {
+            double rowHeight = recipe.Runes.Count > 5 ? 73 : 40;
+            Fill(52, top, 545, top + rowHeight, (_, _) => (180, 170, 150));
+            for (int col = 0; col < recipe.Runes.Count; col++)
+            {
+                var id = recipe.Runes[col];
+                bool silver = id == "RemnantRuneWisdom";
+                (int, int, int) ink = silver ? (235, 235, 235) : id == "RemnantRuneOpulent" ? (235, 210, 40)
+                    : id.StartsWith("RemnantRare") ? (105, 45, 150) : (45, 32, 25);
+                double cx = 72 + col * 40.5, cy = top + 20;
+                Fill(cx - 17, cy - 17, cx + 17, cy + 17, (_, _) => (130, 70, 45));
+                Fill(cx - 15.5, cy - 15.5, cx + 15.5, cy + 15.5, (_, _) => silver ? (140, 132, 120) : (215, 195, 165));
+                var (icon, iconW, iconH) = LoadIcon(id);
+                Fill(cx - 15.5, cy - 15.5, cx + 15.5, cy + 15.5, (x, y) =>
+                {
+                    int ix = (int)((x - cx + 18) / 36 * iconW), iy = (int)((y - cy + 18) / 36 * iconH), i = (iy * iconW + ix) * 4;
+                    double lum = (0.299 * icon[i + 2] + 0.587 * icon[i + 1] + 0.114 * icon[i]) / 255;
+                    return icon[i + 3] > 127 && lum > 0.55 ? ink : null;
+                });
+            }
+            top += rowHeight + 7;
+        }
+
+        // 게임이 작은 해상도에서 그림을 줄이는 것처럼 영역 평균으로 줄인다.
+        double ratio = 2160.0 / clientHeight;
+        int w = (int)(width / ratio), h = (int)(height / ratio);
+        var result = new byte[w * h * 4];
+        for (int y = 0; y < h; y++)
+        {
+            for (int x = 0; x < w; x++)
+            {
+                for (int c = 0; c < 3; c++)
+                {
+                    double sum = 0, weight = 0;
+                    for (int sy = (int)(y * ratio); sy < Math.Min(height, (y + 1) * ratio); sy++)
+                    {
+                        for (int sx = (int)(x * ratio); sx < Math.Min(width, (x + 1) * ratio); sx++)
+                        {
+                            double area = (Math.Min(sy + 1, (y + 1) * ratio) - Math.Max(sy, y * ratio))
+                                * (Math.Min(sx + 1, (x + 1) * ratio) - Math.Max(sx, x * ratio));
+                            sum += area * pixels[(sy * width + sx) * 4 + c];
+                            weight += area;
+                        }
+                    }
+                    result[(y * w + x) * 4 + c] = (byte)(sum / weight);
+                }
+            }
+        }
+        return (result, w, h);
+    }
+
+    private static (byte[] Pixels, int Width, int Height) LoadIcon(string runeId)
+    {
+        using var stream = typeof(RuneshapeScreenScanner).Assembly.GetManifestResourceStream("PoETradeSearch.g.resources")!;
+        using var reader = new System.Resources.ResourceReader(stream);
+        var png = reader.Cast<System.Collections.DictionaryEntry>()
+            .First(e => (string)e.Key == $"assets/runes/{runeId.ToLowerInvariant()}.png").Value;
+        var frame = new FormatConvertedBitmap(
+            BitmapDecoder.Create((Stream)png!, BitmapCreateOptions.None, BitmapCacheOption.OnLoad).Frames[0], PixelFormats.Bgra32, null, 0);
+        var pixels = new byte[frame.PixelWidth * frame.PixelHeight * 4];
+        frame.CopyPixels(pixels, frame.PixelWidth * 4, 0);
+        return (pixels, frame.PixelWidth, frame.PixelHeight);
+    }
+
+    [Fact]
+    public void Optional_real_screenshot_scan_recognizes_left_panel_recipes()
     {
         var path = Environment.GetEnvironmentVariable("POE_RUNE_SCREENSHOT");
         if (string.IsNullOrWhiteSpace(path) || !File.Exists(path))
@@ -53,10 +177,9 @@ public class RuneshapeTests
 
         var scan = RuneshapeScreenScanner.ScanImageFile(path);
         Assert.Equal(4, scan.Rows.Count);
-        Assert.Equal(
-            ["RemnantRuneCelestial", "RemnantRuneTempest", "RemnantRuneLightning", "RemnantRunePrismatic"],
-            scan.ActiveRunes);
-        Assert.Equal(["RemnantRuneWisdom"], scan.InactiveRunes);
+        // 장갑과 장화는 룬 순서가 같아서 둘 다 나온다.
+        Assert.Equal(["고유 투구", "고유 장갑", "고유 장화", "고유 장갑", "고유 장화", "고유 갑옷"],
+            scan.Rows.SelectMany(r => r.Recipes).Select(r => r.Reward));
     }
 
     [Fact]

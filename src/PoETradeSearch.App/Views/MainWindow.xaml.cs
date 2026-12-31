@@ -174,7 +174,9 @@ public partial class MainWindow : Window
         _searchWindow.Activate();
     }
 
-    /// <summary>룬형태 조합 오버레이 창. 검색 창처럼 커서 옆에 띄운다.</summary>
+    private IntPtr _runeshapeGameHwnd;
+
+    /// <summary>룬형태 조합 오버레이 창. 화면에서 조합을 인식했으면 게임 패널 옆에, 아니면 커서 옆에 띄운다.</summary>
     private void OpenRuneshapeWindow(RuneshapeViewModel vm)
     {
         _runeshapeWindow?.Close();
@@ -188,7 +190,8 @@ public partial class MainWindow : Window
             }
         };
         _runeshapeWindow.ApplyScale(_vm.SelectedScale.Value);
-        _runeshapeWindow.PlaceNearCursor();
+        if (!vm.HasScannedRunes || !_runeshapeWindow.PlaceBesideGamePanel(_runeshapeGameHwnd))
+            _runeshapeWindow.PlaceNearCursor();
         _runeshapeWindow.Show();
         _runeshapeWindow.Activate();
         SyncRuneshapeHotkey();
@@ -281,7 +284,8 @@ public partial class MainWindow : Window
                 if (_vm.ShouldHandleRuneshapeHotkey())
                 {
                     var fg = NativeMethods.GetForegroundWindow();
-                    _vm.OpenRuneshapeFromGame(_foregroundGame == Core.Parsing.GameVersion.Poe2 ? fg : IntPtr.Zero);
+                    _runeshapeGameHwnd = _foregroundGame == Core.Parsing.GameVersion.Poe2 ? fg : IntPtr.Zero;
+                    _vm.OpenRuneshapeFromGame(_runeshapeGameHwnd);
                 }
             };
             return true;

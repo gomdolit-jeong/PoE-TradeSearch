@@ -83,8 +83,8 @@ public sealed class RuneshapeRecipeRow
 
 /// <summary>
 /// PoE2 룬형태 조합 검색 오버레이 창의 상태와 명령.
-/// PoE2 화면 왼쪽 '룬형태 조합' 패널에서 인식한 룬이 있으면 자동으로 선택해
-/// 바로 만들 수 있는 조합(0개 부족)과 1개 부족 조합을 먼저 보여준다.
+/// PoE2 화면 왼쪽 '룬형태 조합' 패널에서 조합을 인식하면 그 조합만 시세 순으로 보여주고,
+/// '화면 조합만'을 끄거나 룬을 고르면 전체 목록에서 찾는다.
 /// </summary>
 public sealed partial class RuneshapeViewModel : ObservableObject
 {
@@ -94,6 +94,7 @@ public sealed partial class RuneshapeViewModel : ObservableObject
     private ExchangePrices? _prices;
     private string _selectedCategory = "전체";
     private bool _suppressRefresh;
+    private HashSet<RuneshapeRecipe> _onScreen = [];
 
     public RuneshapeViewModel(RuneshapeCatalog? catalog = null, CurrencyCatalog? currencies = null,
                               Task<ExchangePrices>? rates = null, string hotkeyHint = "",
@@ -105,7 +106,7 @@ public sealed partial class RuneshapeViewModel : ObservableObject
         _rescan = rescan;
         HotkeyHint = hotkeyHint;
 
-        Runes = _catalog.Runes.Select(r => new RuneChipViewModel(r, Refresh)).ToList();
+        Runes = _catalog.Runes.Select(r => new RuneChipViewModel(r, OnRuneSelectionChanged)).ToList();
         Categories = RuneshapeCatalog.Categories
             .Select(c => new RuneshapeCategoryTab(c, c == _selectedCategory, SelectCategory))
             .ToList();
@@ -131,7 +132,7 @@ public sealed partial class RuneshapeViewModel : ObservableObject
     public ObservableCollection<RuneshapeRecipeRow> Recipes { get; } = [];
 
     [ObservableProperty] private string _searchText = "";
-    /// <summary>true면 선택한 룬으로 바로 가능(0개 부족) + 1개 부족 조합을 우선 표시한다(화면 인식 시 자동 켜짐).</summary>
+    /// <summary>true면 선택한 룬으로 바로 가능(0개 부족) + 1개 부족 조합을 우선 표시한다.</summary>
     [ObservableProperty] private bool _allowOneMissing;
     [ObservableProperty] private bool _onlyCraftable;
     [ObservableProperty] private bool _sortByPrice = true;
@@ -139,6 +140,8 @@ public sealed partial class RuneshapeViewModel : ObservableObject
     [ObservableProperty] private string _summaryText = "";
     [ObservableProperty] private string _scanStatusText = "";
     [ObservableProperty] private bool _hasScannedRunes;
+    /// <summary>화면의 '룬형태 조합' 패널에서 인식한 조합만 보여준다.</summary>
+    [ObservableProperty] private bool _onlyOnScreen;
 
     public string PinLabel => IsPinned ? "고정 ON" : "고정";
 
@@ -154,6 +157,7 @@ public sealed partial class RuneshapeViewModel : ObservableObject
         Refresh();
     }
     partial void OnSortByPriceChanged(bool value) => Refresh();
+    partial void OnOnlyOnScreenChanged(bool value) => Refresh();
 
     [RelayCommand]
     private void Rescan()
@@ -168,43 +172,19 @@ public sealed partial class RuneshapeViewModel : ObservableObject
         _suppressRefresh = true;
         foreach (var rune in Runes)
             rune.IsSelected = false;
+        AllowOneMissing = false;
+        OnlyCraftable = false;
 
-        if (scan.ActiveRunes.Count > 0)
-        {
-            var activeSet = scan.ActiveRunes.ToHashSet(StringComparer.Ordinal);
-            foreach (var rune in Runes)
-                if (activeSet.Contains(rune.Id))
-                    rune.IsSelected = true;
+        _onScreen = scan.Rows.SelectMany(r => r.Recipes).ToHashSet();
+        HasScannedRunes = _onScreen.Count > 0;
+        OnlyOnScreen = HasScannedRunes;
 
-            AllowOneMissing = true;
-            OnlyCraftable = false;
-            HasScannedRunes = true;
-
-            var names = scan.ActiveRunes
-                .Select(id => _catalog.RuneById.TryGetValue(id, out var r) ? r.ShortName : id);
-            ScanStatusText = $"화면에서 보유 룬 {scan.ActiveRunes.Count}개 인식: {string.Join(" · ", names)}";
-        }
-        else if (scan.InactiveRunes.Count > 0)
-        {
-            var set = scan.InactiveRunes.ToHashSet(StringComparer.Ordinal);
-            foreach (var rune in Runes)
-                if (set.Contains(rune.Id))
-                    rune.IsSelected = true;
-
-            AllowOneMissing = false;
-            OnlyCraftable = false;
-            HasScannedRunes = true;
-            var names = scan.InactiveRunes
-                .Select(id => _catalog.RuneById.TryGetValue(id, out var r) ? r.ShortName : id);
-            ScanStatusText = $"화면에서 룬 {scan.InactiveRunes.Count}개 인식: {string.Join(" · ", names)}";
-        }
-        else
-        {
-            AllowOneMissing = false;
-            OnlyCraftable = false;
-            HasScannedRunes = false;
-            ScanStatusText = "화면 왼쪽 '룬형태 조합' 창에서 룬을 찾지 못했습니다 (직접 선택 가능)";
-        }
+        int unknown = scan.Rows.Count(r => r.Recipes.Count == 0);
+        ScanStatusText = HasScannedRunes
+            ? $"화면에서 조합 {scan.Rows.Count - unknown}개 인식" + (unknown > 0 ? $" (목록에 없는 조합 {unknown}개)" : "")
+            : unknown > 0
+                ? $"화면의 조합 {unknown}개가 내장 목록에 없습니다 (직접 선택 가능)"
+                : "화면 왼쪽 '룬형태 조합' 창을 찾지 못했습니다 (직접 선택 가능)";
 
         _suppressRefresh = false;
         if (refreshNow)
@@ -218,7 +198,9 @@ public sealed partial class RuneshapeViewModel : ObservableObject
         SearchText = "";
         OnlyCraftable = false;
         AllowOneMissing = false;
+        OnlyOnScreen = false;
         HasScannedRunes = false;
+        _onScreen = [];
         ScanStatusText = "필터를 초기화했습니다";
         _selectedCategory = "전체";
         foreach (var tab in Categories)
@@ -255,6 +237,15 @@ public sealed partial class RuneshapeViewModel : ObservableObject
         }
     }
 
+    /// <summary>룬을 직접 고르면 전체 목록에서 찾는다.</summary>
+    private void OnRuneSelectionChanged()
+    {
+        if (!_suppressRefresh && OnlyOnScreen)
+            OnlyOnScreen = false; // 바뀌면서 새로 고친다
+        else
+            Refresh();
+    }
+
     public void Refresh()
     {
         if (_suppressRefresh)
@@ -281,6 +272,9 @@ public sealed partial class RuneshapeViewModel : ObservableObject
             filtered = _catalog.Filter(SearchText, _selectedCategory, selected, OnlyCraftable);
         }
 
+        if (OnlyOnScreen)
+            filtered = filtered.Where(_onScreen.Contains).ToList();
+
         var rows = filtered.Select(rec => BuildRow(rec, selected, showMissingBadge)).ToList();
         if (showMissingBadge)
         {
@@ -297,9 +291,10 @@ public sealed partial class RuneshapeViewModel : ObservableObject
         foreach (var row in rows)
             Recipes.Add(row);
 
+        var screenNote = OnlyOnScreen ? " · 화면" : "";
         var selectedNote = selected.Count > 0 ? $" · 선택 룬 {selected.Count}개" : "";
         var priceNote = _prices is not null && SortByPrice ? " · 시세순" : "";
-        SummaryText = $"조합 {rows.Count}개{selectedNote}{priceNote}";
+        SummaryText = $"조합 {rows.Count}개{screenNote}{selectedNote}{priceNote}";
     }
 
     private static int CountMissing(RuneshapeRecipe rec, HashSet<string> selected) =>

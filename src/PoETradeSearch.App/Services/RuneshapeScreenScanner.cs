@@ -1,4 +1,5 @@
 using System.IO;
+using System.Numerics;
 using System.Windows;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
@@ -8,28 +9,55 @@ using PoETradeSearch.Core.Data;
 namespace PoETradeSearch.App.Services;
 
 /// <summary>화면 왼쪽 '룬형태 조합' 패널에서 인식한 룬 하나.</summary>
-public sealed record ScannedRuneTile(string RuneId, bool Active, double Confidence);
+public sealed record ScannedRuneTile(string RuneId, double Confidence);
 
-/// <summary>화면 캡처 인식 결과.</summary>
-public sealed record RuneshapeScanResult(
-    IReadOnlyList<string> ActiveRunes,
-    IReadOnlyList<string> InactiveRunes,
-    IReadOnlyList<IReadOnlyList<ScannedRuneTile>> Rows)
+/// <summary>패널에서 인식한 조합 한 줄. 내장 목록에 같은 룬 순서가 없으면 <see cref="Recipes"/>가 비어 있다.</summary>
+public sealed record ScannedRecipeRow(IReadOnlyList<ScannedRuneTile> Tiles, IReadOnlyList<RuneshapeRecipe> Recipes);
+
+/// <summary>화면 캡처 인식 결과(패널에 보이는 순서대로).</summary>
+public sealed record RuneshapeScanResult(IReadOnlyList<ScannedRecipeRow> Rows)
 {
-    public static RuneshapeScanResult Empty { get; } = new([], [], []);
+    public static RuneshapeScanResult Empty { get; } = new([]);
 }
 
 /// <summary>
-/// PoE2 화면 왼쪽의 '룬형태 조합' 책 영역을 캡처해 내장 33종 룬 아이콘과 모양을 비교한다.
-/// 보유(활성) 룬은 밝은 양피지 위 진한 갈색 잉크, 부족(비활성) 룬은 회색 바탕 위 밝은 은색 윤곽으로 구분한다.
+/// PoE2 화면 왼쪽의 '룬형태 조합' 패널을 캡처해, 줄마다 룬 아이콘을 내장 33종과 비교하고 조합식을 찾는다.
+/// <para>
+/// 룬 색은 종류마다 정해져 있다(보통 검정, 희귀 보라, 풍요 노랑, 지혜 은색). 보유 여부가 아니므로 색은 무시하고 모양만 본다.
+/// 룬이 6개 이상이면 보상 이름이 아랫줄로 내려가 줄 높이가 달라지므로, 줄 위치는 고정하지 않고 훑어서 찾는다.
+/// </para>
 /// </summary>
 public static class RuneshapeScreenScanner
 {
-    private const int GridSize = 20;
-    private const double MinActiveScore = 0.30;
-    private const double MinInactiveScore = 0.28;
+    // 아래 좌표는 모두 창 높이 1080 기준이다. PoE2 UI는 창 높이에 비례하므로 캡처를 이 크기로 바꿔서 비교한다.
+    private const double ReferenceHeight = 1080;
+    private const double FirstTileX = 72;
+    private const double TileStep = 40.5;
+    private const int MaxTiles = 10;
+    private const int FirstRowY = 150;
+    private const int MinRowGap = 38;
 
-    private static readonly Lazy<IReadOnlyList<(string Id, double[] Vector)>> TemplatesLazy = new(LoadTemplates);
+    /// <summary>한 칸에서 비교하는 영역(테두리 장식은 뺀다)과, 아이콘 파일(여백 포함)이 게임 칸에 그려지는 크기.</summary>
+    private const int PatchSize = 27;
+    private const int GlyphSize = 36;
+    private const int CornerCut = 4;
+
+    /// <summary>줄 후보로 볼 앞 두 칸의 최소 평균 점수.</summary>
+    private const double MinRowStartScore = 0.45;
+    /// <summary>한 칸을 룬으로 볼 최소 점수. 보상 이름이 길어 룬 바로 옆까지 온 글자를 가려낸다.</summary>
+    private const double MinTileScore = 0.40;
+    private const double MinRowScore = 0.55;
+    /// <summary>조합식 점수가 칸별 최고점 평균보다 이만큼 넘게 낮으면 내장 목록에 없는 조합으로 본다.</summary>
+    private const double MaxRecipeGap = 0.05;
+    /// <summary>칸 가운데의 명암 편차(평균 밝기 대비). 룬이 있는 칸은 0.2 이상, 룬이 끝난 다음 칸은 0.08 이하다.</summary>
+    private const double MinTileContrast = 0.13;
+
+    /// <summary>은색 룬은 밝은 획 둘레에 어두운 외곽선이 있어서, 밝은 획만 따로도 비교한다.</summary>
+    private const string SilverRune = "RemnantRuneWisdom";
+
+    private sealed record Template(string Id, float[] Vector);
+
+    private static readonly Lazy<IReadOnlyList<Template>> TemplatesLazy = new(LoadTemplates);
 
     public static RuneshapeScanResult ScanWindow(IntPtr hwnd)
     {
@@ -67,231 +95,219 @@ public static class RuneshapeScreenScanner
         return ScanBgra(bgra, w, h, h);
     }
 
-    /// <summary>
-    /// Top-Down BGRA 버퍼에서 PoE2 왼쪽 '룬형태 조합' 패널의 타일들을 읽어 룬 id를 판별한다.
-    /// PoE2 UI는 창 높이(1080p 기준)에 비례해 왼쪽 가장자리에 고정된다.
-    /// </summary>
+    /// <summary>창 왼쪽 위에서 시작하는 Top-Down BGRA 버퍼에서 '룬형태 조합' 패널의 줄들을 읽는다.</summary>
     public static RuneshapeScanResult ScanBgra(byte[] bgra, int width, int height, int clientHeight)
     {
         var templates = TemplatesLazy.Value;
         if (templates.Count == 0 || width <= 0 || height <= 0 || clientHeight <= 0)
             return RuneshapeScanResult.Empty;
 
-        double scale = clientHeight / 1080.0;
-        var active = new List<string>();
-        var inactive = new List<string>();
-        var activeSet = new HashSet<string>(StringComparer.Ordinal);
-        var inactiveSet = new HashSet<string>(StringComparer.Ordinal);
-        var rows = new List<IReadOnlyList<ScannedRuneTile>>();
+        double toSource = clientHeight / ReferenceHeight;
+        int w = (int)(width / toSource), h = (int)(height / toSource);
+        var image = Resample(bgra, width, height, w, h, toSource);
 
-        int shiftRange = Math.Max(2, (int)Math.Round(4 * scale));
-        int shiftStep = Math.Max(1, (int)Math.Round(2 * scale));
+        // 모든 조합은 룬이 2개 이상이므로, 앞 두 칸을 세로로 훑어 룬 모양과 가장 잘 맞는 자리(줄)를 찾는다.
+        // 첫 룬이 흐린 희귀 룬이어도 둘째 룬이 받쳐 준다.
+        var starts = new double[h];
+        Parallel.For(FirstRowY, Math.Max(FirstRowY, h), y => starts[y] =
+            (ScoreTile(image, w, h, 0, y, 0, templates).Max() + ScoreTile(image, w, h, 1, y, 0, templates).Max()) / 2);
 
-        for (int row = 0; row < 12; row++)
+        var rows = new List<ScannedRecipeRow>();
+        for (int y = FirstRowY; y < h; y++)
         {
-            int cy = (int)Math.Round((172.0 + row * 47.0) * scale);
-            if (cy + (int)(20 * scale) >= height)
-                break;
-
-            var rowTiles = new List<ScannedRuneTile>();
-            for (int col = 0; col < 10; col++)
-            {
-                int cx = (int)Math.Round((73.0 + col * 42.0) * scale);
-                // 첫 칸(col 0)은 청록·금색 테두리가 안쪽으로 들어와 있어 크롭을 약간 작게 잡는다.
-                int boxSize = Math.Max(14, (int)Math.Round((col == 0 ? 22.0 : 26.0) * scale));
-                if (cx + boxSize / 2 + shiftRange >= width)
-                    break;
-
-                if (!LooksLikeTile(bgra, width, height, cx, cy, boxSize, out bool isActive))
-                {
-                    // 첫 칸이 타일이 아니면 이 줄부터는 조합 줄이 없다.
-                    if (col == 0)
-                        return BuildResult(active, inactive, rows);
-                    break;
-                }
-
-                var match = MatchBest(bgra, width, height, cx, cy, boxSize, isActive, shiftRange, shiftStep, templates);
-                double threshold = isActive ? MinActiveScore : MinInactiveScore;
-                if (match is null || match.Value.Score < threshold)
-                {
-                    if (col == 0)
-                        return BuildResult(active, inactive, rows);
-                    break;
-                }
-
-                var (runeId, score) = match.Value;
-                rowTiles.Add(new ScannedRuneTile(runeId, isActive, score));
-                if (isActive)
-                {
-                    if (activeSet.Add(runeId))
-                        active.Add(runeId);
-                }
-                else
-                {
-                    if (inactiveSet.Add(runeId))
-                        inactive.Add(runeId);
-                }
-            }
-
-            if (rowTiles.Count == 0)
-                break;
-            rows.Add(rowTiles);
+            if (starts[y] < MinRowStartScore || !IsPeak(starts, y))
+                continue;
+            if (ReadRow(image, w, h, y, templates) is not { } row)
+                continue;
+            rows.Add(row);
+            y += MinRowGap - 1;
         }
-
-        return BuildResult(active, inactive, rows);
+        return new RuneshapeScanResult(rows);
     }
 
-    private static RuneshapeScanResult BuildResult(
-        List<string> active, List<string> inactive, List<IReadOnlyList<ScannedRuneTile>> rows)
+    private static bool IsPeak(double[] scores, int y)
     {
-        // 다른 줄에서 활성(보유)으로 확인된 룬은 비활성 목록에서 뺀다.
-        var activeSet = active.ToHashSet(StringComparer.Ordinal);
-        var onlyInactive = inactive.Where(id => !activeSet.Contains(id)).ToList();
-        return new RuneshapeScanResult(active, onlyInactive, rows);
+        for (int i = Math.Max(0, y - MinRowGap / 2); i <= Math.Min(scores.Length - 1, y + MinRowGap / 2); i++)
+            if (scores[i] > scores[y])
+                return false;
+        return true;
+    }
+
+    private static ScannedRecipeRow? ReadRow(float[] image, int w, int h, int y, IReadOnlyList<Template> templates)
+    {
+        int count = 0;
+        while (count < MaxTiles && TileContrast(image, w, h, count, y) >= MinTileContrast)
+            count++;
+        if (count < 2)
+            return null;
+
+        var columns = Enumerable.Range(0, count).Select(col => ScoreTile(image, w, h, col, y, 2, templates)).ToList();
+        var index = templates.Select((t, i) => (t.Id, i)).ToDictionary(t => t.Id, t => t.i, StringComparer.Ordinal);
+        double TileScore(RuneshapeRecipe recipe, int col) => index.TryGetValue(recipe.Runes[col], out var t) ? columns[col][t] : -1;
+
+        // 채워진 칸 수와 룬 개수가 같은 조합식부터 본다. 더 짧은 조합식은 바로 다음 칸이 룬이 아닐 때(글자)만 인정해서,
+        // 긴 조합을 앞부분이 같은 짧은 조합으로 잘못 읽지 않게 한다.
+        for (int n = count; n >= 2; n--)
+        {
+            if (n < count && columns[n].Max() >= MinTileScore)
+                break;
+            // 칸마다 따로 고르지 않고 줄 전체가 가장 잘 맞는 조합식을 고른다. 흐린 칸이 있어도 나머지 칸으로 가려진다.
+            var match = RuneshapeCatalog.BuiltIn.Recipes
+                .Where(r => r.Runes.Count == n)
+                .GroupBy(r => Enumerable.Range(0, n).Average(col => TileScore(r, col)))
+                .MaxBy(g => g.Key);
+            if (match is null || match.Key < MinRowScore || columns.Take(n).Average(c => c.Max()) - match.Key > MaxRecipeGap)
+                continue;
+
+            // 룬 순서가 같은 조합식(수호 룬·정신 룬 등)은 구별할 수 없으므로 모두 돌려준다.
+            var recipes = match.ToList();
+            return new ScannedRecipeRow(
+                recipes[0].Runes.Select((id, col) => new ScannedRuneTile(id, TileScore(recipes[0], col))).ToList(), recipes);
+        }
+
+        var unknown = columns.TakeWhile(c => c.Max() >= MinTileScore)
+            .Select(c => new ScannedRuneTile(templates[Array.IndexOf(c, c.Max())].Id, c.Max())).ToList();
+        return unknown.Count >= 2 && unknown.Average(t => t.Confidence) >= MinRowScore ? new ScannedRecipeRow(unknown, []) : null;
+    }
+
+    private static double TileContrast(float[] image, int w, int h, int col, int cy)
+    {
+        const int half = 10;
+        int cx = (int)Math.Round(FirstTileX + col * TileStep);
+        if (cx + half >= w || cy + half >= h || cy < half)
+            return 0;
+        const int n = (2 * half + 1) * (2 * half + 1);
+        double contrast = 0;
+        // 노란 룬은 파랑에서만 바탕과 뚜렷이 다르므로 색마다 따로 본다.
+        for (int c = 0; c < 3; c++)
+        {
+            double sum = 0, square = 0;
+            for (int y = cy - half; y <= cy + half; y++)
+            {
+                for (int x = cx - half; x <= cx + half; x++)
+                {
+                    double v = image[(y * w + x) * 3 + c];
+                    sum += v;
+                    square += v * v;
+                }
+            }
+            double mean = sum / n;
+            if (mean >= 1)
+                contrast = Math.Max(contrast, Math.Sqrt(Math.Max(0, square / n - mean * mean)) / mean);
+        }
+        return contrast;
+    }
+
+    /// <summary>한 칸을 룬마다 비교한 점수(-1~1). 위치가 조금 어긋나도 맞도록 몇 픽셀씩 옮겨 가며 가장 높은 값을 쓴다.</summary>
+    private static double[] ScoreTile(float[] image, int w, int h, int col, int cy, int shiftY, IReadOnlyList<Template> templates)
+    {
+        var best = new double[templates.Count];
+        Array.Fill(best, -1);
+        int cx = (int)Math.Round(FirstTileX + col * TileStep);
+        int silver = -1;
+        for (int t = 0; t < templates.Count; t++)
+            if (templates[t].Id == SilverRune)
+                silver = t;
+        for (int dy = -shiftY; dy <= shiftY; dy++)
+        {
+            for (int dx = -2; dx <= 2; dx++)
+            {
+                if (ExtractPatch(image, w, h, cx + dx, cy + dy, brightOnly: false) is not { } patch)
+                    continue;
+                for (int t = 0; t < templates.Count; t++)
+                    best[t] = Math.Max(best[t], Dot(patch, templates[t].Vector));
+
+                if (silver >= 0 && ExtractPatch(image, w, h, cx + dx, cy + dy, brightOnly: true) is { } bright)
+                    best[silver] = Math.Max(best[silver], Dot(bright, templates[silver].Vector));
+            }
+        }
+        return best;
     }
 
     /// <summary>
-    /// 해당 위치가 양피지 위 활성 룬 타일(따뜻한 베이지 + 진한 잉크)인지,
-    /// 비활성 룬 타일(회색 + 밝은 윤곽)인지, 아니면 빈 영역인지 판별한다.
+    /// 바탕색과 얼마나 다른지를 잉크로 보고(검정·보라·노랑 모두 같게) 정규화한다.
+    /// <paramref name="brightOnly"/>면 바탕보다 밝은 획만 잉크로 본다.
     /// </summary>
-    private static bool LooksLikeTile(byte[] bgra, int width, int height, int cx, int cy, int size, out bool isActive)
+    private static float[]? ExtractPatch(float[] image, int w, int h, int cx, int cy, bool brightOnly)
     {
-        isActive = true;
-        int x0 = cx - size / 2;
-        int y0 = cy - size / 2;
-        if (x0 < 0 || y0 < 0 || x0 + size > width || y0 + size > height)
-            return false;
+        int x0 = cx - PatchSize / 2, y0 = cy - PatchSize / 2;
+        if (x0 < 0 || y0 < 0 || x0 + PatchSize > w || y0 + PatchSize > h)
+            return null;
 
-        double sumR = 0, sumB = 0, sumL = 0;
-        int n = size * size;
-        for (int y = 0; y < size; y++)
+        Span<float> background = stackalloc float[3];
+        Span<float> values = stackalloc float[PatchSize * PatchSize];
+        for (int c = 0; c < 3; c++)
         {
-            int rowOff = (y0 + y) * width * 4;
-            for (int x = 0; x < size; x++)
+            for (int y = 0; y < PatchSize; y++)
+                for (int x = 0; x < PatchSize; x++)
+                    values[y * PatchSize + x] = image[((y0 + y) * w + x0 + x) * 3 + c];
+            values.Sort();
+            background[c] = values[values.Length / 2];
+        }
+
+        var ink = new float[PatchSize * PatchSize];
+        for (int y = 0; y < PatchSize; y++)
+        {
+            for (int x = 0; x < PatchSize; x++)
             {
-                int i = rowOff + (x0 + x) * 4;
-                byte b = bgra[i], g = bgra[i + 1], r = bgra[i + 2];
-                sumR += r;
-                sumB += b;
-                sumL += (0.299 * r + 0.587 * g + 0.114 * b) / 255.0;
+                int i = ((y0 + y) * w + x0 + x) * 3;
+                float diff = 0;
+                for (int c = 0; c < 3; c++)
+                    diff = Math.Max(diff, brightOnly ? image[i + c] - background[c] : Math.Abs(image[i + c] - background[c]));
+                ink[y * PatchSize + x] = Math.Min(diff, 90);
             }
         }
-
-        double avgR = sumR / n, avgB = sumB / n, avgL = sumL / n;
-        // 양피지(활성/비활성 모두)는 어두운 게임 배경보다 밝다.
-        if (avgL < 0.30 || avgL > 0.90)
-            return false;
-
-        // 진한 잉크(어두운 픽셀)와 밝은 윤곽(밝은 픽셀) 비율을 세어 빈 양피지를 걸러낸다.
-        int darkCount = 0, brightCount = 0;
-        for (int y = 0; y < size; y++)
-        {
-            int rowOff = (y0 + y) * width * 4;
-            for (int x = 0; x < size; x++)
-            {
-                int i = rowOff + (x0 + x) * 4;
-                double lum = (0.299 * bgra[i + 2] + 0.587 * bgra[i + 1] + 0.114 * bgra[i]) / 255.0;
-                if (avgL - lum > 0.14) darkCount++;
-                if (lum - avgL > 0.10) brightCount++;
-            }
-        }
-
-        // 활성 타일: 따뜻한 베이지(R-B ≈ 43~45) + 진한 갈색 잉크.
-        // 비활성 타일: 회색빛 바탕(R-B ≈ 20~25) + 은백색 윤곽.
-        // 빈 양피지: dark/bright 모두 1% 미만.
-        double warmth = avgR - avgB;
-        if (warmth >= 33 && darkCount >= n * 0.06)
-        {
-            isActive = true;
-            return true;
-        }
-        if (brightCount >= n * 0.06 && darkCount >= n * 0.03)
-        {
-            isActive = false;
-            return true;
-        }
-        return false;
+        return Normalize(ink);
     }
 
-    private static (string Id, double Score)? MatchBest(
-        byte[] bgra, int width, int height, int cx, int cy, int size, bool invert,
-        int shiftRange, int shiftStep, IReadOnlyList<(string Id, double[] Vector)> templates)
+    /// <summary>BGRA를 영역 평균으로 w×h(1080 기준) BGR 실수 배열로 바꾼다.</summary>
+    private static float[] Resample(byte[] bgra, int width, int height, int w, int h, double toSource)
     {
-        string? bestId = null;
-        double bestScore = -1.0;
-
-        for (int dy = -shiftRange; dy <= shiftRange; dy += shiftStep)
+        // 확대할 때(1080 미만)도 매끄럽도록 최소 1픽셀 폭으로 평균한다.
+        double span = Math.Max(1, toSource);
+        (int From, float[] Weights)[] Axis(int count, int limit) => Enumerable.Range(0, count).Select(i =>
         {
-            for (int dx = -shiftRange; dx <= shiftRange; dx += shiftStep)
+            double center = (i + 0.5) * toSource, lo = Math.Max(0, center - span / 2), hi = Math.Min(limit, center + span / 2);
+            int from = Math.Min((int)lo, limit - 1), to = Math.Min((int)Math.Ceiling(hi), limit);
+            var weights = Enumerable.Range(from, Math.Max(1, to - from))
+                .Select(p => (float)Math.Max(1e-6, Math.Min(hi, p + 1) - Math.Max(lo, p))).ToArray();
+            float sum = weights.Sum();
+            return (from, weights.Select(v => v / sum).ToArray());
+        }).ToArray();
+
+        var xs = Axis(w, width);
+        var ys = Axis(h, height);
+        var result = new float[w * h * 3];
+        Parallel.For(0, h, y =>
+        {
+            var (fromY, weightsY) = ys[y];
+            for (int x = 0; x < w; x++)
             {
-                var vec = ExtractTileVector(bgra, width, height, cx + dx, cy + dy, size, invert);
-                if (vec is null)
-                    continue;
-                foreach (var (id, tmpl) in templates)
+                var (fromX, weightsX) = xs[x];
+                float b = 0, g = 0, r = 0;
+                for (int j = 0; j < weightsY.Length; j++)
                 {
-                    double score = Dot(vec, tmpl);
-                    if (score > bestScore)
+                    int i = ((fromY + j) * width + fromX) * 4;
+                    for (int k = 0; k < weightsX.Length; k++, i += 4)
                     {
-                        bestScore = score;
-                        bestId = id;
+                        float weight = weightsY[j] * weightsX[k];
+                        b += weight * bgra[i];
+                        g += weight * bgra[i + 1];
+                        r += weight * bgra[i + 2];
                     }
                 }
+                int o = (y * w + x) * 3;
+                result[o] = b;
+                result[o + 1] = g;
+                result[o + 2] = r;
             }
-        }
-
-        return bestId is not null ? (bestId, bestScore) : null;
+        });
+        return result;
     }
 
-    private static double[]? ExtractTileVector(byte[] bgra, int width, int height, int cx, int cy, int size, bool invert)
+    private static IReadOnlyList<Template> LoadTemplates()
     {
-        int x0 = cx - size / 2;
-        int y0 = cy - size / 2;
-        if (x0 < 0 || y0 < 0 || x0 + size > width || y0 + size > height)
-            return null;
-
-        var vals = new double[size * size];
-        double sumL = 0;
-        for (int y = 0; y < size; y++)
-        {
-            int rowOff = (y0 + y) * width * 4;
-            for (int x = 0; x < size; x++)
-            {
-                int i = rowOff + (x0 + x) * 4;
-                sumL += (0.299 * bgra[i + 2] + 0.587 * bgra[i + 1] + 0.114 * bgra[i]) / 255.0;
-            }
-        }
-        double avgL = sumL / (size * size);
-
-        int minX = size, maxX = 0, minY = size, maxY = 0;
-        for (int y = 0; y < size; y++)
-        {
-            int rowOff = (y0 + y) * width * 4;
-            for (int x = 0; x < size; x++)
-            {
-                int i = rowOff + (x0 + x) * 4;
-                double lum = (0.299 * bgra[i + 2] + 0.587 * bgra[i + 1] + 0.114 * bgra[i]) / 255.0;
-                double v = invert
-                    ? Math.Max(0.0, (avgL - lum) - 0.10)
-                    : Math.Max(0.0, (lum - avgL) - 0.08);
-                vals[y * size + x] = v;
-                if (v > 0.04)
-                {
-                    if (x < minX) minX = x;
-                    if (x > maxX) maxX = x;
-                    if (y < minY) minY = y;
-                    if (y > maxY) maxY = y;
-                }
-            }
-        }
-
-        if (maxX - minX < 4 || maxY - minY < 4)
-            return null;
-        return NormalizeGrid(vals, size, minX, minY, maxX - minX + 1, maxY - minY + 1);
-    }
-
-    private static IReadOnlyList<(string Id, double[] Vector)> LoadTemplates()
-    {
-        var list = new List<(string, double[])>();
+        var list = new List<Template>();
         foreach (var rune in RuneshapeCatalog.BuiltIn.Runes)
         {
             try
@@ -306,8 +322,8 @@ public static class RuneshapeScreenScanner
                 var bgra = new byte[w * h * 4];
                 frame.CopyPixels(bgra, w * 4, 0);
 
-                if (BuildTemplateVector(bgra, w, h) is { } vec)
-                    list.Add((rune.Id, vec));
+                if (BuildTemplate(bgra, w, h) is { } vector)
+                    list.Add(new Template(rune.Id, vector));
             }
             catch (Exception ex)
             {
@@ -346,66 +362,65 @@ public static class RuneshapeScreenScanner
         return null;
     }
 
-    private static double[]? BuildTemplateVector(byte[] bgra, int w, int h)
+    /// <summary>아이콘에서 파란 후광을 뺀 밝은 획만 남겨, 게임 칸에 그려지는 크기로 줄인다.</summary>
+    private static float[]? BuildTemplate(byte[] bgra, int w, int h)
     {
-        var vals = new double[w * h];
-        int minX = w, maxX = 0, minY = h, maxY = 0;
-        for (int y = 0; y < h; y++)
+        var stroke = new byte[w * h * 4];
+        for (int i = 0; i < stroke.Length; i += 4)
         {
-            int rowOff = y * w * 4;
-            for (int x = 0; x < w; x++)
-            {
-                int i = rowOff + x * 4;
-                double a = bgra[i + 3] / 255.0;
-                double lum = (0.299 * bgra[i + 2] + 0.587 * bgra[i + 1] + 0.114 * bgra[i]) / 255.0;
-                // 파란 발광 후광은 빼고 밝은 중심 획만 남긴다.
-                double v = a > 0.5 && lum > 0.55 ? lum * a : 0.0;
-                vals[y * w + x] = v;
-                if (v > 0)
-                {
-                    if (x < minX) minX = x;
-                    if (x > maxX) maxX = x;
-                    if (y < minY) minY = y;
-                    if (y > maxY) maxY = y;
-                }
-            }
+            double lum = (0.299 * bgra[i + 2] + 0.587 * bgra[i + 1] + 0.114 * bgra[i]) / 255.0;
+            byte v = bgra[i + 3] > 127 && lum > 0.55 ? (byte)255 : (byte)0;
+            stroke[i] = stroke[i + 1] = stroke[i + 2] = v;
         }
-        if (maxX <= minX || maxY <= minY)
+        var glyph = Resample(stroke, w, h, GlyphSize, GlyphSize, (double)Math.Max(w, h) / GlyphSize);
+        var patch = new float[PatchSize * PatchSize];
+        int offset = (GlyphSize - PatchSize) / 2;
+        for (int y = 0; y < PatchSize; y++)
+            for (int x = 0; x < PatchSize; x++)
+                patch[y * PatchSize + x] = glyph[((y + offset) * GlyphSize + x + offset) * 3];
+        return Normalize(patch);
+    }
+
+    /// <summary>모서리(장식 테두리가 들어오는 자리)를 빼고 평균 0, 길이 1로 맞춘다.</summary>
+    private static float[]? Normalize(float[] v)
+    {
+        float sum = 0;
+        int count = 0;
+        for (int i = 0; i < v.Length; i++)
+        {
+            if (IsCorner(i)) continue;
+            sum += v[i];
+            count++;
+        }
+        float mean = sum / count, square = 0;
+        for (int i = 0; i < v.Length; i++)
+        {
+            v[i] = IsCorner(i) ? 0 : v[i] - mean;
+            square += v[i] * v[i];
+        }
+        if (square < 1)
             return null;
-        return NormalizeGrid(vals, w, minX, minY, maxX - minX + 1, maxY - minY + 1);
+        float norm = MathF.Sqrt(square);
+        for (int i = 0; i < v.Length; i++)
+            v[i] /= norm;
+        return v;
     }
 
-    private static double[] NormalizeGrid(double[] vals, int stride, int x0, int y0, int w, int h)
+    private static bool IsCorner(int i)
     {
-        var g = new double[GridSize * GridSize];
-        for (int gy = 0; gy < GridSize; gy++)
-        {
-            int py = y0 + (int)Math.Floor((gy + 0.5) * h / GridSize);
-            for (int gx = 0; gx < GridSize; gx++)
-            {
-                int px = x0 + (int)Math.Floor((gx + 0.5) * w / GridSize);
-                g[gy * GridSize + gx] = vals[py * stride + px];
-            }
-        }
-        double mean = g.Average();
-        double sq = 0;
-        for (int i = 0; i < g.Length; i++)
-        {
-            g[i] -= mean;
-            sq += g[i] * g[i];
-        }
-        double norm = Math.Sqrt(sq);
-        if (norm > 1e-6)
-            for (int i = 0; i < g.Length; i++)
-                g[i] /= norm;
-        return g;
+        int x = i % PatchSize, y = i / PatchSize;
+        return (x < CornerCut || x >= PatchSize - CornerCut) && (y < CornerCut || y >= PatchSize - CornerCut);
     }
 
-    private static double Dot(double[] a, double[] b)
+    private static float Dot(float[] a, float[] b)
     {
-        double sum = 0;
-        for (int i = 0; i < a.Length; i++)
-            sum += a[i] * b[i];
-        return sum;
+        var sum = Vector<float>.Zero;
+        int i = 0;
+        for (; i <= a.Length - Vector<float>.Count; i += Vector<float>.Count)
+            sum += new Vector<float>(a, i) * new Vector<float>(b, i);
+        float total = System.Numerics.Vector.Sum(sum);
+        for (; i < a.Length; i++)
+            total += a[i] * b[i];
+        return total;
     }
 }
