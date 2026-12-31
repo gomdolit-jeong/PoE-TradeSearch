@@ -120,9 +120,11 @@
                     <TextBlock x:Name="HotkeyHintText" Style="{StaticResource SettingHint}" Text="아이템 시세 검색" />
                 </StackPanel>
 
-                <!-- PoE2 룬형태 조합 오버레이 단축키 -->
-                <TextBlock Grid.Row="2" Text="룬 조합 키" Style="{StaticResource SettingLabel}" />
-                <StackPanel Grid.Row="2" Grid.Column="1" Orientation="Horizontal" Margin="0,0,0,10">
+                <!-- PoE2 룬형태 조합 오버레이 단축키 (PoE2 서버일 때만 표시) -->
+                <TextBlock Grid.Row="2" Text="룬 조합 키" Style="{StaticResource SettingLabel}"
+                           Visibility="{Binding IsPoe2Server, Converter={StaticResource BoolToVis}}" />
+                <StackPanel Grid.Row="2" Grid.Column="1" Orientation="Horizontal" Margin="0,0,0,10"
+                            Visibility="{Binding IsPoe2Server, Converter={StaticResource BoolToVis}}">
                     <TextBox x:Name="RuneshapeHotkeyBox" Width="160" IsReadOnly="True" FontWeight="SemiBold" Cursor="Hand"
                              Foreground="{StaticResource GoldBright}" IsReadOnlyCaretVisible="False"
                              ToolTip="클릭한 뒤 룬형태 조합 오버레이를 열 키 조합을 누르세요 (예: Ctrl+R)"
@@ -131,7 +133,7 @@
                     <Button Content="기본값" Margin="8,0,0,0" Padding="10,4" Click="RuneshapeHotkeyResetButton_Click" />
                     <Button Content="열기" Margin="6,0,0,0" Padding="10,4" Command="{Binding OpenRuneshapeCommand}"
                             ToolTip="PoE2 룬형태 조합 창을 지금 열기" />
-                    <TextBlock x:Name="RuneshapeHotkeyHintText" Style="{StaticResource SettingHint}" Text="PoE2 룬형태 조합" />
+                    <TextBlock x:Name="RuneshapeHotkeyHintText" Style="{StaticResource SettingHint}" Text="PoE2 전용" />
                 </StackPanel>
 
                 <TextBlock Grid.Row="3" Text="서버" Style="{StaticResource SettingLabel}" />

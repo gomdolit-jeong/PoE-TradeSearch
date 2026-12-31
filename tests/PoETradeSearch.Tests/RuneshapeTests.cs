@@ -83,11 +83,31 @@ public class RuneshapeTests
     }
 
     [Fact]
-    public void MainViewModel_overlay_text_shows_both_hotkeys()
+    public void MainViewModel_overlay_and_hotkey_activate_only_for_poe2()
     {
-        var vm = new MainViewModel(new AppSettings());
+        var vm = new MainViewModel(new AppSettings { Server = TradeServer.Kakao.Id, OnlyInGame = true });
         vm.HotkeyText = "Ctrl+F";
         vm.RuneshapeHotkeyText = "Ctrl+R";
+
+        // PoE1 서버가 선택되어 있고 게임 창이 없으면 룬 단축키 숨김·비활성
+        Assert.False(vm.IsPoe2Server);
+        Assert.Equal("PoE 검색기 실행 중 · Ctrl+F", vm.OverlayText);
+        Assert.False(vm.ShouldActivateRuneshapeHotkey(GameVersion.Poe1, isRuneshapeWindowOpen: false));
+        Assert.False(vm.ShouldActivateRuneshapeHotkey(null, isRuneshapeWindowOpen: false));
+
+        // PoE2 창이 앞에 오면 설정 서버와 무관하게 룬 단축키 표시·활성
+        vm.ForegroundGame = GameVersion.Poe2;
         Assert.Equal("PoE 검색기 실행 중 · 검색 Ctrl+F · 룬 Ctrl+R", vm.OverlayText);
+        Assert.True(vm.ShouldActivateRuneshapeHotkey(GameVersion.Poe2, isRuneshapeWindowOpen: false));
+
+        // PoE2 서버를 골랐더라도 PoE1 창이 앞에 오면 룬 단축키 숨김·비활성
+        vm.SelectedServer = TradeServer.Kakao2;
+        Assert.True(vm.IsPoe2Server);
+        vm.ForegroundGame = GameVersion.Poe1;
+        Assert.Equal("PoE 검색기 실행 중 · Ctrl+F", vm.OverlayText);
+        Assert.False(vm.ShouldActivateRuneshapeHotkey(GameVersion.Poe1, isRuneshapeWindowOpen: false));
+
+        // 룬 창이 이미 열려 있으면 토글 닫기를 위해 단축키 유지
+        Assert.True(vm.ShouldActivateRuneshapeHotkey(null, isRuneshapeWindowOpen: true));
     }
 }

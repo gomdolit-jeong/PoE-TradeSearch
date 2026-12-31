@@ -116,6 +116,9 @@ public sealed partial class MainViewModel : ObservableObject
     partial void OnSelectedServerChanged(TradeServer value)
     {
         RefreshLoginStatus();
+        OnPropertyChanged(nameof(IsPoe2Server));
+        OnPropertyChanged(nameof(IsRuneshapeOverlayVisible));
+        OnPropertyChanged(nameof(OverlayText));
         if (_loading)
             return;
         bool languageChanged = _koreanItemRegion != value.Language;
@@ -156,6 +159,7 @@ public sealed partial class MainViewModel : ObservableObject
 
     [ObservableProperty] [NotifyPropertyChangedFor(nameof(OverlayText))] private string _hotkeyText = "";
     [ObservableProperty] [NotifyPropertyChangedFor(nameof(OverlayText))] private string _runeshapeHotkeyText = "";
+    [ObservableProperty] [NotifyPropertyChangedFor(nameof(IsRuneshapeOverlayVisible), nameof(OverlayText))] private GameVersion? _foregroundGame;
     [ObservableProperty] private string _statusText = "준비 중...";
     [ObservableProperty] private string _statsText = "거래소 데이터 불러오는 중...";
     [ObservableProperty] private Brush _statsBrush = Palette.TextFaint;
@@ -165,8 +169,14 @@ public sealed partial class MainViewModel : ObservableObject
     public string DataNote { get; }
     public bool HasDataNote => DataNote.Length > 0;
 
-    /// <summary>화면 위 작은 "실행 중" 표시의 글자(검색·룬 조합 단축키를 함께 보여준다).</summary>
-    public string OverlayText => string.IsNullOrEmpty(RuneshapeHotkeyText)
+    /// <summary>지금 설정 창에서 고른 서버가 PoE2인지(룬형태 조합은 PoE2 전용).</summary>
+    public bool IsPoe2Server => SelectedServer.Game == GameVersion.Poe2;
+
+    /// <summary>게임 위 상태 표시에 룬 단축키를 같이 보여줄지(앞에 있는 게임 우선, 아니면 선택한 서버 기준).</summary>
+    public bool IsRuneshapeOverlayVisible => (ForegroundGame ?? SelectedServer.Game) == GameVersion.Poe2;
+
+    /// <summary>화면 위 작은 "실행 중" 표시의 글자(PoE2일 때만 룬 조합 단축키를 함께 보여준다).</summary>
+    public string OverlayText => !IsRuneshapeOverlayVisible || string.IsNullOrEmpty(RuneshapeHotkeyText)
         ? $"PoE 검색기 실행 중 · {HotkeyText}"
         : $"PoE 검색기 실행 중 · 검색 {HotkeyText} · 룬 {RuneshapeHotkeyText}";
 
@@ -623,9 +633,19 @@ public sealed partial class MainViewModel : ObservableObject
         MapExplorerRequested?.Invoke(vm);
     }
 
-    // ---------------- 룬형태 조합 (PoE2) ----------------
+    // ---------------- 룬형태 조합 (PoE2 전용) ----------------
 
-    public bool ShouldHandleRuneshapeHotkey() => !OnlyInGame || ForegroundInfo.Current().IsGame;
+    /// <summary>
+    /// 룬 조합 전역 단축키는 PoE2가 앞에 있을 때(또는 룬 창이 열려 있을 때)만 활성화한다.
+    /// PoE1이나 브라우저(Ctrl+R 새로고침)의 키 입력을 가로채지 않도록 한다.
+    /// </summary>
+    public bool ShouldActivateRuneshapeHotkey(GameVersion? foregroundGame, bool isRuneshapeWindowOpen) =>
+        isRuneshapeWindowOpen
+        || foregroundGame == GameVersion.Poe2
+        || (!OnlyInGame && foregroundGame != GameVersion.Poe1 && SelectedServer.Game == GameVersion.Poe2);
+
+    public bool ShouldHandleRuneshapeHotkey() =>
+        ShouldActivateRuneshapeHotkey(ForegroundInfo.Current().Game, isRuneshapeWindowOpen: false);
 
     [RelayCommand]
     public void OpenRuneshape()

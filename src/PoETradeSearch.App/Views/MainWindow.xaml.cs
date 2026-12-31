@@ -48,10 +48,11 @@ public partial class MainWindow : Window
         SourceInitialized += (_, _) =>
         {
             RegisterHotkey();
-            RegisterRuneshapeHotkey();
+            UpdateRuneshapeHotkeyText();
             _foregroundTimer.Tick += (_, _) => CheckForeground();
             _foregroundTimer.Start();
             CheckForeground();
+            SyncRuneshapeHotkey();
         };
         Loaded += async (_, _) =>
         {
@@ -81,6 +82,10 @@ public partial class MainWindow : Window
                 _searchWindow?.ApplyScale(_vm.SelectedScale.Value);
                 _runeshapeWindow?.ApplyScale(_vm.SelectedScale.Value);
                 break;
+            case nameof(MainViewModel.SelectedServer):
+            case nameof(MainViewModel.OnlyInGame):
+                SyncRuneshapeHotkey();
+                break;
         }
     }
 
@@ -103,6 +108,8 @@ public partial class MainWindow : Window
     private readonly DispatcherTimer _foregroundTimer = new() { Interval = TimeSpan.FromMilliseconds(400) };
     private IntPtr _lastForeground;
     private bool _overlayContextInFront;
+    private Core.Parsing.GameVersion? _foregroundGame;
+    private bool _editingRuneshapeHotkey;
 
     /// <summary>1초에 몇 번 앞에 있는 창을 확인한다. 창이 바뀔 때만 프로세스를 찾아본다.</summary>
     private void CheckForeground()
@@ -114,16 +121,24 @@ public partial class MainWindow : Window
 
         NativeMethods.GetWindowThreadProcessId(hwnd, out var pid);
         bool inFront;
+        Core.Parsing.GameVersion? fgGame;
         if (pid == Environment.ProcessId)
         {
             inFront = true;
+            fgGame = null;
         }
         else
         {
             string? name = null;
             try { using var p = Process.GetProcessById((int)pid); name = p.ProcessName; } catch { }
-            inFront = new ForegroundInfo(NativeMethods.GetForegroundWindowTitle(), pid, name, null).IsGame;
+            var fg = new ForegroundInfo(NativeMethods.GetForegroundWindowTitle(), pid, name, null);
+            inFront = fg.IsGame;
+            fgGame = fg.IsGame ? fg.Game : null;
         }
+
+        _foregroundGame = fgGame;
+        _vm.ForegroundGame = fgGame;
+        SyncRuneshapeHotkey();
 
         if (inFront == _overlayContextInFront)
             return;
@@ -164,11 +179,19 @@ public partial class MainWindow : Window
     {
         _runeshapeWindow?.Close();
         _runeshapeWindow = new RuneshapeWindow(vm) { Owner = null };
-        _runeshapeWindow.Closed += (s, _) => { if (ReferenceEquals(_runeshapeWindow, s)) _runeshapeWindow = null; };
+        _runeshapeWindow.Closed += (s, _) =>
+        {
+            if (ReferenceEquals(_runeshapeWindow, s))
+            {
+                _runeshapeWindow = null;
+                SyncRuneshapeHotkey();
+            }
+        };
         _runeshapeWindow.ApplyScale(_vm.SelectedScale.Value);
         _runeshapeWindow.PlaceNearCursor();
         _runeshapeWindow.Show();
         _runeshapeWindow.Activate();
+        SyncRuneshapeHotkey();
     }
 
     /// <summary>지도 탐색기는 하나만 띄운다. 이미 열려 있으면 앞으로 가져온다.</summary>
@@ -214,12 +237,37 @@ public partial class MainWindow : Window
         }
     }
 
+    private void UpdateRuneshapeHotkeyText()
+    {
+        _vm.RuneshapeHotkeyText = RuneshapeHotkeyDescription;
+        if (!_editingRuneshapeHotkey)
+            RuneshapeHotkeyBox.Text = RuneshapeHotkeyDescription;
+    }
+
+    /// <summary>
+    /// PoE2가 앞에 있을 때만 룬 조합 전역 단축키를 등록하고, PoE1이나 다른 창에서는 풀어둔다.
+    /// </summary>
+    private void SyncRuneshapeHotkey()
+    {
+        UpdateRuneshapeHotkeyText();
+        bool want = !_editingRuneshapeHotkey
+            && _vm.ShouldActivateRuneshapeHotkey(_foregroundGame, _runeshapeWindow is not null);
+        if (!want)
+        {
+            _runeshapeHotkey?.Dispose();
+            _runeshapeHotkey = null;
+            return;
+        }
+        if (_runeshapeHotkey is not null && _runeshapeHotkey.Description == RuneshapeHotkeyDescription)
+            return;
+        RegisterRuneshapeHotkey();
+    }
+
     private bool RegisterRuneshapeHotkey()
     {
         _runeshapeHotkey?.Dispose();
         _runeshapeHotkey = null;
-        _vm.RuneshapeHotkeyText = RuneshapeHotkeyDescription;
-        RuneshapeHotkeyBox.Text = RuneshapeHotkeyDescription;
+        UpdateRuneshapeHotkeyText();
         try
         {
             _runeshapeHotkey = new GlobalHotkey(this, Settings.RuneshapeHotkeyModifiers, Settings.RuneshapeHotkeyKey, RuneshapeHotkeyDescription);
@@ -237,7 +285,6 @@ public partial class MainWindow : Window
         }
         catch (Exception ex)
         {
-            _vm.RuneshapeHotkeyText = "";
             RuneshapeHotkeyHintText.Text = $"{RuneshapeHotkeyDescription} 등록 실패";
             Log.Warn($"룬 조합 단축키({RuneshapeHotkeyDescription}) 등록 실패: {ex.Message}");
             return false;
@@ -318,6 +365,7 @@ public partial class MainWindow : Window
 
     private void RuneshapeHotkeyBox_GotKeyboardFocus(object sender, KeyboardFocusChangedEventArgs e)
     {
+        _editingRuneshapeHotkey = true;
         _runeshapeHotkey?.Dispose();
         _runeshapeHotkey = null;
         RuneshapeHotkeyBox.Text = "키 조합을 누르세요...";
@@ -326,9 +374,9 @@ public partial class MainWindow : Window
 
     private void RuneshapeHotkeyBox_LostKeyboardFocus(object sender, KeyboardFocusChangedEventArgs e)
     {
-        RuneshapeHotkeyHintText.Text = "PoE2 룬형태 조합";
-        if (_runeshapeHotkey is null)
-            RegisterRuneshapeHotkey();
+        _editingRuneshapeHotkey = false;
+        RuneshapeHotkeyHintText.Text = "PoE2 전용";
+        SyncRuneshapeHotkey();
     }
 
     private void RuneshapeHotkeyBox_PreviewKeyDown(object sender, KeyEventArgs e)
@@ -358,6 +406,7 @@ public partial class MainWindow : Window
             return;
         }
 
+        // 키가 사용 가능한지 한 번 시험 등록해 보고, PoE2가 아니면 바로 다시 풀어준다.
         var previous = (Settings.RuneshapeHotkeyModifiers, Settings.RuneshapeHotkeyKey);
         Settings.RuneshapeHotkeyModifiers = modifiers;
         Settings.RuneshapeHotkeyKey = vk;
@@ -368,8 +417,9 @@ public partial class MainWindow : Window
         else
         {
             (Settings.RuneshapeHotkeyModifiers, Settings.RuneshapeHotkeyKey) = previous;
-            RegisterRuneshapeHotkey();
         }
+        _editingRuneshapeHotkey = false;
+        SyncRuneshapeHotkey();
         ClearHotkeyFocus();
     }
 
@@ -378,6 +428,8 @@ public partial class MainWindow : Window
         Settings.RuneshapeHotkeyModifiers = AppSettings.DefaultRuneshapeHotkeyModifiers;
         Settings.RuneshapeHotkeyKey = AppSettings.DefaultRuneshapeHotkeyKey;
         Settings.Save();
-        RegisterRuneshapeHotkey();
+        _runeshapeHotkey?.Dispose();
+        _runeshapeHotkey = null;
+        SyncRuneshapeHotkey();
     }
 }
