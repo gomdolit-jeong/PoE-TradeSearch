@@ -51,6 +51,9 @@ public sealed partial class RuneshapeCategoryTab : ObservableObject
     private void Select() => _select(Name);
 }
 
+/// <summary>'새겨진 룬' 목록의 항목 하나. 첫 항목은 룬을 고르지 않은 상태(<see cref="Id"/>가 null)다.</summary>
+public sealed record InscribedRuneOption(string? Id, string Name, string? IconUri);
+
 /// <summary>조합식 줄 안에 들어가는 룬 아이콘 하나.</summary>
 public sealed record RecipeRuneBadge(string Id, string Name, string IconUri, bool IsRare, bool IsMatched, bool IsDimmed);
 
@@ -88,6 +91,8 @@ public sealed class RuneshapeRecipeRow
 /// </summary>
 public sealed partial class RuneshapeViewModel : ObservableObject
 {
+    private const int MinSlots = 2, MaxSlots = 10;
+
     private readonly RuneshapeCatalog _catalog;
     private readonly CurrencyCatalog _currencies;
     private readonly Func<RuneshapeScanResult>? _rescan;
@@ -111,6 +116,9 @@ public sealed partial class RuneshapeViewModel : ObservableObject
             .Select(c => new RuneshapeCategoryTab(c, c == _selectedCategory, SelectCategory))
             .ToList();
 
+        InscribedRunes = [new(null, "선택 안 함", null), .. _catalog.Runes.Select(r => new InscribedRuneOption(r.Id, r.Name, RuneIconUri(r.Id)))];
+        UpdatePositions();
+
         if (initialScan is not null)
             ApplyScanResult(initialScan, refreshNow: false);
         else
@@ -131,6 +139,20 @@ public sealed partial class RuneshapeViewModel : ObservableObject
     public IReadOnlyList<RuneshapeCategoryTab> Categories { get; }
     public ObservableCollection<RuneshapeRecipeRow> Recipes { get; } = [];
 
+    /// <summary>유적 슬롯 수 목록. 첫 항목은 '전체'이고 그다음이 2칸부터다.</summary>
+    public IReadOnlyList<string> SlotCounts { get; } =
+        ["전체", .. Enumerable.Range(MinSlots, MaxSlots - MinSlots + 1).Select(n => $"{n}칸")];
+    public IReadOnlyList<InscribedRuneOption> InscribedRunes { get; }
+    /// <summary>새겨진 룬의 자리 목록. 첫 항목은 '모름'이고, 순번이 곧 자리 번호다. 고른 슬롯 수까지만 나온다.</summary>
+    public ObservableCollection<string> InscribedPositions { get; } = ["모름"];
+
+    [ObservableProperty] private int _slotCountIndex;
+    [ObservableProperty] [NotifyPropertyChangedFor(nameof(HasInscribedRune))] private int _inscribedRuneIndex;
+    [ObservableProperty] private int _inscribedPosition;
+
+    public bool HasInscribedRune => InscribedRuneIndex > 0;
+    private int SlotCount => SlotCountIndex > 0 ? SlotCountIndex + MinSlots - 1 : 0;
+
     [ObservableProperty] private string _searchText = "";
     /// <summary>true면 선택한 룬으로 바로 가능(0개 부족) + 1개 부족 조합을 우선 표시한다.</summary>
     [ObservableProperty] private bool _allowOneMissing;
@@ -145,6 +167,13 @@ public sealed partial class RuneshapeViewModel : ObservableObject
 
     public string PinLabel => IsPinned ? "고정 ON" : "고정";
 
+    partial void OnSlotCountIndexChanged(int value)
+    {
+        UpdatePositions();
+        OnRuneSelectionChanged();
+    }
+    partial void OnInscribedRuneIndexChanged(int value) => OnRuneSelectionChanged();
+    partial void OnInscribedPositionChanged(int value) => OnRuneSelectionChanged();
     partial void OnSearchTextChanged(string value) => Refresh();
     partial void OnAllowOneMissingChanged(bool value)
     {
@@ -172,6 +201,7 @@ public sealed partial class RuneshapeViewModel : ObservableObject
         _suppressRefresh = true;
         foreach (var rune in Runes)
             rune.IsSelected = false;
+        ClearRemnant();
         AllowOneMissing = false;
         OnlyCraftable = false;
 
@@ -207,8 +237,28 @@ public sealed partial class RuneshapeViewModel : ObservableObject
             tab.IsSelected = tab.Name == _selectedCategory;
         foreach (var rune in Runes)
             rune.IsSelected = false;
+        ClearRemnant();
         _suppressRefresh = false;
         Refresh();
+    }
+
+    private void ClearRemnant()
+    {
+        InscribedPosition = 0;
+        InscribedRuneIndex = 0;
+        SlotCountIndex = 0;
+    }
+
+    /// <summary>자리 목록을 슬롯 수에 맞춘다. 목록을 통째로 바꾸면 고른 자리가 풀리므로 끝에서만 늘리고 줄인다.</summary>
+    private void UpdatePositions()
+    {
+        int count = SlotCount > 0 ? SlotCount : MaxSlots;
+        if (InscribedPosition > count)
+            InscribedPosition = 0;
+        while (InscribedPositions.Count > count + 1)
+            InscribedPositions.RemoveAt(InscribedPositions.Count - 1);
+        while (InscribedPositions.Count < count + 1)
+            InscribedPositions.Add($"{InscribedPositions.Count}번째");
     }
 
     private void SelectCategory(string category)
@@ -237,7 +287,7 @@ public sealed partial class RuneshapeViewModel : ObservableObject
         }
     }
 
-    /// <summary>룬을 직접 고르면 전체 목록에서 찾는다.</summary>
+    /// <summary>룬이나 유적 조건을 직접 고르면 전체 목록에서 찾는다.</summary>
     private void OnRuneSelectionChanged()
     {
         if (!_suppressRefresh && OnlyOnScreen)
@@ -272,10 +322,14 @@ public sealed partial class RuneshapeViewModel : ObservableObject
             filtered = _catalog.Filter(SearchText, _selectedCategory, selected, OnlyCraftable);
         }
 
+        var inscribed = HasInscribedRune ? InscribedRunes[InscribedRuneIndex] : null;
+        if (SlotCount > 0 || inscribed is not null)
+            filtered = filtered.Where(r => r.FitsRemnant(SlotCount, inscribed?.Id, InscribedPosition)).ToList();
+
         if (OnlyOnScreen)
             filtered = filtered.Where(_onScreen.Contains).ToList();
 
-        var rows = filtered.Select(rec => BuildRow(rec, selected, showMissingBadge)).ToList();
+        var rows = filtered.Select(rec => BuildRow(rec, selected, inscribed?.Id, showMissingBadge)).ToList();
         if (showMissingBadge)
         {
             rows = SortByPrice
@@ -293,20 +347,23 @@ public sealed partial class RuneshapeViewModel : ObservableObject
 
         var screenNote = OnlyOnScreen ? " · 화면" : "";
         var selectedNote = selected.Count > 0 ? $" · 선택 룬 {selected.Count}개" : "";
+        var remnantNote = (SlotCount > 0 ? $" · {SlotCount}칸 유적" : "")
+            + (inscribed is null ? "" : $" · {inscribed.Name}" + (InscribedPosition > 0 ? $" {InscribedPosition}번째" : ""));
         var priceNote = _prices is not null && SortByPrice ? " · 시세순" : "";
-        SummaryText = $"조합 {rows.Count}개{screenNote}{selectedNote}{priceNote}";
+        SummaryText = $"조합 {rows.Count}개{screenNote}{remnantNote}{selectedNote}{priceNote}";
     }
 
     private static int CountMissing(RuneshapeRecipe rec, HashSet<string> selected) =>
         rec.Runes.Count(id => !selected.Contains(id));
 
-    private RuneshapeRecipeRow BuildRow(RuneshapeRecipe rec, HashSet<string> selected, bool showMissingBadge)
+    private RuneshapeRecipeRow BuildRow(RuneshapeRecipe rec, HashSet<string> selected, string? inscribed, bool showMissingBadge)
     {
         bool dimUnmatched = selected.Count > 0 && showMissingBadge;
-        var badges = rec.Runes.Select(id =>
+        var badges = rec.Runes.Select((id, i) =>
         {
             var rune = _catalog.RuneById.GetValueOrDefault(id);
-            bool hit = selected.Contains(id);
+            bool hit = selected.Contains(id)
+                || (id == inscribed && (InscribedPosition == 0 || InscribedPosition == i + 1));
             return new RecipeRuneBadge(
                 id,
                 rune?.Name ?? id,

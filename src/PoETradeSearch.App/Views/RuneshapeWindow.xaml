@@ -58,7 +58,7 @@
                         </ToggleButton.Template>
                     </ToggleButton>
                     <Button DockPanel.Dock="Right" Margin="0,0,6,0" Padding="8,3" FontSize="11.5" Content="초기화"
-                            Command="{Binding ClearFiltersCommand}" ToolTip="검색어와 선택한 룬 초기화" Focusable="False" />
+                            Command="{Binding ClearFiltersCommand}" ToolTip="검색어, 유적 조건, 선택한 룬 초기화" Focusable="False" />
 
                     <Image DockPanel.Dock="Left" Source="/Assets/app.png" Width="22" Height="22" Margin="0,0,9,0"
                            VerticalAlignment="Center" RenderOptions.BitmapScalingMode="HighQuality" />
@@ -163,6 +163,46 @@
                         </DataTemplate>
                     </ItemsControl.ItemTemplate>
                 </ItemsControl>
+
+                <!-- 유적 조건: 슬롯 수 + 이미 새겨진 룬과 그 자리 -->
+                <WrapPanel Margin="0,4,0,0" ToolTip="유적에 이미 새겨진 룬이 같은 자리에 있고, 룬 개수가 슬롯 수 이하인 조합만 보여줍니다">
+                    <StackPanel Orientation="Horizontal" Margin="0,0,12,2">
+                        <TextBlock Text="유적 슬롯" FontSize="11.5" Foreground="{StaticResource TextMuted}" VerticalAlignment="Center" Margin="0,0,6,0" />
+                        <ComboBox Width="72" FontSize="11.5" ItemsSource="{Binding SlotCounts}" SelectedIndex="{Binding SlotCountIndex}" />
+                    </StackPanel>
+                    <StackPanel Orientation="Horizontal" Margin="0,0,12,2">
+                        <TextBlock Text="새겨진 룬" FontSize="11.5" Foreground="{StaticResource TextMuted}" VerticalAlignment="Center" Margin="0,0,6,0" />
+                        <ComboBox Width="140" FontSize="11.5" MaxDropDownHeight="320" ItemsSource="{Binding InscribedRunes}"
+                                  SelectedIndex="{Binding InscribedRuneIndex}" TextSearch.TextPath="Name">
+                            <ComboBox.ItemTemplate>
+                                <DataTemplate>
+                                    <StackPanel Orientation="Horizontal">
+                                        <Image Source="{Binding IconUri}" Width="18" Height="18" Margin="0,0,5,0"
+                                               Visibility="{Binding IconUri, Converter={StaticResource NotEmptyToVis}}"
+                                               RenderOptions.BitmapScalingMode="HighQuality" />
+                                        <TextBlock Text="{Binding Name}" VerticalAlignment="Center" />
+                                    </StackPanel>
+                                </DataTemplate>
+                            </ComboBox.ItemTemplate>
+                        </ComboBox>
+                    </StackPanel>
+                    <StackPanel Orientation="Horizontal" Margin="0,0,0,2">
+                        <TextBlock Text="자리" FontSize="11.5" Foreground="{StaticResource TextMuted}" VerticalAlignment="Center" Margin="0,0,6,0" />
+                        <ComboBox Width="78" FontSize="11.5" ItemsSource="{Binding InscribedPositions}"
+                                  SelectedIndex="{Binding InscribedPosition}" IsEnabled="{Binding HasInscribedRune}"
+                                  ToolTip="새겨진 룬이 왼쪽에서 몇 번째 칸에 있는지" ToolTipService.ShowOnDisabled="True">
+                            <ComboBox.Style>
+                                <Style TargetType="ComboBox" BasedOn="{StaticResource {x:Type ComboBox}}">
+                                    <Style.Triggers>
+                                        <Trigger Property="IsEnabled" Value="False">
+                                            <Setter Property="Opacity" Value="0.4" />
+                                        </Trigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </ComboBox.Style>
+                        </ComboBox>
+                    </StackPanel>
+                </WrapPanel>
             </StackPanel>
 
             <!-- 보유 룬 선택 그리드 (실제 게임 아이콘) -->

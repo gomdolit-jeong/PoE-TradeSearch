@@ -19,7 +19,26 @@ public sealed record RuneshapeRecipe(
     IReadOnlyList<string> Runes,
     string Level,
     string LookupName,
-    int Quantity);
+    int Quantity)
+{
+    /// <summary>
+    /// 베리시움 유적에서 고를 수 있는 조합인지 본다. 룬 개수는 슬롯 수 이하여야 하고,
+    /// 유적에 이미 새겨진 룬이 조합의 같은 자리에 있어야 한다.
+    /// </summary>
+    /// <param name="slotCount">유적의 슬롯 수. 0이면 따지지 않는다.</param>
+    /// <param name="inscribedRune">새겨진 룬 id. null이면 따지지 않는다.</param>
+    /// <param name="position">새겨진 룬의 자리(왼쪽부터 1). 0이면 어느 자리든 맞는 것으로 본다.</param>
+    public bool FitsRemnant(int slotCount, string? inscribedRune, int position)
+    {
+        if (slotCount > 0 && Runes.Count > slotCount)
+            return false;
+        if (inscribedRune is null)
+            return true;
+        return position > 0
+            ? position <= Runes.Count && Runes[position - 1] == inscribedRune
+            : Runes.Contains(inscribedRune);
+    }
+}
 
 /// <summary>
 /// PoE2 룬형태 조합(Runeshape Combinations) 내장 목록.

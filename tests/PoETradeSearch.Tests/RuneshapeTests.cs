@@ -206,6 +206,53 @@ public class RuneshapeTests
         Assert.All(craftable, r => Assert.All(r.Runes, id => Assert.Equal("RemnantRareRunePower", id)));
     }
 
+    [Theory]
+    [InlineData(0, null, 0, true)]
+    [InlineData(3, "RemnantRuneFire", 2, true)]
+    [InlineData(5, "RemnantRuneFire", 2, true)]   // 룬이 슬롯보다 적은 조합도 된다
+    [InlineData(2, "RemnantRuneFire", 2, false)]  // 슬롯보다 긴 조합은 안 된다
+    [InlineData(3, "RemnantRuneFire", 1, false)]  // 룬은 있지만 자리가 다르다
+    [InlineData(5, "RemnantRuneFire", 4, false)]  // 조합 길이를 넘는 자리
+    [InlineData(3, "RemnantRuneFire", 0, true)]   // 자리를 모르면 들어 있기만 하면 된다
+    [InlineData(3, "RemnantRuneMoon", 0, false)]
+    public void Recipe_fits_remnant_by_slot_count_and_inscribed_rune_position(int slots, string? rune, int position, bool expected)
+    {
+        var recipe = new RuneshapeRecipe("보상", "기타", ["RemnantRuneCold", "RemnantRuneFire", "RemnantRuneStone"], "", "보상", 1);
+        Assert.Equal(expected, recipe.FitsRemnant(slots, rune, position));
+    }
+
+    [Fact]
+    public void Remnant_filter_searches_the_whole_catalog_and_resets()
+    {
+        var scan = new RuneshapeScanResult([new([new("RemnantRuneCelestial", 0.9)], [Recipe("고유 투구")])]);
+        var vm = new RuneshapeViewModel(RuneshapeCatalog.BuiltIn, CurrencyCatalog.Empty, initialScan: scan);
+
+        vm.SlotCountIndex = 1; // 2칸
+        vm.InscribedRuneIndex = vm.InscribedRunes.ToList().FindIndex(r => r.Id == "RemnantRuneAdaptive");
+        vm.InscribedPosition = 1;
+        Assert.False(vm.OnlyOnScreen);
+        Assert.Contains(vm.Recipes, r => r.Reward == "제왕의 오브");              // 적응형 → 달
+        Assert.DoesNotContain(vm.Recipes, r => r.Reward == "방어구 장인의 고철 x4"); // 달 → 적응형
+        Assert.All(vm.Recipes, r =>
+        {
+            Assert.Equal(2, r.Recipe.Runes.Count);
+            Assert.Equal([true, false], r.RuneBadges.Select(b => b.IsMatched));
+        });
+        Assert.Contains("2칸 유적 · 적응형 룬 1번째", vm.SummaryText);
+
+        // 슬롯을 줄여 고른 자리가 없어지면 자리만 '모름'으로 돌아간다.
+        vm.SlotCountIndex = 4; // 5칸
+        vm.InscribedPosition = 5;
+        vm.SlotCountIndex = 2; // 3칸
+        Assert.Equal(0, vm.InscribedPosition);
+        Assert.Equal(["모름", "1번째", "2번째", "3번째"], vm.InscribedPositions);
+
+        vm.ClearFiltersCommand.Execute(null);
+        Assert.False(vm.HasInscribedRune);
+        Assert.Equal(11, vm.InscribedPositions.Count);
+        Assert.Equal(RuneshapeCatalog.BuiltIn.Recipes.Count, vm.Recipes.Count);
+    }
+
     [Fact]
     public async Task ViewModel_attaches_poe2_exchange_prices_and_sorts_by_value()
     {
