@@ -1,6 +1,5 @@
 using PoETradeSearch.Core.Parsing;
 using PoETradeSearch.Core.Trade;
-using Xunit;
 
 namespace PoETradeSearch.Tests;
 

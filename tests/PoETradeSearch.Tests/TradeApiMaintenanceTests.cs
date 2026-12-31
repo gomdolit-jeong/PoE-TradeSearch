@@ -2,7 +2,6 @@ using System.Net;
 using System.Text;
 using System.Text.Json.Nodes;
 using PoETradeSearch.Core.Trade;
-using Xunit;
 
 namespace PoETradeSearch.Tests;
 

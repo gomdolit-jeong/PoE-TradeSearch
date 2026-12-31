@@ -1,5 +1,4 @@
 using System.Collections.ObjectModel;
-using System.ComponentModel;
 using System.Windows.Media;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -144,13 +143,12 @@ public sealed partial class SearchViewModel : ObservableObject
         // 기억 가닥: 거래소 필터는 PoE1에만 있다. 기본은 꺼 두고 값만 채운다.
         ShowMemoryStrands = item.MemoryStrands is not null && item.Game == GameVersion.Poe1;
         MemoryStrandsMinText = item.MemoryStrands?.ToString() ?? "";
-        // 옵션 개수(6모드/8모드): 경로석·지도·서판에서 보인다. PoE2 희귀 경로석은 기본으로 켠다.
+        // 옵션 개수(6모드/8모드): 경로석·지도·서판에서 보인다. 기본은 꺼 두고 값만 채운다.
         var category = ItemCategories.For(item);
         ShowModCount = item.Rarity is ItemRarity.Rare or ItemRarity.Magic or ItemRarity.Normal
                        && category is "map.waystone" or "map" or "map.tablet";
-        ModCountOn = defaults.AffixCountMin is not null || defaults.AffixCountMax is not null;
-        ModCountMinText = (defaults.AffixCountMin ?? item.AffixCount)?.ToString() ?? "";
-        ModCountMaxText = (defaults.AffixCountMax ?? item.AffixCount)?.ToString() ?? "";
+        ModCountMinText = item.AffixCount?.ToString() ?? "";
+        ModCountMaxText = item.AffixCount?.ToString() ?? "";
 
         // 홈
         // PoE2 홈은 룬 홈이라 색과 연결이 없다. 개수만 검색한다.

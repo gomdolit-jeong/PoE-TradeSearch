@@ -83,7 +83,7 @@ public static partial class ItemTextParser
             if (TryParseTempleRooms(section, item, ref templeSeen))
                 continue;
 
-            if (TryParseFlagSection(section, item, strings))
+            if (TryParseFlagSection(section, item))
                 continue;
 
             if (TryParseMercenary(section, item, strings, ref mercenarySeen))
@@ -442,7 +442,7 @@ public static partial class ItemTextParser
     private static bool IsBareHeader(string line) => line.EndsWith(':') && !line.StartsWith('"');
 
     /// <summary>"타락" 이나 "결합된 아이템" 같은 표시 말만 있는 구역.</summary>
-    private static bool TryParseFlagSection(List<string> section, ParsedItem item, ClientStrings strings)
+    private static bool TryParseFlagSection(List<string> section, ParsedItem item)
     {
         var data = GameData.Current;
         bool allFlags = section.All(l => data.FlagByText(l) is not null || data.InfluenceByText(l) is not null);

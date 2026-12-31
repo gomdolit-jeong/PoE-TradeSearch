@@ -1,7 +1,6 @@
 using System.Text.Json.Nodes;
 using PoETradeSearch.App.Services;
 using PoETradeSearch.App.ViewModels;
-using PoETradeSearch.Core.Data;
 using PoETradeSearch.Core.Trade;
 
 namespace PoETradeSearch.Tests;

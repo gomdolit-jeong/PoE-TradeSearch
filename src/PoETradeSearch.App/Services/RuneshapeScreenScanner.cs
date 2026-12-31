@@ -17,7 +17,6 @@ public sealed record RuneshapeScanResult(
     IReadOnlyList<IReadOnlyList<ScannedRuneTile>> Rows)
 {
     public static RuneshapeScanResult Empty { get; } = new([], [], []);
-    public bool FoundAny => ActiveRunes.Count > 0 || InactiveRunes.Count > 0;
 }
 
 /// <summary>

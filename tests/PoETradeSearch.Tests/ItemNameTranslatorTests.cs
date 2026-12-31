@@ -1,6 +1,5 @@
 using System.Text.Json.Nodes;
 using PoETradeSearch.Core.Trade;
-using Xunit;
 
 namespace PoETradeSearch.Tests;
 

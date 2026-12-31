@@ -1,4 +1,3 @@
-using System.Text.Json.Nodes;
 using PoETradeSearch.Core.Parsing;
 using PoETradeSearch.Core.Trade;
 
