@@ -125,9 +125,6 @@ public sealed class ParsedItem
     /// <summary>"분열된 아이템" 줄: 옵션이 하나 이상 분열되어 바꿀 수 없다.</summary>
     public bool FracturedItem { get => HasFlag(FlagIds.Fractured); set => SetFlag(FlagIds.Fractured, value); }
 
-    public bool SearingExarch { get => HasFlag(FlagIds.Searing); set => SetFlag(FlagIds.Searing, value); }
-    public bool EaterOfWorlds { get => HasFlag(FlagIds.Tangled); set => SetFlag(FlagIds.Tangled, value); }
-
     public bool HasFlag(string id) => Flags.Contains(id);
 
     public void SetFlag(string id, bool on)

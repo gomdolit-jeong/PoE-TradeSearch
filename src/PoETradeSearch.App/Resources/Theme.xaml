@@ -14,9 +14,7 @@
     <SolidColorBrush x:Key="Text" Color="#E6DFD0" />
     <SolidColorBrush x:Key="TextMuted" Color="#8C8472" />
     <SolidColorBrush x:Key="TextFaint" Color="#5C5546" />
-    <SolidColorBrush x:Key="ModBlue" Color="#8888FF" />
     <SolidColorBrush x:Key="ModCrafted" Color="#B4B4FF" />
-    <SolidColorBrush x:Key="ModFractured" Color="#A29162" />
     <SolidColorBrush x:Key="Price" Color="#F2C14E" />
     <SolidColorBrush x:Key="Danger" Color="#D2504B" />
     <SolidColorBrush x:Key="Online" Color="#5FBF6A" />

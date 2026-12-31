@@ -32,15 +32,6 @@ public static class RuneshapeScreenScanner
 
     private static readonly Lazy<IReadOnlyList<(string Id, double[] Vector)>> TemplatesLazy = new(LoadTemplates);
 
-    /// <summary>현재 앞에 있는 PoE2 창(클라이언트 영역)의 왼쪽 룬형태 패널을 캡처해 룬을 인식한다.</summary>
-    public static RuneshapeScanResult ScanForegroundWindow()
-    {
-        var hwnd = NativeMethods.GetForegroundWindow();
-        if (hwnd == IntPtr.Zero)
-            return RuneshapeScanResult.Empty;
-        return ScanWindow(hwnd);
-    }
-
     public static RuneshapeScanResult ScanWindow(IntPtr hwnd)
     {
         if (!NativeMethods.GetClientRect(hwnd, out var rect))
@@ -172,7 +163,7 @@ public static class RuneshapeScreenScanner
         if (x0 < 0 || y0 < 0 || x0 + size > width || y0 + size > height)
             return false;
 
-        double sumR = 0, sumG = 0, sumB = 0, sumL = 0;
+        double sumR = 0, sumB = 0, sumL = 0;
         int n = size * size;
         for (int y = 0; y < size; y++)
         {
@@ -182,7 +173,6 @@ public static class RuneshapeScreenScanner
                 int i = rowOff + (x0 + x) * 4;
                 byte b = bgra[i], g = bgra[i + 1], r = bgra[i + 2];
                 sumR += r;
-                sumG += g;
                 sumB += b;
                 sumL += (0.299 * r + 0.587 * g + 0.114 * b) / 255.0;
             }

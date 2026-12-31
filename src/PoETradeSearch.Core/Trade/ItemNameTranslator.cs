@@ -322,10 +322,12 @@ public sealed class TranslatingSearchApi(ITradeSearchApi inner, ItemNameTranslat
 public sealed class FallbackSearchApi(ITradeSearchApi primary, Func<Task<ITradeSearchApi>> fallback, Action? onFallback = null)
     : ITradeSearchApi
 {
+    private readonly ITradeSearchApi _primary = primary;
+
     /// <summary>지금 쓰는 API: 처음에는 카카오, 바뀐 뒤에는 글로벌.</summary>
     public ITradeSearchApi Active { get; private set; } = primary;
 
-    public bool FellBack => !ReferenceEquals(Active, primary);
+    public bool FellBack => !ReferenceEquals(Active, _primary);
 
     public TradeServer Server => Active.Server;
 
@@ -344,7 +346,7 @@ public sealed class FallbackSearchApi(ITradeSearchApi primary, Func<Task<ITradeS
             return await Active.SearchAsync(league, body, ct);
         try
         {
-            return await primary.SearchAsync(league, body, ct);
+            return await _primary.SearchAsync(league, body, ct);
         }
         catch (Exception ex) when (IsServerDown(ex, ct))
         {

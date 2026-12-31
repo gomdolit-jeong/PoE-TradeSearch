@@ -73,7 +73,6 @@ public sealed class TradeQueryOptions
     public bool FracturedItem { get => RequiredFlags.Contains(FlagIds.Fractured); set => SetFlag(FlagIds.Fractured, value); }
     public bool Synthesised { get => RequiredFlags.Contains(FlagIds.Synthesised); set => SetFlag(FlagIds.Synthesised, value); }
     public bool SearingExarch { get => RequiredFlags.Contains(FlagIds.Searing); set => SetFlag(FlagIds.Searing, value); }
-    public bool EaterOfWorlds { get => RequiredFlags.Contains(FlagIds.Tangled); set => SetFlag(FlagIds.Tangled, value); }
 
     private void SetFlag(string id, bool on)
     {

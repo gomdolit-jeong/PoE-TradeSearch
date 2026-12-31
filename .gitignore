@@ -426,4 +426,4 @@ FodyWeavers.xsd
 #*.lscache
 
 # Single-file exe output (dotnet publish -o publish)
-publish/
+# (publish/ is already ignored above)

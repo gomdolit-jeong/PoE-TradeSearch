@@ -73,7 +73,7 @@ public class ExchangePriceTests
         """;
 
     [Fact]
-    public void Faustus_item_shows_its_price_instead_of_searching_the_trade_site()
+    public async Task Faustus_item_shows_its_price_instead_of_searching_the_trade_site()
     {
         var vm = Create(DivineOrb, Prices);
         Assert.True(vm.IsExchangeItem);
@@ -81,7 +81,7 @@ public class ExchangePriceTests
         Assert.Equal("약 171 카오스", vm.ExchangePriceText);
         Assert.Equal("7일 변화 -3%", vm.ExchangeChangeText);
         Assert.Equal("", vm.ExchangeDivineText); // 가격을 되풀이할 뿐이라
-        vm.SearchAsync().GetAwaiter().GetResult(); // 검색했다면 NoApi가 예외를 던진다
+        await vm.SearchAsync(); // 검색했다면 NoApi가 예외를 던진다
         Assert.Empty(vm.Results);
     }
 

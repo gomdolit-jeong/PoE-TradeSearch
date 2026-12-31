@@ -233,7 +233,6 @@ public sealed partial class SearchViewModel : ObservableObject
     }
 
     /// <summary>리그를 바꾸고 그 리그에서 다시 찾는다(파우스트 아이템은 그 리그 시세를 다시 보여준다).</summary>
-    [RelayCommand]
     public async Task ChangeLeagueAsync(League league)
     {
         if (league.Id == _league)

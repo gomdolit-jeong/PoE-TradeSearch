@@ -21,8 +21,6 @@ public sealed record TradeServer(string Id, string DisplayName, string BaseUrl, 
     public static TradeServer For(ClientLanguage language, GameVersion game) =>
         All.First(s => s.Language == language && s.Game == game);
 
-    public static TradeServer ForLanguage(ClientLanguage language) => For(language, GameVersion.Poe1);
-
     public static TradeServer FromId(string? id) => All.FirstOrDefault(s => s.Id == id) ?? Kakao;
 
     /// <summary>검색 창 머리에 붙이는 짧은 이름: "카카오", "PoE2 카카오".</summary>

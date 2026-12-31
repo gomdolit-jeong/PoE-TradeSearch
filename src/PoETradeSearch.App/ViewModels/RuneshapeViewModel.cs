@@ -156,9 +156,6 @@ public sealed partial class RuneshapeViewModel : ObservableObject
     partial void OnSortByPriceChanged(bool value) => Refresh();
 
     [RelayCommand]
-    private void TogglePin() => IsPinned = !IsPinned;
-
-    [RelayCommand]
     private void Rescan()
     {
         if (_rescan is null)

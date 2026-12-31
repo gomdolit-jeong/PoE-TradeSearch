@@ -465,12 +465,6 @@ public static partial class ItemTextParser
         return m.Success && m.Groups["key"].Value.Trim() == key && !ModSuffixRegex().IsMatch(line);
     }
 
-    private static bool IsKeyValueSection(List<string> section)
-    {
-        // "요구 사항:" 머리 줄은 값이 비어 있다. 그 밖에는 모두 "이름: 값"이어야 한다.
-        return section.All(l => KeyValueRegex().IsMatch(l) && !ModSuffixRegex().IsMatch(l));
-    }
-
     private static void ParseKeyValue(string line, ParsedItem item, ClientStrings strings, ref bool pastItemLevel)
     {
         var m = KeyValueRegex().Match(line);

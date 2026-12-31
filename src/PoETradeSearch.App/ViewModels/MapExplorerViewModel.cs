@@ -18,7 +18,6 @@ public sealed record Choice<T>(T Value, string Text)
     public override string ToString() => Text;
 }
 
-/// <summary>지도 머리 줄 최소값 입력 칸 하나("아틀라스 획득물 ≥ 80").</summary>
 /// <summary>판매자 찾기의 영향 선택지 하나(쉐이퍼, 엘더, 정복자, 태초자).</summary>
 public sealed partial class MapImplicitChoiceRow : ObservableObject
 {
