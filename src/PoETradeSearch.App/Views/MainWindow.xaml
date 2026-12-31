@@ -131,8 +131,6 @@
                              GotKeyboardFocus="RuneshapeHotkeyBox_GotKeyboardFocus" LostKeyboardFocus="RuneshapeHotkeyBox_LostKeyboardFocus"
                              PreviewKeyDown="RuneshapeHotkeyBox_PreviewKeyDown" />
                     <Button Content="기본값" Margin="8,0,0,0" Padding="10,4" Click="RuneshapeHotkeyResetButton_Click" />
-                    <Button Content="열기" Margin="6,0,0,0" Padding="10,4" Command="{Binding OpenRuneshapeCommand}"
-                            ToolTip="PoE2 룬형태 조합 창을 지금 열기" />
                     <TextBlock x:Name="RuneshapeHotkeyHintText" Style="{StaticResource SettingHint}" Text="PoE2 전용" />
                 </StackPanel>
 

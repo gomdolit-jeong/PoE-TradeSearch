@@ -647,9 +647,6 @@ public sealed partial class MainViewModel : ObservableObject
     public bool ShouldHandleRuneshapeHotkey() =>
         ShouldActivateRuneshapeHotkey(ForegroundInfo.Current().Game, isRuneshapeWindowOpen: false);
 
-    [RelayCommand]
-    public void OpenRuneshape() => OpenRuneshapeWithScan(null, null);
-
     public void OpenRuneshapeFromGame(IntPtr gameHwnd)
     {
         RuneshapeScanResult? scan = null;
