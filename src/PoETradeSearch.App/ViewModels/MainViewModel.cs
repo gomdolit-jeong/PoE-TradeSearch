@@ -88,6 +88,9 @@ public sealed partial class MainViewModel : ObservableObject
     /// <summary>지도 탐색기 창을 열어야 한다.</summary>
     public event Action<MapExplorerViewModel>? MapExplorerRequested;
 
+    /// <summary>PoE2 룬형태 조합 오버레이 창을 열어야 한다.</summary>
+    public event Action<RuneshapeViewModel>? RuneshapeRequested;
+
     /// <summary>거래소 로그인 창을 열어야 한다.</summary>
     public event Action<ClientLanguage>? LoginRequested;
 
@@ -152,6 +155,7 @@ public sealed partial class MainViewModel : ObservableObject
     // ---------------- 상태 ----------------
 
     [ObservableProperty] [NotifyPropertyChangedFor(nameof(OverlayText))] private string _hotkeyText = "";
+    [ObservableProperty] [NotifyPropertyChangedFor(nameof(OverlayText))] private string _runeshapeHotkeyText = "";
     [ObservableProperty] private string _statusText = "준비 중...";
     [ObservableProperty] private string _statsText = "거래소 데이터 불러오는 중...";
     [ObservableProperty] private Brush _statsBrush = Palette.TextFaint;
@@ -161,8 +165,10 @@ public sealed partial class MainViewModel : ObservableObject
     public string DataNote { get; }
     public bool HasDataNote => DataNote.Length > 0;
 
-    /// <summary>화면 위 작은 "실행 중" 표시의 글자.</summary>
-    public string OverlayText => $"PoE 검색기 실행 중 · {HotkeyText}";
+    /// <summary>화면 위 작은 "실행 중" 표시의 글자(검색·룬 조합 단축키를 함께 보여준다).</summary>
+    public string OverlayText => string.IsNullOrEmpty(RuneshapeHotkeyText)
+        ? $"PoE 검색기 실행 중 · {HotkeyText}"
+        : $"PoE 검색기 실행 중 · 검색 {HotkeyText} · 룬 {RuneshapeHotkeyText}";
 
     // ---------------- 거래소 로그인 ----------------
 
@@ -615,6 +621,26 @@ public sealed partial class MainViewModel : ObservableObject
             LeagueChanged = OnMapLeagueChanged,
         };
         MapExplorerRequested?.Invoke(vm);
+    }
+
+    // ---------------- 룬형태 조합 (PoE2) ----------------
+
+    public bool ShouldHandleRuneshapeHotkey() => !OnlyInGame || ForegroundInfo.Current().IsGame;
+
+    [RelayCommand]
+    public void OpenRuneshape()
+    {
+        var poe2League = SelectedServer.Game == GameVersion.Poe2 && SelectedLeague is not null
+            ? SelectedLeague.Id
+            : Settings.Poe2League;
+        Task<ExchangePrices>? rates = !string.IsNullOrWhiteSpace(poe2League)
+            ? _exchangePrices.GetAsync(GameVersion.Poe2, poe2League)
+            : null;
+        var currencies = CurrenciesFor(TradeServer.Kakao2);
+        var hint = string.IsNullOrEmpty(RuneshapeHotkeyText)
+            ? "Esc 닫기 · 고정 ON 시 바깥 클릭 유지"
+            : $"{RuneshapeHotkeyText} 토글 · Esc 닫기 · 고정 ON 시 유지";
+        RuneshapeRequested?.Invoke(new RuneshapeViewModel(RuneshapeCatalog.BuiltIn, currencies, rates, hint));
     }
 
     /// <summary>지도 탐색기에서 서버를 바꿨다: 메인 창 서버도 바꾸고, 그 서버에서 저장해 둔 리그를 고른다.</summary>

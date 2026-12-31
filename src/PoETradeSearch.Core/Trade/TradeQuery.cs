@@ -141,7 +141,6 @@ public sealed class TradeQueryOptions
         // 미확인 마법 서판에는 접두·접미사가 없어 복사한 이름이 그대로 거래소 베이스다.
         bool unidentifiedTablet = item.Rarity == ItemRarity.Magic && item.Unidentified
             && item.BaseType is not null && ItemCategories.For(item) == "map.tablet";
-        bool waystoneModCount = IsModCountDefault(item);
         var options = new TradeQueryOptions
         {
             Item = item,
@@ -158,8 +157,6 @@ public sealed class TradeQueryOptions
             ItemLevelMin = ModDefaults.ClusterItemLevelMin(item),
             GemLevelMin = gem ? item.GemLevel : null,
             QualityMin = gem && item.Quality > 0 ? item.Quality : null,
-            AffixCountMin = waystoneModCount ? item.AffixCount : null,
-            AffixCountMax = waystoneModCount ? item.AffixCount : null,
             TransfiguredGem = gem ? gems?.FindTransfigured(item.BaseType) : null,
             UniqueName = item.Rarity == ItemRarity.Unique ? gems?.FindUniqueName(item.Name) : null,
             MercenaryWarrant = gems?.FindMercenaryWarrant(item.MercenaryBuild),
@@ -175,12 +172,6 @@ public sealed class TradeQueryOptions
     // 분열된 옵션이 있으면 그 옵션을 분열 옵션(fractured.stat_...)으로 따로 찾는다.
     // 그것만으로 분열된 아이템으로 좁혀지므로 "분열된 아이템만"은 기본으로 켜지 않는다.
     private static bool HasFracturedMod(ParsedItem item) => item.Mods.Any(m => m.Type == ModType.Fractured);
-
-    /// <summary>
-    /// PoE2 희귀 경로석은 개별 전투 옵션 대신 등급(베이스)과 모드 수(6모드·8모드)로 시세를 본다.
-    /// </summary>
-    public static bool IsModCountDefault(ParsedItem item) =>
-        item.Rarity == ItemRarity.Rare && item.AffixCount is > 0 && ItemCategories.For(item) == "map.waystone";
 
     // 희귀 지도는 보통 "지도" 분류로만 찾지만 "쉐이퍼 수호자 지도"는 거래소에서 따로 된 베이스다.
     // PoE2 경로석은 등급이 베이스 이름에 있어서("경로석 (15등급)") 희귀도 늘 베이스로 찾는다.

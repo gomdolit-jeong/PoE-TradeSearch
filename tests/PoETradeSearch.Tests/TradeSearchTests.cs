@@ -314,6 +314,49 @@ public class RateLimiterTests
     {
         Assert.Equal(TimeSpan.FromSeconds(expectedSeconds), RateLimiter.ComputeBlock(limits, state));
     }
+
+    [Fact]
+    public async Task Sliding_window_waits_only_until_oldest_request_expires()
+    {
+        var now = new DateTimeOffset(2026, 12, 31, 0, 0, 0, TimeSpan.Zero);
+        var limiter = new RateLimiter(() => now);
+
+        // 10초에 5회 제한: 0, 2, 4, 6, 8초에 5번 요청하면 0초 요청은 10초에 만료되므로 대기는 ~2.5초(10초 아님).
+        for (int i = 1; i <= 5; i++)
+        {
+            using var res = new HttpResponseMessage(System.Net.HttpStatusCode.OK);
+            res.Headers.Add("X-Rate-Limit-Rules", "Account");
+            res.Headers.Add("X-Rate-Limit-Account", "5:10:60");
+            res.Headers.Add("X-Rate-Limit-Account-State", $"{i}:10:0");
+            limiter.Update("search", res.StatusCode, res.Headers);
+            if (i < 5)
+                now = now.AddSeconds(2);
+        }
+
+        // 2.5초는 MaxSilentWait(6초) 이내지만, 3초 뒤에는 즉시 통과해야 한다.
+        now = now.AddSeconds(3);
+        await limiter.WaitAsync("search");
+    }
+
+    [Fact]
+    public async Task Sliding_window_still_throws_when_real_wait_exceeds_silent_limit()
+    {
+        var now = new DateTimeOffset(2026, 12, 31, 0, 0, 0, TimeSpan.Zero);
+        var limiter = new RateLimiter(() => now);
+
+        // 1초 안에 5번을 몰아치면 다음 자리는 ~9.5초 뒤라 RateLimitedException이 발생한다.
+        for (int i = 1; i <= 5; i++)
+        {
+            using var res = new HttpResponseMessage(System.Net.HttpStatusCode.OK);
+            res.Headers.Add("X-Rate-Limit-Rules", "Account");
+            res.Headers.Add("X-Rate-Limit-Account", "5:10:60");
+            res.Headers.Add("X-Rate-Limit-Account-State", $"{i}:10:0");
+            limiter.Update("search", res.StatusCode, res.Headers);
+        }
+
+        var ex = await Assert.ThrowsAsync<RateLimitedException>(() => limiter.WaitAsync("search"));
+        Assert.InRange(ex.Wait.TotalSeconds, 9.5, 10.5);
+    }
 }
 
 public class TradeListingTests

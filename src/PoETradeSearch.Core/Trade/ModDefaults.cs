@@ -92,11 +92,6 @@ public static class ModDefaults
         if (item.Rarity == ItemRarity.Unique)
             return IsVariantStat(match.Stat) || !match.Stat.Text.Contains('#') || match.Source.Any(m => m.Mutated);
 
-        // PoE2 희귀 경로석은 개별 전투 옵션 대신 옵션 개수(6모드·8모드)로 시세를 본다.
-        // 고정 옵션은 유지하고 일반 접두·접미 옵션은 기본으로 끈다.
-        if (TradeQueryOptions.IsModCountDefault(item))
-            return type == ModType.Implicit;
-
         // 희귀/마법/일반: 아이템이 굴린 옵션과 베이스 고정 옵션. 고정 옵션은 베이스마다 달라서
         // (톱니바퀴 반지처럼) 분류로 검색할 때 빠지면 엉뚱하게 싼 매물과 비교된다.
         // 제작 옵션은 끈다(사는 사람이 작업대로 붙일 수 있음). PoE2 룬 옵션도 홈에 룬을 박아 바꿀 수 있어서 끈다.

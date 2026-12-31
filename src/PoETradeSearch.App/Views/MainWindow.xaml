@@ -103,12 +103,13 @@
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
                 </Grid.RowDefinitions>
 
                 <TextBlock Grid.Row="0" Grid.ColumnSpan="2" Text="설정" Style="{StaticResource Caption}" />
 
                 <!-- 단축키: 칸을 누르고 조합을 누른다(키 입력은 창 코드가 받는다) -->
-                <TextBlock Grid.Row="1" Text="단축키" Style="{StaticResource SettingLabel}" />
+                <TextBlock Grid.Row="1" Text="검색 키" Style="{StaticResource SettingLabel}" />
                 <StackPanel Grid.Row="1" Grid.Column="1" Orientation="Horizontal" Margin="0,0,0,10">
                     <TextBox x:Name="HotkeyBox" Width="160" IsReadOnly="True" FontWeight="SemiBold" Cursor="Hand"
                              Foreground="{StaticResource GoldBright}" IsReadOnlyCaretVisible="False"
@@ -116,17 +117,31 @@
                              GotKeyboardFocus="HotkeyBox_GotKeyboardFocus" LostKeyboardFocus="HotkeyBox_LostKeyboardFocus"
                              PreviewKeyDown="HotkeyBox_PreviewKeyDown" />
                     <Button Content="기본값" Margin="8,0,0,0" Padding="10,4" Click="HotkeyResetButton_Click" />
-                    <TextBlock x:Name="HotkeyHintText" Style="{StaticResource SettingHint}" Text="클릭 후 키 조합 입력" />
+                    <TextBlock x:Name="HotkeyHintText" Style="{StaticResource SettingHint}" Text="아이템 시세 검색" />
                 </StackPanel>
 
-                <TextBlock Grid.Row="2" Text="서버" Style="{StaticResource SettingLabel}" />
+                <!-- PoE2 룬형태 조합 오버레이 단축키 -->
+                <TextBlock Grid.Row="2" Text="룬 조합 키" Style="{StaticResource SettingLabel}" />
                 <StackPanel Grid.Row="2" Grid.Column="1" Orientation="Horizontal" Margin="0,0,0,10">
+                    <TextBox x:Name="RuneshapeHotkeyBox" Width="160" IsReadOnly="True" FontWeight="SemiBold" Cursor="Hand"
+                             Foreground="{StaticResource GoldBright}" IsReadOnlyCaretVisible="False"
+                             ToolTip="클릭한 뒤 룬형태 조합 오버레이를 열 키 조합을 누르세요 (예: Ctrl+R)"
+                             GotKeyboardFocus="RuneshapeHotkeyBox_GotKeyboardFocus" LostKeyboardFocus="RuneshapeHotkeyBox_LostKeyboardFocus"
+                             PreviewKeyDown="RuneshapeHotkeyBox_PreviewKeyDown" />
+                    <Button Content="기본값" Margin="8,0,0,0" Padding="10,4" Click="RuneshapeHotkeyResetButton_Click" />
+                    <Button Content="열기" Margin="6,0,0,0" Padding="10,4" Command="{Binding OpenRuneshapeCommand}"
+                            ToolTip="PoE2 룬형태 조합 창을 지금 열기" />
+                    <TextBlock x:Name="RuneshapeHotkeyHintText" Style="{StaticResource SettingHint}" Text="PoE2 룬형태 조합" />
+                </StackPanel>
+
+                <TextBlock Grid.Row="3" Text="서버" Style="{StaticResource SettingLabel}" />
+                <StackPanel Grid.Row="3" Grid.Column="1" Orientation="Horizontal" Margin="0,0,0,10">
                     <ComboBox Width="240" ItemsSource="{Binding Servers}" SelectedItem="{Binding SelectedServer}" />
                     <TextBlock Style="{StaticResource SettingHint}" Text="아이템 언어에 맞춰 자동 전환" />
                 </StackPanel>
 
-                <TextBlock Grid.Row="3" Text="리그" Style="{StaticResource SettingLabel}" />
-                <StackPanel Grid.Row="3" Grid.Column="1" Orientation="Horizontal" Margin="0,0,0,10">
+                <TextBlock Grid.Row="4" Text="리그" Style="{StaticResource SettingLabel}" />
+                <StackPanel Grid.Row="4" Grid.Column="1" Orientation="Horizontal" Margin="0,0,0,10">
                     <ComboBox Width="240" ItemsSource="{Binding Leagues}" SelectedItem="{Binding SelectedLeague}"
                               DisplayMemberPath="Text" MaxDropDownHeight="360" />
                     <TextBlock Style="{StaticResource SettingHint}" Text="{Binding LeagueStatus}" Foreground="{StaticResource TextMuted}"
@@ -134,15 +149,15 @@
                 </StackPanel>
 
                 <!-- 검색 창 글자/창 배율: 큰 화면은 키우고 작은 화면은 줄인다 -->
-                <TextBlock Grid.Row="4" Text="화면 크기" Style="{StaticResource SettingLabel}" />
-                <StackPanel Grid.Row="4" Grid.Column="1" Orientation="Horizontal" Margin="0,0,0,10">
+                <TextBlock Grid.Row="5" Text="화면 크기" Style="{StaticResource SettingLabel}" />
+                <StackPanel Grid.Row="5" Grid.Column="1" Orientation="Horizontal" Margin="0,0,0,10">
                     <ComboBox Width="100" ItemsSource="{Binding ScaleOptions}" SelectedItem="{Binding SelectedScale}" />
                     <TextBlock Style="{StaticResource SettingHint}" Text="검색 창의 글자와 창 크기" />
                 </StackPanel>
 
                 <!-- 거래소 로그인: 비로그인 400 복잡도 제한 완화 (PoE1·PoE2 공통) -->
-                <TextBlock Grid.Row="5" Text="로그인" Style="{StaticResource SettingLabel}" />
-                <StackPanel Grid.Row="5" Grid.Column="1" Orientation="Horizontal" Margin="0,0,0,10">
+                <TextBlock Grid.Row="6" Text="로그인" Style="{StaticResource SettingLabel}" />
+                <StackPanel Grid.Row="6" Grid.Column="1" Orientation="Horizontal" Margin="0,0,0,10">
                     <Ellipse Width="7" Height="7" Fill="{Binding LoginStatusBrush}" Margin="0,1,7,0" VerticalAlignment="Center" />
                     <TextBlock Text="{Binding LoginStatusText}" VerticalAlignment="Center" Margin="0,0,10,0"
                                Foreground="{StaticResource TextMuted}" />
@@ -152,7 +167,7 @@
                             Visibility="{Binding IsCurrentRegionLoggedIn, Converter={StaticResource BoolToVis}}" />
                 </StackPanel>
 
-                <StackPanel Grid.Row="6" Grid.Column="1">
+                <StackPanel Grid.Row="7" Grid.Column="1">
                     <!-- 세 줄 높이를 같게 맞춘다: 버튼이 있는 줄만 높아져 간격이 들쭉날쭉해 보이지 않게 -->
                     <Grid Height="28">
                         <CheckBox Content="PoE 창이 앞에 있을 때만 단축키 동작" IsChecked="{Binding OnlyInGame}" VerticalAlignment="Center" />

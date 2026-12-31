@@ -306,7 +306,7 @@ public class SearchViewModelTests
         """;
 
     [Fact]
-    public void Rare_waystone_defaults_to_mod_count_search_and_counts_hybrid_mod_as_one()
+    public void Rare_waystone_keeps_mods_checked_and_mod_count_off_by_default()
     {
         var item = ItemTextParser.Parse(EightModWaystone);
         // 8개 머리 줄 중 1개가 2줄짜리 복합 옵션이라 줄은 9개지만 모드 수는 8개다.
@@ -321,30 +321,32 @@ public class SearchViewModelTests
         var vm = new SearchViewModel(item, matcher.Match(item), new FakeApi(), CurrencyCatalog.Empty, null, "Conquerors of Wraeclast", "레이클라스트의 정복자들");
 
         Assert.True(vm.ShowModCount);
-        Assert.True(vm.ModCountOn);
+        Assert.False(vm.ModCountOn);
         Assert.Equal("8", vm.ModCountMinText);
         Assert.Equal("8", vm.ModCountMaxText);
         Assert.Contains("8모드", vm.ItemInfoParts);
-        // 개별 전투 옵션은 기본으로 꺼 두고 옵션 개수(8모드)로 바로 검색한다.
-        Assert.All(vm.Mods, r => Assert.False(r.Enabled));
+        // 매칭된 옵션은 기본으로 모두 체크된다.
+        Assert.All(vm.Mods.Where(r => r.IsMatched), r => Assert.True(r.Enabled));
 
-        var query = TradeQueryBuilder.Build(vm.BuildOptions())["query"]!;
-        Assert.Equal("경로석 (15등급)", (string?)query["type"]);
-        Assert.Null(query["filters"]?["type_filters"]);
-        var stat = Assert.Single(query["stats"]![0]!["filters"]!.AsArray());
+        var defaultQuery = TradeQueryBuilder.Build(vm.BuildOptions())["query"]!;
+        Assert.Equal("경로석 (15등급)", (string?)defaultQuery["type"]);
+        Assert.Null(defaultQuery["filters"]?["type_filters"]);
+        Assert.DoesNotContain(defaultQuery["stats"]![0]!["filters"]!.AsArray(),
+            f => (string?)f!["id"] == TradeQueryBuilder.AffixCountStat);
+
+        // 필요할 때 옵션 개수를 수동으로 켜서 8모드/6모드 이상 등으로 검색할 수 있다.
+        vm.AllModsEnabled = false;
+        vm.ModCountOn = true;
+        var stat = Assert.Single(TradeQueryBuilder.Build(vm.BuildOptions())["query"]!["stats"]![0]!["filters"]!.AsArray());
         Assert.Equal(TradeQueryBuilder.AffixCountStat, (string?)stat!["id"]);
         Assert.Equal(8, stat["value"]!["min"]!.GetValue<int>());
         Assert.Equal(8, stat["value"]!["max"]!.GetValue<int>());
 
-        // 6모드 이상(최대 비움)으로 바꿀 수 있고, 끄면 옵션 개수 조건이 빠진다.
         vm.ModCountMinText = "6";
         vm.ModCountMaxText = "";
         var atLeast6 = TradeQueryBuilder.Build(vm.BuildOptions())["query"]!["stats"]![0]!["filters"]![0]!;
         Assert.Equal(6, atLeast6["value"]!["min"]!.GetValue<int>());
         Assert.Null(atLeast6["value"]!["max"]);
-
-        vm.ModCountOn = false;
-        Assert.Empty(TradeQueryBuilder.Build(vm.BuildOptions())["query"]!["stats"]![0]!["filters"]!.AsArray());
     }
 
     [Fact]
@@ -369,8 +371,8 @@ public class SearchViewModelTests
             """);
         Assert.Equal(6, item.AffixCount);
         var defaults = TradeQueryOptions.DefaultsFor(item);
-        Assert.Equal(6, defaults.AffixCountMin);
-        Assert.Equal(6, defaults.AffixCountMax);
+        Assert.Null(defaults.AffixCountMin);
+        Assert.Null(defaults.AffixCountMax);
     }
 
     [Fact]

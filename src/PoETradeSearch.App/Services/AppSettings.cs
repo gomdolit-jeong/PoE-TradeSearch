@@ -8,6 +8,8 @@ public sealed class AppSettings
 {
     public const uint DefaultHotkeyModifiers = 0x0002; // MOD_CONTROL
     public const uint DefaultHotkeyKey = 0x44;         // D
+    public const uint DefaultRuneshapeHotkeyModifiers = 0x0002; // MOD_CONTROL
+    public const uint DefaultRuneshapeHotkeyKey = 0x52;         // R
 
     public string? League { get; set; }
 
@@ -20,6 +22,10 @@ public sealed class AppSettings
     /// <summary>RegisterHotKey 조합키(MOD_ALT/MOD_CONTROL/MOD_SHIFT)와 가상 키 코드.</summary>
     public uint HotkeyModifiers { get; set; } = DefaultHotkeyModifiers;
     public uint HotkeyKey { get; set; } = DefaultHotkeyKey;
+
+    /// <summary>PoE2 룬형태 조합 오버레이 전역 단축키(기본 Ctrl+R).</summary>
+    public uint RuneshapeHotkeyModifiers { get; set; } = DefaultRuneshapeHotkeyModifiers;
+    public uint RuneshapeHotkeyKey { get; set; } = DefaultRuneshapeHotkeyKey;
 
     public bool OnlyInGame { get; set; } = true;
 

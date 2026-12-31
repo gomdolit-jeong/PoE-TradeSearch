@@ -19,7 +19,9 @@ public partial class MainWindow : Window
     private readonly MainViewModel _vm = new(AppSettings.Load());
     private readonly StatusOverlay _overlay;
     private GlobalHotkey? _hotkey;
+    private GlobalHotkey? _runeshapeHotkey;
     private SearchWindow? _searchWindow;
+    private RuneshapeWindow? _runeshapeWindow;
     private MapExplorerWindow? _mapExplorer;
 
     public MainWindow()
@@ -38,6 +40,7 @@ public partial class MainWindow : Window
 
         _vm.SearchRequested += OpenSearchWindow;
         _vm.MapExplorerRequested += OpenMapExplorer;
+        _vm.RuneshapeRequested += OpenRuneshapeWindow;
         _vm.LoginRequested += OpenLoginWindow;
         _vm.ExitRequested += Close;
         _vm.PropertyChanged += Vm_PropertyChanged;
@@ -45,6 +48,7 @@ public partial class MainWindow : Window
         SourceInitialized += (_, _) =>
         {
             RegisterHotkey();
+            RegisterRuneshapeHotkey();
             _foregroundTimer.Tick += (_, _) => CheckForeground();
             _foregroundTimer.Start();
             CheckForeground();
@@ -61,6 +65,7 @@ public partial class MainWindow : Window
             _vm.Stop();
             _foregroundTimer.Stop();
             _hotkey?.Dispose();
+            _runeshapeHotkey?.Dispose();
             Application.Current.Shutdown();
         };
     }
@@ -74,6 +79,7 @@ public partial class MainWindow : Window
                 break;
             case nameof(MainViewModel.SelectedScale):
                 _searchWindow?.ApplyScale(_vm.SelectedScale.Value);
+                _runeshapeWindow?.ApplyScale(_vm.SelectedScale.Value);
                 break;
         }
     }
@@ -153,6 +159,18 @@ public partial class MainWindow : Window
         _searchWindow.Activate();
     }
 
+    /// <summary>룬형태 조합 오버레이 창. 검색 창처럼 커서 옆에 띄운다.</summary>
+    private void OpenRuneshapeWindow(RuneshapeViewModel vm)
+    {
+        _runeshapeWindow?.Close();
+        _runeshapeWindow = new RuneshapeWindow(vm) { Owner = null };
+        _runeshapeWindow.Closed += (s, _) => { if (ReferenceEquals(_runeshapeWindow, s)) _runeshapeWindow = null; };
+        _runeshapeWindow.ApplyScale(_vm.SelectedScale.Value);
+        _runeshapeWindow.PlaceNearCursor();
+        _runeshapeWindow.Show();
+        _runeshapeWindow.Activate();
+    }
+
     /// <summary>지도 탐색기는 하나만 띄운다. 이미 열려 있으면 앞으로 가져온다.</summary>
     private void OpenMapExplorer(MapExplorerViewModel explorer)
     {
@@ -173,6 +191,7 @@ public partial class MainWindow : Window
 
     private AppSettings Settings => _vm.Settings;
     private string HotkeyDescription => HotkeyText.Describe(Settings.HotkeyModifiers, Settings.HotkeyKey);
+    private string RuneshapeHotkeyDescription => HotkeyText.Describe(Settings.RuneshapeHotkeyModifiers, Settings.RuneshapeHotkeyKey);
 
     private bool RegisterHotkey()
     {
@@ -195,6 +214,36 @@ public partial class MainWindow : Window
         }
     }
 
+    private bool RegisterRuneshapeHotkey()
+    {
+        _runeshapeHotkey?.Dispose();
+        _runeshapeHotkey = null;
+        _vm.RuneshapeHotkeyText = RuneshapeHotkeyDescription;
+        RuneshapeHotkeyBox.Text = RuneshapeHotkeyDescription;
+        try
+        {
+            _runeshapeHotkey = new GlobalHotkey(this, Settings.RuneshapeHotkeyModifiers, Settings.RuneshapeHotkeyKey, RuneshapeHotkeyDescription);
+            _runeshapeHotkey.Pressed += (_, _) =>
+            {
+                if (_runeshapeWindow is not null)
+                {
+                    _runeshapeWindow.Close();
+                    return;
+                }
+                if (_vm.ShouldHandleRuneshapeHotkey())
+                    _vm.OpenRuneshapeCommand.Execute(null);
+            };
+            return true;
+        }
+        catch (Exception ex)
+        {
+            _vm.RuneshapeHotkeyText = "";
+            RuneshapeHotkeyHintText.Text = $"{RuneshapeHotkeyDescription} 등록 실패";
+            Log.Warn($"룬 조합 단축키({RuneshapeHotkeyDescription}) 등록 실패: {ex.Message}");
+            return false;
+        }
+    }
+
     // 칸에 포커스가 있는 동안은 전역 단축키를 풀어서, 지금 조합을 눌러도 칸으로 들어오게 한다.
     private void HotkeyBox_GotKeyboardFocus(object sender, KeyboardFocusChangedEventArgs e)
     {
@@ -206,7 +255,7 @@ public partial class MainWindow : Window
 
     private void HotkeyBox_LostKeyboardFocus(object sender, KeyboardFocusChangedEventArgs e)
     {
-        HotkeyHintText.Text = "클릭 후 키 조합 입력";
+        HotkeyHintText.Text = "아이템 시세 검색";
         if (_hotkey is null)
             RegisterHotkey();
     }
@@ -229,6 +278,12 @@ public partial class MainWindow : Window
         if (!HotkeyText.IsAllowed(modifiers, key))
         {
             HotkeyBox.Text = "Ctrl/Alt/Shift와 함께, 또는 F1~F12";
+            return;
+        }
+        if (modifiers == Settings.RuneshapeHotkeyModifiers && vk == Settings.RuneshapeHotkeyKey)
+        {
+            HotkeyHintText.Text = "룬 조합 키와 같은 조합은 쓸 수 없습니다";
+            ClearHotkeyFocus();
             return;
         }
 
@@ -259,5 +314,70 @@ public partial class MainWindow : Window
         Settings.HotkeyKey = AppSettings.DefaultHotkeyKey;
         Settings.Save();
         RegisterHotkey();
+    }
+
+    private void RuneshapeHotkeyBox_GotKeyboardFocus(object sender, KeyboardFocusChangedEventArgs e)
+    {
+        _runeshapeHotkey?.Dispose();
+        _runeshapeHotkey = null;
+        RuneshapeHotkeyBox.Text = "키 조합을 누르세요...";
+        RuneshapeHotkeyHintText.Text = "Esc: 취소";
+    }
+
+    private void RuneshapeHotkeyBox_LostKeyboardFocus(object sender, KeyboardFocusChangedEventArgs e)
+    {
+        RuneshapeHotkeyHintText.Text = "PoE2 룬형태 조합";
+        if (_runeshapeHotkey is null)
+            RegisterRuneshapeHotkey();
+    }
+
+    private void RuneshapeHotkeyBox_PreviewKeyDown(object sender, KeyEventArgs e)
+    {
+        e.Handled = true;
+        var key = e.Key == Key.System ? e.SystemKey : e.Key;
+
+        if (key == Key.Escape)
+        {
+            ClearHotkeyFocus();
+            return;
+        }
+        if (HotkeyText.IsModifierKey(key))
+            return;
+
+        uint modifiers = HotkeyText.ToModifiers(Keyboard.Modifiers);
+        uint vk = (uint)KeyInterop.VirtualKeyFromKey(key);
+        if (!HotkeyText.IsAllowed(modifiers, key))
+        {
+            RuneshapeHotkeyBox.Text = "Ctrl/Alt/Shift와 함께, 또는 F1~F12";
+            return;
+        }
+        if (modifiers == Settings.HotkeyModifiers && vk == Settings.HotkeyKey)
+        {
+            RuneshapeHotkeyHintText.Text = "검색 키와 같은 조합은 쓸 수 없습니다";
+            ClearHotkeyFocus();
+            return;
+        }
+
+        var previous = (Settings.RuneshapeHotkeyModifiers, Settings.RuneshapeHotkeyKey);
+        Settings.RuneshapeHotkeyModifiers = modifiers;
+        Settings.RuneshapeHotkeyKey = vk;
+        if (RegisterRuneshapeHotkey())
+        {
+            Settings.Save();
+        }
+        else
+        {
+            (Settings.RuneshapeHotkeyModifiers, Settings.RuneshapeHotkeyKey) = previous;
+            RegisterRuneshapeHotkey();
+        }
+        ClearHotkeyFocus();
+    }
+
+    private void RuneshapeHotkeyResetButton_Click(object sender, RoutedEventArgs e)
+    {
+        Settings.RuneshapeHotkeyModifiers = AppSettings.DefaultRuneshapeHotkeyModifiers;
+        Settings.RuneshapeHotkeyKey = AppSettings.DefaultRuneshapeHotkeyKey;
+        Settings.Save();
+        RegisterRuneshapeHotkey();
     }
 }

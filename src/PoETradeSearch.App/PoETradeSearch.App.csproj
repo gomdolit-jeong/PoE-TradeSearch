@@ -8,6 +8,7 @@
     <!-- Window title bar icon and the logo shown inside the windows. -->
     <Resource Include="Assets\app.ico" />
     <Resource Include="Assets\app.png" />
+    <Resource Include="Assets\Runes\*.png" />
   </ItemGroup>
 
   <ItemGroup>

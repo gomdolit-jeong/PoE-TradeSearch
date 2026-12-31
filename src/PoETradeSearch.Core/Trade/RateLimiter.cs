@@ -20,10 +20,14 @@ public sealed class RateLimitedException(TimeSpan wait)
 /// </summary>
 public sealed class RateLimiter
 {
-    /// <summary>짧은 대기는 조용히 넘기고, 긴 대기는 사용자에게 알린다.</summary>
-    public static readonly TimeSpan MaxSilentWait = TimeSpan.FromSeconds(3);
+    /// <summary>짧은 대기는 오류를 띄우지 않고 조용히 기다렸다가 바로 검색한다.</summary>
+    public static readonly TimeSpan MaxSilentWait = TimeSpan.FromSeconds(6);
+
+    /// <summary>서버 시계 오차·네트워크 지연을 감안한 여유 시간.</summary>
+    private static readonly TimeSpan SafetyMargin = TimeSpan.FromMilliseconds(500);
 
     private readonly Dictionary<string, DateTimeOffset> _blockedUntil = new();
+    private readonly Dictionary<string, List<DateTimeOffset>> _history = new();
     private readonly Func<DateTimeOffset> _now;
 
     public RateLimiter(Func<DateTimeOffset>? now = null) => _now = now ?? (() => DateTimeOffset.UtcNow);
@@ -43,6 +47,7 @@ public sealed class RateLimiter
 
     public void Update(string policy, HttpStatusCode status, HttpResponseHeaders headers)
     {
+        var now = _now();
         var block = TimeSpan.Zero;
 
         if (status == HttpStatusCode.TooManyRequests)
@@ -51,31 +56,58 @@ public sealed class RateLimiter
             block = Max(block, retry);
         }
 
+        List<DateTimeOffset> snapshot;
+        int maxPeriod = 0;
+        lock (_blockedUntil)
+        {
+            if (!_history.TryGetValue(policy, out var list))
+                _history[policy] = list = [];
+            list.Add(now);
+            snapshot = [.. list];
+        }
+
         foreach (var rule in RuleNames(headers))
         {
             var limits = Header(headers, $"X-Rate-Limit-{rule}");
             var state = Header(headers, $"X-Rate-Limit-{rule}-State");
             if (limits is null || state is null)
                 continue;
-            block = Max(block, ComputeBlock(limits, state));
+            var (ruleBlock, ruleMaxPeriod) = ComputeBlockWithHistory(limits, state, now, snapshot);
+            block = Max(block, ruleBlock);
+            if (ruleMaxPeriod > maxPeriod)
+                maxPeriod = ruleMaxPeriod;
         }
 
-        if (block <= TimeSpan.Zero)
-            return;
         lock (_blockedUntil)
         {
-            var until = _now() + block;
+            if (maxPeriod > 0 && _history.TryGetValue(policy, out var list))
+            {
+                var cutoff = now - TimeSpan.FromSeconds(maxPeriod + 5);
+                list.RemoveAll(t => t < cutoff);
+            }
+            if (block <= TimeSpan.Zero)
+                return;
+            var until = now + block;
             if (!_blockedUntil.TryGetValue(policy, out var current) || current < until)
                 _blockedUntil[policy] = until;
         }
     }
 
-    /// <summary>"최대:기간:벌칙,..." 제한과 "횟수:기간:차단,..." 상태로 기다릴 시간을 구한다.</summary>
-    public static TimeSpan ComputeBlock(string limits, string state)
+    /// <summary>"최대:기간:벌칙,..." 제한과 "횟수:기간:차단,..." 상태로 기다릴 시간을 구한다(이력 없을 때 보수적 계산).</summary>
+    public static TimeSpan ComputeBlock(string limits, string state) =>
+        ComputeBlockWithHistory(limits, state, DateTimeOffset.UtcNow, []).Block;
+
+    /// <summary>
+    /// 슬라이딩 윈도우 기준 대기 시간 계산: 구간이 꽉 찼을 때 전체 기간(예: 60초)을 다 쉬지 않고,
+    /// 그 구간에서 가장 오래된 요청이 만료되는 시점까지만 기다린다.
+    /// </summary>
+    internal static (TimeSpan Block, int MaxPeriod) ComputeBlockWithHistory(
+        string limits, string state, DateTimeOffset now, IReadOnlyList<DateTimeOffset> history)
     {
         var limitParts = limits.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
         var stateParts = state.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
         var block = TimeSpan.Zero;
+        int maxPeriod = 0;
 
         for (int i = 0; i < Math.Min(limitParts.Length, stateParts.Length); i++)
         {
@@ -87,12 +119,43 @@ public sealed class RateLimiter
                 !int.TryParse(s[0], out var count) || !int.TryParse(s[2], out var activeBan))
                 continue;
 
+            if (period > maxPeriod)
+                maxPeriod = period;
+
             if (activeBan > 0)
+            {
                 block = Max(block, TimeSpan.FromSeconds(activeBan));
+            }
             else if (count >= max)
-                block = Max(block, TimeSpan.FromSeconds(period));
+            {
+                var windowSpan = TimeSpan.FromSeconds(period);
+                var windowStart = now - windowSpan;
+                var inWindow = history.Where(t => t > windowStart && t <= now).ToList();
+
+                TimeSpan wait;
+                if (inWindow.Count >= max)
+                {
+                    // 이 앱이 보낸 최근 max개 중 가장 오래된 요청이 빠지면 바로 한 자리가 빈다.
+                    var oldestNeeded = inWindow[inWindow.Count - max];
+                    wait = (oldestNeeded + windowSpan + SafetyMargin) - now;
+                }
+                else if (count == max && inWindow.Count > 0)
+                {
+                    // 브라우저 등 외부 요청이 섞였더라도 count == max면 우리의 가장 오래된 요청이 빠질 때 최소 1자리는 빈다.
+                    wait = (inWindow[0] + windowSpan + SafetyMargin) - now;
+                }
+                else
+                {
+                    wait = windowSpan;
+                }
+
+                if (wait > windowSpan)
+                    wait = windowSpan;
+                if (wait > TimeSpan.Zero)
+                    block = Max(block, wait);
+            }
         }
-        return block;
+        return (block, maxPeriod);
     }
 
     private static IEnumerable<string> RuleNames(HttpResponseHeaders headers) =>

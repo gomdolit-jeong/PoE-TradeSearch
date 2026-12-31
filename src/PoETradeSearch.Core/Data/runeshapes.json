@@ -1,0 +1,3920 @@
+{
+  "source": "https://poe2db.tw/kr/Runeshape_Combinations",
+  "runes": [
+    {
+      "id": "RemnantRuneFire",
+      "name": "화염 룬",
+      "rare": false
+    },
+    {
+      "id": "RemnantRuneCold",
+      "name": "냉기 룬",
+      "rare": false
+    },
+    {
+      "id": "RemnantRuneLightning",
+      "name": "번개 룬",
+      "rare": false
+    },
+    {
+      "id": "RemnantRuneTempest",
+      "name": "폭풍 룬",
+      "rare": false
+    },
+    {
+      "id": "RemnantRuneMomentum",
+      "name": "기세 룬",
+      "rare": false
+    },
+    {
+      "id": "RemnantRuneBloodletting",
+      "name": "출혈 과다 룬",
+      "rare": false
+    },
+    {
+      "id": "RemnantRuneStone",
+      "name": "돌 룬",
+      "rare": false
+    },
+    {
+      "id": "RemnantRuneAdaptive",
+      "name": "적응형 룬",
+      "rare": false
+    },
+    {
+      "id": "RemnantRuneArcane",
+      "name": "비전 룬",
+      "rare": false
+    },
+    {
+      "id": "RemnantRuneToxic",
+      "name": "맹독성 룬",
+      "rare": false
+    },
+    {
+      "id": "RemnantRuneElectrocuting",
+      "name": "전기 처형 룬",
+      "rare": false
+    },
+    {
+      "id": "RemnantRuneProtective",
+      "name": "보호 룬",
+      "rare": false
+    },
+    {
+      "id": "RemnantRuneCyclonic",
+      "name": "회오리바람 룬",
+      "rare": false
+    },
+    {
+      "id": "RemnantRuneVision",
+      "name": "환영 룬",
+      "rare": false
+    },
+    {
+      "id": "RemnantRuneTidal",
+      "name": "해일 룬",
+      "rare": false
+    },
+    {
+      "id": "RemnantRuneRebirth",
+      "name": "부활 룬",
+      "rare": false
+    },
+    {
+      "id": "RemnantRunePrismatic",
+      "name": "분광 룬",
+      "rare": false
+    },
+    {
+      "id": "RemnantRuneGasp",
+      "name": "화산의 룬",
+      "rare": false
+    },
+    {
+      "id": "RemnantRuneMoon",
+      "name": "달 룬",
+      "rare": false
+    },
+    {
+      "id": "RemnantRuneCelestial",
+      "name": "천공의 룬",
+      "rare": false
+    },
+    {
+      "id": "RemnantRuneOpulent",
+      "name": "풍요 룬",
+      "rare": false
+    },
+    {
+      "id": "RemnantRuneEnrage",
+      "name": "격노 룬",
+      "rare": false
+    },
+    {
+      "id": "RemnantRuneWisdom",
+      "name": "지혜 룬",
+      "rare": false
+    },
+    {
+      "id": "RemnantRareRuneSky",
+      "name": "하늘 룬",
+      "rare": true
+    },
+    {
+      "id": "RemnantRareRuneEarth",
+      "name": "대지 룬",
+      "rare": true
+    },
+    {
+      "id": "RemnantRareRuneLife",
+      "name": "생명 룬",
+      "rare": true
+    },
+    {
+      "id": "RemnantRareRuneBond",
+      "name": "유대 룬",
+      "rare": true
+    },
+    {
+      "id": "RemnantRareRuneWard",
+      "name": "수호 룬",
+      "rare": true
+    },
+    {
+      "id": "RemnantRareRuneSoul",
+      "name": "영혼 룬",
+      "rare": true
+    },
+    {
+      "id": "RemnantRareRuneDeath",
+      "name": "죽음 룬",
+      "rare": true
+    },
+    {
+      "id": "RemnantRareRuneOath",
+      "name": "서약 룬",
+      "rare": true
+    },
+    {
+      "id": "RemnantRareRuneTime",
+      "name": "시간 룬",
+      "rare": true
+    },
+    {
+      "id": "RemnantRareRunePower",
+      "name": "권능 룬",
+      "rare": true
+    }
+  ],
+  "recipes": [
+    {
+      "reward": "알두르의 유산",
+      "category": "룬·핵",
+      "runes": [
+        "RemnantRuneCelestial",
+        "RemnantRuneWisdom",
+        "RemnantRareRunePower",
+        "RemnantRunePrismatic",
+        "RemnantRuneFire",
+        "RemnantRareRuneDeath",
+        "RemnantRareRuneEarth",
+        "RemnantRuneProtective",
+        "RemnantRareRuneTime",
+        "RemnantRareRuneBond"
+      ],
+      "level": "Lv78+"
+    },
+    {
+      "reward": "메드베드의 은혜",
+      "category": "화폐",
+      "runes": [
+        "RemnantRuneEnrage",
+        "RemnantRuneWisdom",
+        "RemnantRareRunePower",
+        "RemnantRunePrismatic",
+        "RemnantRuneEnrage",
+        "RemnantRuneGasp",
+        "RemnantRareRuneLife",
+        "RemnantRuneProtective",
+        "RemnantRareRuneTime",
+        "RemnantRareRuneBond"
+      ],
+      "level": "Lv78+"
+    },
+    {
+      "reward": "우트레드의 은혜",
+      "category": "화폐",
+      "runes": [
+        "RemnantRareRuneWard",
+        "RemnantRuneWisdom",
+        "RemnantRareRunePower",
+        "RemnantRunePrismatic",
+        "RemnantRuneLightning",
+        "RemnantRareRuneSoul",
+        "RemnantRuneArcane",
+        "RemnantRuneProtective",
+        "RemnantRareRuneTime",
+        "RemnantRareRuneBond"
+      ],
+      "level": "Lv78+"
+    },
+    {
+      "reward": "보라나의 은혜",
+      "category": "화폐",
+      "runes": [
+        "RemnantRareRuneDeath",
+        "RemnantRuneWisdom",
+        "RemnantRareRunePower",
+        "RemnantRunePrismatic",
+        "RemnantRuneToxic",
+        "RemnantRuneMoon",
+        "RemnantRuneTidal",
+        "RemnantRuneProtective",
+        "RemnantRareRuneTime",
+        "RemnantRareRuneBond"
+      ],
+      "level": "Lv78+"
+    },
+    {
+      "reward": "올로스의 은혜",
+      "category": "화폐",
+      "runes": [
+        "RemnantRareRuneOath",
+        "RemnantRuneWisdom",
+        "RemnantRareRunePower",
+        "RemnantRunePrismatic",
+        "RemnantRuneCold",
+        "RemnantRuneRebirth",
+        "RemnantRuneAdaptive",
+        "RemnantRuneProtective",
+        "RemnantRareRuneTime",
+        "RemnantRareRuneBond"
+      ],
+      "level": "Lv78+"
+    },
+    {
+      "reward": "크릴슨의 만 열쇠",
+      "category": "화폐",
+      "runes": [
+        "RemnantRareRunePower",
+        "RemnantRareRunePower",
+        "RemnantRareRunePower",
+        "RemnantRareRunePower",
+        "RemnantRareRunePower",
+        "RemnantRareRunePower",
+        "RemnantRareRunePower",
+        "RemnantRareRunePower",
+        "RemnantRareRunePower",
+        "RemnantRareRunePower"
+      ],
+      "level": "Lv78+"
+    },
+    {
+      "reward": "칼란드라의 거울",
+      "category": "화폐",
+      "runes": [
+        "RemnantRareRunePower",
+        "RemnantRuneOpulent",
+        "RemnantRareRuneTime",
+        "RemnantRareRuneOath",
+        "RemnantRareRuneDeath",
+        "RemnantRareRuneSoul",
+        "RemnantRareRuneBond",
+        "RemnantRareRuneEarth",
+        "RemnantRuneStone"
+      ],
+      "level": "Lv70+"
+    },
+    {
+      "reward": "히네코라의 머리카락",
+      "category": "화폐",
+      "runes": [
+        "RemnantRuneOpulent",
+        "RemnantRareRunePower",
+        "RemnantRareRuneWard",
+        "RemnantRuneRebirth",
+        "RemnantRareRuneBond",
+        "RemnantRareRuneLife",
+        "RemnantRareRuneTime",
+        "RemnantRareRuneDeath",
+        "RemnantRareRuneBond"
+      ],
+      "level": "Lv70+"
+    },
+    {
+      "reward": "완벽한 카오스 오브 x3",
+      "category": "화폐",
+      "runes": [
+        "RemnantRuneAdaptive",
+        "RemnantRareRuneSky",
+        "RemnantRareRuneOath",
+        "RemnantRuneEnrage",
+        "RemnantRareRuneEarth",
+        "RemnantRareRunePower",
+        "RemnantRuneTempest",
+        "RemnantRareRuneLife",
+        "RemnantRuneGasp"
+      ],
+      "level": "Lv70+",
+      "itemName": "완벽한 카오스 오브",
+      "quantity": 3
+    },
+    {
+      "reward": "완벽한 엑잘티드 오브 x3",
+      "category": "화폐",
+      "runes": [
+        "RemnantRuneAdaptive",
+        "RemnantRareRuneLife",
+        "RemnantRareRuneSoul",
+        "RemnantRuneStone",
+        "RemnantRareRuneBond",
+        "RemnantRareRuneOath",
+        "RemnantRareRunePower",
+        "RemnantRareRuneDeath",
+        "RemnantRuneToxic"
+      ],
+      "level": "Lv70+",
+      "itemName": "완벽한 엑잘티드 오브",
+      "quantity": 3
+    },
+    {
+      "reward": "신성한 오브 x10",
+      "category": "화폐",
+      "runes": [
+        "RemnantRareRuneDeath",
+        "RemnantRareRuneSoul",
+        "RemnantRareRunePower",
+        "RemnantRareRuneLife",
+        "RemnantRuneVision",
+        "RemnantRuneCelestial",
+        "RemnantRuneToxic",
+        "RemnantRunePrismatic",
+        "RemnantRuneTidal"
+      ],
+      "level": "Lv70+",
+      "itemName": "신성한 오브",
+      "quantity": 10
+    },
+    {
+      "reward": "소멸의 오브 x3",
+      "category": "화폐",
+      "runes": [
+        "RemnantRuneCyclonic",
+        "RemnantRuneArcane",
+        "RemnantRuneVision",
+        "RemnantRuneRebirth",
+        "RemnantRuneCyclonic",
+        "RemnantRuneLightning",
+        "RemnantRunePrismatic",
+        "RemnantRuneElectrocuting",
+        "RemnantRareRunePower"
+      ],
+      "level": "Lv70+",
+      "itemName": "소멸의 오브",
+      "quantity": 3
+    },
+    {
+      "reward": "기회의 오브 x3",
+      "category": "화폐",
+      "runes": [
+        "RemnantRuneCelestial",
+        "RemnantRuneOpulent",
+        "RemnantRuneMoon",
+        "RemnantRareRuneWard",
+        "RemnantRareRuneEarth",
+        "RemnantRuneProtective",
+        "RemnantRunePrismatic",
+        "RemnantRuneRebirth",
+        "RemnantRuneFire"
+      ],
+      "level": "Lv70+",
+      "itemName": "기회의 오브",
+      "quantity": 3
+    },
+    {
+      "reward": "아주 희귀한 고유",
+      "category": "고유",
+      "runes": [
+        "RemnantRuneCelestial",
+        "RemnantRuneWisdom",
+        "RemnantRuneMoon",
+        "RemnantRareRunePower",
+        "RemnantRareRuneEarth",
+        "RemnantRuneProtective",
+        "RemnantRunePrismatic",
+        "RemnantRuneRebirth",
+        "RemnantRuneFire"
+      ],
+      "level": "Lv70+"
+    },
+    {
+      "reward": "완벽한 유동체",
+      "category": "화폐",
+      "runes": [
+        "RemnantRuneWisdom",
+        "RemnantRuneOpulent",
+        "RemnantRareRuneOath",
+        "RemnantRareRuneLife",
+        "RemnantRareRunePower",
+        "RemnantRareRuneTime",
+        "RemnantRuneCelestial",
+        "RemnantRuneLightning"
+      ],
+      "level": "Lv70+"
+    },
+    {
+      "reward": "완벽한 제왕의 오브 x3",
+      "category": "화폐",
+      "runes": [
+        "RemnantRuneTempest",
+        "RemnantRuneToxic",
+        "RemnantRareRuneSoul",
+        "RemnantRuneMoon",
+        "RemnantRuneAdaptive",
+        "RemnantRuneRebirth",
+        "RemnantRuneOpulent",
+        "RemnantRareRunePower"
+      ],
+      "level": "Lv70+",
+      "itemName": "완벽한 제왕의 오브",
+      "quantity": 3
+    },
+    {
+      "reward": "완벽한 진화의 오브 x3",
+      "category": "화폐",
+      "runes": [
+        "RemnantRuneAdaptive",
+        "RemnantRareRuneDeath",
+        "RemnantRuneOpulent",
+        "RemnantRuneTempest",
+        "RemnantRareRuneTime",
+        "RemnantRareRuneLife",
+        "RemnantRuneMoon",
+        "RemnantRuneCold"
+      ],
+      "level": "Lv70+",
+      "itemName": "완벽한 진화의 오브",
+      "quantity": 3
+    },
+    {
+      "reward": "완벽한 확장의 오브 x3",
+      "category": "화폐",
+      "runes": [
+        "RemnantRuneAdaptive",
+        "RemnantRareRuneTime",
+        "RemnantRuneOpulent",
+        "RemnantRuneFire",
+        "RemnantRareRuneTime",
+        "RemnantRuneVision",
+        "RemnantRuneBloodletting",
+        "RemnantRuneRebirth"
+      ],
+      "level": "Lv70+",
+      "itemName": "완벽한 확장의 오브",
+      "quantity": 3
+    },
+    {
+      "reward": "세를의 승리",
+      "category": "룬·핵",
+      "runes": [
+        "RemnantRuneWisdom",
+        "RemnantRuneMomentum",
+        "RemnantRuneProtective",
+        "RemnantRuneMoon",
+        "RemnantRareRunePower",
+        "RemnantRareRuneOath",
+        "RemnantRareRuneSky",
+        "RemnantRuneTidal"
+      ],
+      "level": "Lv70+"
+    },
+    {
+      "reward": "우트레드의 성좌",
+      "category": "룬·핵",
+      "runes": [
+        "RemnantRareRuneTime",
+        "RemnantRareRuneBond",
+        "RemnantRuneMoon",
+        "RemnantRuneCyclonic",
+        "RemnantRareRunePower",
+        "RemnantRuneGasp",
+        "RemnantRuneOpulent",
+        "RemnantRuneCold"
+      ],
+      "level": "Lv70+"
+    },
+    {
+      "reward": "메드베드의 보살핌",
+      "category": "룬·핵",
+      "runes": [
+        "RemnantRareRuneEarth",
+        "RemnantRareRuneBond",
+        "RemnantRuneProtective",
+        "RemnantRunePrismatic",
+        "RemnantRareRunePower",
+        "RemnantRareRuneLife",
+        "RemnantRuneOpulent",
+        "RemnantRuneAdaptive"
+      ],
+      "level": "Lv70+"
+    },
+    {
+      "reward": "콜르의 사냥",
+      "category": "룬·핵",
+      "runes": [
+        "RemnantRuneMomentum",
+        "RemnantRareRuneBond",
+        "RemnantRareRuneSky",
+        "RemnantRuneTempest",
+        "RemnantRareRunePower",
+        "RemnantRuneEnrage",
+        "RemnantRuneOpulent",
+        "RemnantRuneMoon"
+      ],
+      "level": "Lv70+"
+    },
+    {
+      "reward": "스루드의 완력",
+      "category": "룬·핵",
+      "runes": [
+        "RemnantRuneTempest",
+        "RemnantRareRuneBond",
+        "RemnantRareRuneEarth",
+        "RemnantRareRuneDeath",
+        "RemnantRareRunePower",
+        "RemnantRareRuneWard",
+        "RemnantRuneOpulent",
+        "RemnantRuneRebirth"
+      ],
+      "level": "Lv70+"
+    },
+    {
+      "reward": "카틀라의 순흑",
+      "category": "룬·핵",
+      "runes": [
+        "RemnantRuneToxic",
+        "RemnantRareRuneBond",
+        "RemnantRareRuneDeath",
+        "RemnantRuneRebirth",
+        "RemnantRareRunePower",
+        "RemnantRuneVision",
+        "RemnantRuneOpulent",
+        "RemnantRuneCelestial"
+      ],
+      "level": "Lv70+"
+    },
+    {
+      "reward": "보라나의 학살",
+      "category": "룬·핵",
+      "runes": [
+        "RemnantRuneEnrage",
+        "RemnantRareRuneBond",
+        "RemnantRuneCold",
+        "RemnantRuneFire",
+        "RemnantRareRunePower",
+        "RemnantRuneBloodletting",
+        "RemnantRuneOpulent",
+        "RemnantRuneStone"
+      ],
+      "level": "Lv70+"
+    },
+    {
+      "reward": "룬 아버지의 합금",
+      "category": "합금",
+      "runes": [
+        "RemnantRareRuneWard",
+        "RemnantRuneRebirth",
+        "RemnantRareRuneTime",
+        "RemnantRuneCold",
+        "RemnantRareRunePower",
+        "RemnantRunePrismatic",
+        "RemnantRuneMoon",
+        "RemnantRuneWisdom"
+      ],
+      "level": "Lv70+"
+    },
+    {
+      "reward": "룬 결속사의 합금",
+      "category": "합금",
+      "runes": [
+        "RemnantRareRuneWard",
+        "RemnantRuneRebirth",
+        "RemnantRareRuneSoul",
+        "RemnantRuneCyclonic",
+        "RemnantRareRunePower",
+        "RemnantRuneLightning",
+        "RemnantRuneBloodletting",
+        "RemnantRuneWisdom"
+      ],
+      "level": "Lv70+"
+    },
+    {
+      "reward": "캐디건의 통찰",
+      "category": "룬·핵",
+      "runes": [
+        "RemnantRuneWisdom",
+        "RemnantRareRuneSky",
+        "RemnantRareRuneOath",
+        "RemnantRuneProtective",
+        "RemnantRareRunePower",
+        "RemnantRareRuneSoul",
+        "RemnantRuneBloodletting"
+      ],
+      "level": "Lv70+"
+    },
+    {
+      "reward": "알두르의 배신",
+      "category": "룬·핵",
+      "runes": [
+        "RemnantRareRuneSoul",
+        "RemnantRuneToxic",
+        "RemnantRareRuneBond",
+        "RemnantRareRuneDeath",
+        "RemnantRareRunePower",
+        "RemnantRuneWisdom",
+        "RemnantRuneGasp"
+      ],
+      "level": "Lv70+"
+    },
+    {
+      "reward": "아스트리드의 창의성",
+      "category": "룬·핵",
+      "runes": [
+        "RemnantRuneWisdom",
+        "RemnantRuneArcane",
+        "RemnantRareRuneTime",
+        "RemnantRuneAdaptive",
+        "RemnantRareRunePower",
+        "RemnantRuneGasp",
+        "RemnantRareRuneDeath"
+      ],
+      "level": "Lv70+"
+    },
+    {
+      "reward": "알두르의 노여움",
+      "category": "룬·핵",
+      "runes": [
+        "RemnantRareRuneSoul",
+        "RemnantRuneLightning",
+        "RemnantRuneElectrocuting",
+        "RemnantRareRuneSky",
+        "RemnantRareRunePower",
+        "RemnantRuneWisdom",
+        "RemnantRuneCelestial"
+      ],
+      "level": "Lv70+"
+    },
+    {
+      "reward": "알두르의 열정",
+      "category": "룬·핵",
+      "runes": [
+        "RemnantRareRuneSoul",
+        "RemnantRuneFire",
+        "RemnantRuneEnrage",
+        "RemnantRareRuneLife",
+        "RemnantRareRunePower",
+        "RemnantRuneWisdom",
+        "RemnantRareRuneEarth"
+      ],
+      "level": "Lv70+"
+    },
+    {
+      "reward": "알두르의 숨결",
+      "category": "룬·핵",
+      "runes": [
+        "RemnantRareRuneSoul",
+        "RemnantRuneCold",
+        "RemnantRuneCyclonic",
+        "RemnantRuneTidal",
+        "RemnantRareRunePower",
+        "RemnantRuneWisdom",
+        "RemnantRareRuneBond"
+      ],
+      "level": "Lv70+"
+    },
+    {
+      "reward": "초월의 합금",
+      "category": "합금",
+      "runes": [
+        "RemnantRareRuneSky",
+        "RemnantRuneRebirth",
+        "RemnantRuneMomentum",
+        "RemnantRuneEnrage",
+        "RemnantRareRunePower",
+        "RemnantRuneElectrocuting",
+        "RemnantRareRuneDeath"
+      ],
+      "level": "Lv70+"
+    },
+    {
+      "reward": "천공의 합금",
+      "category": "합금",
+      "runes": [
+        "RemnantRareRuneEarth",
+        "RemnantRuneRebirth",
+        "RemnantRuneCelestial",
+        "RemnantRuneAdaptive",
+        "RemnantRareRunePower",
+        "RemnantRareRuneSoul",
+        "RemnantRuneCyclonic"
+      ],
+      "level": "Lv70+"
+    },
+    {
+      "reward": "소멸의 오브 x2",
+      "category": "화폐",
+      "runes": [
+        "RemnantRuneCyclonic",
+        "RemnantRuneArcane",
+        "RemnantRuneVision",
+        "RemnantRuneRebirth",
+        "RemnantRuneCyclonic",
+        "RemnantRuneLightning",
+        "RemnantRareRunePower"
+      ],
+      "level": "Lv70+",
+      "itemName": "소멸의 오브",
+      "quantity": 2
+    },
+    {
+      "reward": "알두르의 영웅담",
+      "category": "기타",
+      "runes": [
+        "RemnantRuneWisdom",
+        "RemnantRuneVision",
+        "RemnantRareRuneLife",
+        "RemnantRareRuneWard",
+        "RemnantRareRunePower",
+        "RemnantRuneArcane",
+        "RemnantRareRuneTime"
+      ],
+      "level": "Lv70+"
+    },
+    {
+      "reward": "카오스 오브 x10",
+      "category": "화폐",
+      "runes": [
+        "RemnantRuneWisdom",
+        "RemnantRuneVision",
+        "RemnantRuneRebirth",
+        "RemnantRuneEnrage",
+        "RemnantRareRunePower",
+        "RemnantRuneArcane",
+        "RemnantRuneAdaptive"
+      ],
+      "level": "Lv70+",
+      "itemName": "카오스 오브",
+      "quantity": 10
+    },
+    {
+      "reward": "마석학 유동체 (20레벨)",
+      "category": "화폐",
+      "runes": [
+        "RemnantRuneMomentum",
+        "RemnantRareRuneEarth",
+        "RemnantRareRuneWard",
+        "RemnantRuneStone",
+        "RemnantRuneArcane",
+        "RemnantRareRuneOath"
+      ],
+      "level": "Lv70+"
+    },
+    {
+      "reward": "소멸의 오브",
+      "category": "화폐",
+      "runes": [
+        "RemnantRuneCyclonic",
+        "RemnantRuneMomentum",
+        "RemnantRuneRebirth",
+        "RemnantRareRuneTime",
+        "RemnantRuneMoon",
+        "RemnantRuneVision"
+      ],
+      "level": "Lv70+"
+    },
+    {
+      "reward": "기회의 오브 x2",
+      "category": "화폐",
+      "runes": [
+        "RemnantRuneCelestial",
+        "RemnantRareRuneSoul",
+        "RemnantRuneBloodletting",
+        "RemnantRuneEnrage",
+        "RemnantRareRuneSky",
+        "RemnantRuneTempest"
+      ],
+      "level": "Lv70+",
+      "itemName": "기회의 오브",
+      "quantity": 2
+    },
+    {
+      "reward": "군왕의 합금",
+      "category": "합금",
+      "runes": [
+        "RemnantRuneAdaptive",
+        "RemnantRuneRebirth",
+        "RemnantRuneMoon",
+        "RemnantRuneToxic",
+        "RemnantRareRunePower",
+        "RemnantRareRuneOath"
+      ],
+      "level": "Lv70+"
+    },
+    {
+      "reward": "완벽한 카오스 오브",
+      "category": "화폐",
+      "runes": [
+        "RemnantRuneAdaptive",
+        "RemnantRuneCelestial",
+        "RemnantRareRuneOath",
+        "RemnantRareRunePower",
+        "RemnantRuneOpulent",
+        "RemnantRuneCelestial"
+      ],
+      "level": "Lv70+"
+    },
+    {
+      "reward": "신성한 오브 x3",
+      "category": "화폐",
+      "runes": [
+        "RemnantRareRuneDeath",
+        "RemnantRareRuneSoul",
+        "RemnantRareRunePower",
+        "RemnantRareRuneLife",
+        "RemnantRuneVision",
+        "RemnantRuneCelestial"
+      ],
+      "level": "Lv70+",
+      "itemName": "신성한 오브",
+      "quantity": 3
+    },
+    {
+      "reward": "미가공 스킬 젬 (20레벨)",
+      "category": "젬",
+      "runes": [
+        "RemnantRuneMomentum",
+        "RemnantRuneFire",
+        "RemnantRareRuneDeath",
+        "RemnantRuneWisdom",
+        "RemnantRuneProtective",
+        "RemnantRareRuneSoul"
+      ],
+      "level": "Lv70+"
+    },
+    {
+      "reward": "미가공 정신력 젬 (20레벨)",
+      "category": "젬",
+      "runes": [
+        "RemnantRuneMomentum",
+        "RemnantRuneArcane",
+        "RemnantRareRuneSoul",
+        "RemnantRuneWisdom",
+        "RemnantRunePrismatic",
+        "RemnantRareRuneOath"
+      ],
+      "level": "Lv70+"
+    },
+    {
+      "reward": "공허 유동체",
+      "category": "화폐",
+      "runes": [
+        "RemnantRuneToxic",
+        "RemnantRareRuneTime",
+        "RemnantRuneAdaptive",
+        "RemnantRareRuneSoul",
+        "RemnantRareRunePower",
+        "RemnantRareRuneDeath"
+      ],
+      "level": "Lv70+"
+    },
+    {
+      "reward": "완벽한 엑잘티드 오브",
+      "category": "화폐",
+      "runes": [
+        "RemnantRuneAdaptive",
+        "RemnantRareRuneLife",
+        "RemnantRareRuneEarth",
+        "RemnantRareRunePower",
+        "RemnantRuneOpulent",
+        "RemnantRareRuneOath"
+      ],
+      "level": "Lv70+"
+    },
+    {
+      "reward": "페룰의 추격의 룬",
+      "category": "룬·핵",
+      "runes": [
+        "RemnantRareRuneTime",
+        "RemnantRuneBloodletting",
+        "RemnantRuneCyclonic",
+        "RemnantRuneWisdom",
+        "RemnantRareRuneDeath",
+        "RemnantRareRuneOath"
+      ],
+      "level": "Lv70+"
+    },
+    {
+      "reward": "산울마녀 아산드라의 지혜의 룬",
+      "category": "룬·핵",
+      "runes": [
+        "RemnantRareRuneTime",
+        "RemnantRareRuneWard",
+        "RemnantRuneArcane",
+        "RemnantRuneWisdom",
+        "RemnantRareRuneSky",
+        "RemnantRareRuneOath"
+      ],
+      "level": "Lv70+"
+    },
+    {
+      "reward": "세스케 백작 부인의 궁술의 룬",
+      "category": "룬·핵",
+      "runes": [
+        "RemnantRareRuneTime",
+        "RemnantRuneTempest",
+        "RemnantRareRuneSky",
+        "RemnantRuneWisdom",
+        "RemnantRareRuneWard",
+        "RemnantRareRuneOath"
+      ],
+      "level": "Lv70+"
+    },
+    {
+      "reward": "치직대는 유동체",
+      "category": "화폐",
+      "runes": [
+        "RemnantRuneLightning",
+        "RemnantRuneCelestial",
+        "RemnantRunePrismatic",
+        "RemnantRuneElectrocuting",
+        "RemnantRareRuneOath",
+        "RemnantRuneTempest"
+      ],
+      "level": "Lv70+"
+    },
+    {
+      "reward": "맹렬한 유동체",
+      "category": "화폐",
+      "runes": [
+        "RemnantRuneFire",
+        "RemnantRareRuneEarth",
+        "RemnantRunePrismatic",
+        "RemnantRareRuneSoul",
+        "RemnantRuneEnrage",
+        "RemnantRuneRebirth"
+      ],
+      "level": "Lv70+"
+    },
+    {
+      "reward": "오싹한 유동체",
+      "category": "화폐",
+      "runes": [
+        "RemnantRuneCold",
+        "RemnantRuneCyclonic",
+        "RemnantRunePrismatic",
+        "RemnantRareRuneDeath",
+        "RemnantRuneTidal",
+        "RemnantRuneMoon"
+      ],
+      "level": "Lv70+"
+    },
+    {
+      "reward": "칼날의 비 (Level 20)",
+      "category": "젬",
+      "runes": [
+        "RemnantRuneTempest",
+        "RemnantRareRuneSky",
+        "RemnantRareRuneWard",
+        "RemnantRuneArcane",
+        "RemnantRuneStone",
+        "RemnantRuneEnrage"
+      ],
+      "level": "Lv70+"
+    },
+    {
+      "reward": "수호결속 소환수 (Level 20)",
+      "category": "젬",
+      "runes": [
+        "RemnantRuneRebirth",
+        "RemnantRareRuneSky",
+        "RemnantRuneToxic",
+        "RemnantRuneProtective",
+        "RemnantRareRuneOath",
+        "RemnantRareRuneWard"
+      ],
+      "level": "Lv70+"
+    },
+    {
+      "reward": "전도성 방어막 (Level 20)",
+      "category": "젬",
+      "runes": [
+        "RemnantRuneProtective",
+        "RemnantRareRuneSky",
+        "RemnantRareRuneEarth",
+        "RemnantRuneStone",
+        "RemnantRareRuneDeath",
+        "RemnantRareRuneWard"
+      ],
+      "level": "Lv70+"
+    },
+    {
+      "reward": "공허의 껍데기 (Level 20)",
+      "category": "젬",
+      "runes": [
+        "RemnantRuneArcane",
+        "RemnantRareRuneSky",
+        "RemnantRuneBloodletting",
+        "RemnantRunePrismatic",
+        "RemnantRareRuneLife",
+        "RemnantRareRuneWard"
+      ],
+      "level": "Lv70+"
+    },
+    {
+      "reward": "폭발성 변형 (Level 20)",
+      "category": "젬",
+      "runes": [
+        "RemnantRuneGasp",
+        "RemnantRareRuneSky",
+        "RemnantRuneFire",
+        "RemnantRuneGasp",
+        "RemnantRareRuneBond",
+        "RemnantRareRuneWard"
+      ],
+      "level": "Lv70+"
+    },
+    {
+      "reward": "아니무스 파편 (Level 20)",
+      "category": "젬",
+      "runes": [
+        "RemnantRuneBloodletting",
+        "RemnantRareRuneSky",
+        "RemnantRuneAdaptive",
+        "RemnantRuneEnrage",
+        "RemnantRareRuneSoul",
+        "RemnantRareRuneWard"
+      ],
+      "level": "Lv70+"
+    },
+    {
+      "reward": "올로스의 영웅담",
+      "category": "기타",
+      "runes": [
+        "RemnantRuneTempest",
+        "RemnantRuneVision",
+        "RemnantRareRuneTime",
+        "RemnantRuneCelestial",
+        "RemnantRuneWisdom",
+        "RemnantRareRunePower"
+      ],
+      "level": "Lv70+"
+    },
+    {
+      "reward": "보라나의 영웅담",
+      "category": "기타",
+      "runes": [
+        "RemnantRuneMoon",
+        "RemnantRuneVision",
+        "RemnantRareRuneBond",
+        "RemnantRareRuneTime",
+        "RemnantRuneWisdom",
+        "RemnantRuneToxic"
+      ],
+      "level": "Lv70+"
+    },
+    {
+      "reward": "우트레드의 영웅담",
+      "category": "기타",
+      "runes": [
+        "RemnantRareRuneWard",
+        "RemnantRuneVision",
+        "RemnantRuneStone",
+        "RemnantRuneArcane",
+        "RemnantRuneWisdom",
+        "RemnantRareRuneTime"
+      ],
+      "level": "Lv70+"
+    },
+    {
+      "reward": "메드베드의 영웅담",
+      "category": "기타",
+      "runes": [
+        "RemnantRuneEnrage",
+        "RemnantRuneVision",
+        "RemnantRuneBloodletting",
+        "RemnantRuneMoon",
+        "RemnantRareRuneTime",
+        "RemnantRuneWisdom"
+      ],
+      "level": "Lv70+"
+    },
+    {
+      "reward": "상위 제왕의 오브 x3",
+      "category": "화폐",
+      "runes": [
+        "RemnantRareRuneOath",
+        "RemnantRuneCyclonic",
+        "RemnantRuneMomentum",
+        "RemnantRuneMoon",
+        "RemnantRuneOpulent",
+        "RemnantRuneBloodletting"
+      ],
+      "level": "Lv70+",
+      "itemName": "상위 제왕의 오브",
+      "quantity": 3
+    },
+    {
+      "reward": "상위 카오스 오브 x3",
+      "category": "화폐",
+      "runes": [
+        "RemnantRareRuneOath",
+        "RemnantRareRuneWard",
+        "RemnantRuneEnrage",
+        "RemnantRuneGasp",
+        "RemnantRuneOpulent",
+        "RemnantRareRuneTime"
+      ],
+      "level": "Lv70+",
+      "itemName": "상위 카오스 오브",
+      "quantity": 3
+    },
+    {
+      "reward": "상위 엑잘티드 오브 (Level 20) x3",
+      "category": "화폐",
+      "runes": [
+        "RemnantRareRuneOath",
+        "RemnantRuneArcane",
+        "RemnantRareRuneBond",
+        "RemnantRuneElectrocuting",
+        "RemnantRuneOpulent",
+        "RemnantRunePrismatic"
+      ],
+      "level": "Lv70+",
+      "itemName": "상위 엑잘티드 오브 (Level 20)",
+      "quantity": 3
+    },
+    {
+      "reward": "하늘 붕괴 (Level 20)",
+      "category": "젬",
+      "runes": [
+        "RemnantRuneTempest",
+        "RemnantRuneCelestial",
+        "RemnantRuneProtective",
+        "RemnantRareRuneWard",
+        "RemnantRuneWisdom",
+        "RemnantRareRuneOath"
+      ],
+      "level": "Lv70+"
+    },
+    {
+      "reward": "트리스켈리온의 폭포 (Level 20)",
+      "category": "젬",
+      "runes": [
+        "RemnantRuneArcane",
+        "RemnantRuneCelestial",
+        "RemnantRuneStone",
+        "RemnantRareRuneWard",
+        "RemnantRuneWisdom",
+        "RemnantRareRuneBond"
+      ],
+      "level": "Lv70+"
+    },
+    {
+      "reward": "룬의 유예 (Level 20)",
+      "category": "젬",
+      "runes": [
+        "RemnantRuneBloodletting",
+        "RemnantRunePrismatic",
+        "RemnantRuneRebirth",
+        "RemnantRareRuneWard",
+        "RemnantRuneWisdom",
+        "RemnantRareRuneSoul"
+      ],
+      "level": "Lv70+"
+    },
+    {
+      "reward": "지맥 (Level 20)",
+      "category": "젬",
+      "runes": [
+        "RemnantRuneArcane",
+        "RemnantRuneCelestial",
+        "RemnantRuneRebirth",
+        "RemnantRareRuneWard",
+        "RemnantRuneWisdom",
+        "RemnantRareRuneLife"
+      ],
+      "level": "Lv70+"
+    },
+    {
+      "reward": "아니무스 교환 (Level 20)",
+      "category": "젬",
+      "runes": [
+        "RemnantRuneArcane",
+        "RemnantRunePrismatic",
+        "RemnantRuneElectrocuting",
+        "RemnantRareRuneWard",
+        "RemnantRuneWisdom",
+        "RemnantRareRuneOath"
+      ],
+      "level": "Lv70+"
+    },
+    {
+      "reward": "마석학 유동체 (19레벨)",
+      "category": "화폐",
+      "runes": [
+        "RemnantRuneMomentum",
+        "RemnantRareRuneEarth",
+        "RemnantRareRuneWard",
+        "RemnantRuneBloodletting",
+        "RemnantRuneArcane"
+      ],
+      "level": "Lv70+"
+    },
+    {
+      "reward": "신성한 오브 x2",
+      "category": "화폐",
+      "runes": [
+        "RemnantRareRuneDeath",
+        "RemnantRareRuneSoul",
+        "RemnantRareRunePower",
+        "RemnantRareRuneLife",
+        "RemnantRuneVision"
+      ],
+      "level": "Lv70+",
+      "itemName": "신성한 오브",
+      "quantity": 2
+    },
+    {
+      "reward": "테인 거트의 야생의 룬",
+      "category": "룬·핵",
+      "runes": [
+        "RemnantRuneEnrage",
+        "RemnantRareRuneBond",
+        "RemnantRuneEnrage",
+        "RemnantRareRuneTime",
+        "RemnantRuneGasp"
+      ],
+      "level": "Lv70+"
+    },
+    {
+      "reward": "매춘부 마난의 잔혹의 룬",
+      "category": "룬·핵",
+      "runes": [
+        "RemnantRuneBloodletting",
+        "RemnantRuneCold",
+        "RemnantRuneToxic",
+        "RemnantRareRuneTime",
+        "RemnantRuneGasp"
+      ],
+      "level": "Lv70+"
+    },
+    {
+      "reward": "사카왈의 기억의 룬",
+      "category": "룬·핵",
+      "runes": [
+        "RemnantRuneArcane",
+        "RemnantRareRuneSky",
+        "RemnantRareRuneSoul",
+        "RemnantRareRuneTime",
+        "RemnantRuneMoon"
+      ],
+      "level": "Lv70+"
+    },
+    {
+      "reward": "테인 그라넬의 숙련의 룬",
+      "category": "룬·핵",
+      "runes": [
+        "RemnantRuneElectrocuting",
+        "RemnantRareRuneBond",
+        "RemnantRuneTidal",
+        "RemnantRareRuneTime",
+        "RemnantRunePrismatic"
+      ],
+      "level": "Lv70+"
+    },
+    {
+      "reward": "완벽한 진화의 오브",
+      "category": "화폐",
+      "runes": [
+        "RemnantRuneAdaptive",
+        "RemnantRareRuneDeath",
+        "RemnantRareRuneSky",
+        "RemnantRareRuneOath",
+        "RemnantRuneCelestial"
+      ],
+      "level": "Lv70+"
+    },
+    {
+      "reward": "완벽한 확장의 오브",
+      "category": "화폐",
+      "runes": [
+        "RemnantRuneAdaptive",
+        "RemnantRareRuneTime",
+        "RemnantRareRuneSky",
+        "RemnantRuneTidal",
+        "RemnantRuneRebirth"
+      ],
+      "level": "Lv70+"
+    },
+    {
+      "reward": "페룰의 은총의 룬",
+      "category": "룬·핵",
+      "runes": [
+        "RemnantRuneMomentum",
+        "RemnantRuneBloodletting",
+        "RemnantRuneAdaptive",
+        "RemnantRareRuneTime",
+        "RemnantRareRuneLife"
+      ],
+      "level": "Lv70+"
+    },
+    {
+      "reward": "페누무스의 괴로움의 룬",
+      "category": "룬·핵",
+      "runes": [
+        "RemnantRuneGasp",
+        "RemnantRuneToxic",
+        "RemnantRuneAdaptive",
+        "RemnantRareRuneTime",
+        "RemnantRuneVision"
+      ],
+      "level": "Lv70+"
+    },
+    {
+      "reward": "사카왈의 하늘의 룬",
+      "category": "룬·핵",
+      "runes": [
+        "RemnantRuneRebirth",
+        "RemnantRareRuneSky",
+        "RemnantRuneBloodletting",
+        "RemnantRareRuneTime",
+        "RemnantRuneGasp"
+      ],
+      "level": "Lv70+"
+    },
+    {
+      "reward": "위대한 늑대의 의지의 룬",
+      "category": "룬·핵",
+      "runes": [
+        "RemnantRuneTidal",
+        "RemnantRuneEnrage",
+        "RemnantRuneToxic",
+        "RemnantRareRuneTime",
+        "RemnantRuneMomentum"
+      ],
+      "level": "Lv70+"
+    },
+    {
+      "reward": "위대한 늑대의 발톱의 룬",
+      "category": "룬·핵",
+      "runes": [
+        "RemnantRuneBloodletting",
+        "RemnantRuneEnrage",
+        "RemnantRuneMomentum",
+        "RemnantRareRuneTime",
+        "RemnantRuneToxic"
+      ],
+      "level": "Lv70+"
+    },
+    {
+      "reward": "테인 렐드의 봄의 룬",
+      "category": "룬·핵",
+      "runes": [
+        "RemnantRuneLightning",
+        "RemnantRareRuneBond",
+        "RemnantRuneGasp",
+        "RemnantRareRuneTime",
+        "RemnantRuneElectrocuting"
+      ],
+      "level": "Lv70+"
+    },
+    {
+      "reward": "헤스트라 부인의 겨울의 룬",
+      "category": "룬·핵",
+      "runes": [
+        "RemnantRuneTidal",
+        "RemnantRuneCold",
+        "RemnantRuneCyclonic",
+        "RemnantRareRuneTime",
+        "RemnantRuneTempest"
+      ],
+      "level": "Lv70+"
+    },
+    {
+      "reward": "테인 머크의 여름의 룬",
+      "category": "룬·핵",
+      "runes": [
+        "RemnantRuneFire",
+        "RemnantRareRuneBond",
+        "RemnantRuneEnrage",
+        "RemnantRareRuneTime",
+        "RemnantRareRuneDeath"
+      ],
+      "level": "Lv70+"
+    },
+    {
+      "reward": "페누무스의 고갈의 룬",
+      "category": "룬·핵",
+      "runes": [
+        "RemnantRareRuneDeath",
+        "RemnantRuneToxic",
+        "RemnantRuneCold",
+        "RemnantRareRuneTime",
+        "RemnantRuneArcane"
+      ],
+      "level": "Lv70+"
+    },
+    {
+      "reward": "페누무스의 회전의 룬",
+      "category": "룬·핵",
+      "runes": [
+        "RemnantRuneMomentum",
+        "RemnantRuneToxic",
+        "RemnantRuneTempest",
+        "RemnantRareRuneTime",
+        "RemnantRuneProtective"
+      ],
+      "level": "Lv70+"
+    },
+    {
+      "reward": "크라칸의 회복의 룬",
+      "category": "룬·핵",
+      "runes": [
+        "RemnantRareRuneDeath",
+        "RemnantRuneTidal",
+        "RemnantRareRuneSoul",
+        "RemnantRareRuneTime",
+        "RemnantRuneEnrage"
+      ],
+      "level": "Lv70+"
+    },
+    {
+      "reward": "페룰의 사냥의 룬",
+      "category": "룬·핵",
+      "runes": [
+        "RemnantRuneVision",
+        "RemnantRuneBloodletting",
+        "RemnantRareRuneBond",
+        "RemnantRareRuneTime",
+        "RemnantRuneEnrage"
+      ],
+      "level": "Lv70+"
+    },
+    {
+      "reward": "사카왈의 침식의 룬",
+      "category": "룬·핵",
+      "runes": [
+        "RemnantRuneRebirth",
+        "RemnantRareRuneSky",
+        "RemnantRuneVision",
+        "RemnantRareRuneTime",
+        "RemnantRuneToxic"
+      ],
+      "level": "Lv70+"
+    },
+    {
+      "reward": "크라칸의 수호의 룬",
+      "category": "룬·핵",
+      "runes": [
+        "RemnantRareRuneLife",
+        "RemnantRuneTidal",
+        "RemnantRuneCold",
+        "RemnantRareRuneTime",
+        "RemnantRareRuneWard"
+      ],
+      "level": "Lv70+"
+    },
+    {
+      "reward": "카오스 오브 x3",
+      "category": "화폐",
+      "runes": [
+        "RemnantRuneAdaptive",
+        "RemnantRareRuneOath",
+        "RemnantRareRuneDeath",
+        "RemnantRuneRebirth",
+        "RemnantRuneTempest"
+      ],
+      "level": "Lv70+",
+      "itemName": "카오스 오브",
+      "quantity": 3
+    },
+    {
+      "reward": "신비한 합금",
+      "category": "합금",
+      "runes": [
+        "RemnantRuneAdaptive",
+        "RemnantRuneRebirth",
+        "RemnantRareRuneTime",
+        "RemnantRuneArcane",
+        "RemnantRuneElectrocuting"
+      ],
+      "level": "Lv70+"
+    },
+    {
+      "reward": "일품 룬",
+      "category": "룬·핵",
+      "runes": [
+        "RemnantRunePrismatic",
+        "RemnantRuneWisdom",
+        "RemnantRareRuneSky",
+        "RemnantRuneArcane",
+        "RemnantRuneRebirth"
+      ],
+      "level": "Lv70+"
+    },
+    {
+      "reward": "분광 합금",
+      "category": "합금",
+      "runes": [
+        "RemnantRunePrismatic",
+        "RemnantRuneRebirth",
+        "RemnantRuneAdaptive",
+        "RemnantRuneOpulent",
+        "RemnantRareRuneBond"
+      ],
+      "level": "Lv70+"
+    },
+    {
+      "reward": "완벽한 쥬얼러 오브",
+      "category": "화폐",
+      "runes": [
+        "RemnantRunePrismatic",
+        "RemnantRuneAdaptive",
+        "RemnantRareRuneDeath",
+        "RemnantRareRuneLife",
+        "RemnantRuneGasp"
+      ],
+      "level": "Lv70+"
+    },
+    {
+      "reward": "희귀한 고유",
+      "category": "고유",
+      "runes": [
+        "RemnantRuneCelestial",
+        "RemnantRuneWisdom",
+        "RemnantRuneProtective",
+        "RemnantRuneEnrage",
+        "RemnantRareRuneBond"
+      ],
+      "level": "Lv70+"
+    },
+    {
+      "reward": "기회의 오브",
+      "category": "화폐",
+      "runes": [
+        "RemnantRuneCelestial",
+        "RemnantRareRuneTime",
+        "RemnantRuneEnrage",
+        "RemnantRuneBloodletting",
+        "RemnantRuneRebirth"
+      ],
+      "level": "Lv70+"
+    },
+    {
+      "reward": "베리시움 현신 (Level 20)",
+      "category": "젬",
+      "runes": [
+        "RemnantRuneRebirth",
+        "RemnantRuneLightning",
+        "RemnantRareRuneWard",
+        "RemnantRuneCold",
+        "RemnantRareRuneSoul"
+      ],
+      "level": "Lv70+"
+    },
+    {
+      "reward": "베리시움 동력 공급 (Level 20)",
+      "category": "젬",
+      "runes": [
+        "RemnantRuneArcane",
+        "RemnantRareRuneEarth",
+        "RemnantRareRuneWard",
+        "RemnantRuneVision",
+        "RemnantRareRuneSoul"
+      ],
+      "level": "Lv70+"
+    },
+    {
+      "reward": "칼구르의 잔류물 (Level 20)",
+      "category": "젬",
+      "runes": [
+        "RemnantRareRuneSky",
+        "RemnantRuneTempest",
+        "RemnantRareRuneWard",
+        "RemnantRuneLightning",
+        "RemnantRareRuneSoul"
+      ],
+      "level": "Lv70+"
+    },
+    {
+      "reward": "으스스한 기둥 (Level 20)",
+      "category": "젬",
+      "runes": [
+        "RemnantRuneGasp",
+        "RemnantRareRuneEarth",
+        "RemnantRareRuneWard",
+        "RemnantRuneMomentum",
+        "RemnantRareRuneSoul"
+      ],
+      "level": "Lv70+"
+    },
+    {
+      "reward": "원통한 망자 (Level 20)",
+      "category": "젬",
+      "runes": [
+        "RemnantRuneRebirth",
+        "RemnantRunePrismatic",
+        "RemnantRareRuneWard",
+        "RemnantRuneToxic",
+        "RemnantRareRuneSoul"
+      ],
+      "level": "Lv70+"
+    },
+    {
+      "reward": "전도성 룬 (Level 20)",
+      "category": "젬",
+      "runes": [
+        "RemnantRuneCyclonic",
+        "RemnantRuneLightning",
+        "RemnantRuneVision",
+        "RemnantRuneVision",
+        "RemnantRareRuneLife"
+      ],
+      "level": "Lv70+"
+    },
+    {
+      "reward": "반발 (Level 20)",
+      "category": "젬",
+      "runes": [
+        "RemnantRuneCyclonic",
+        "RemnantRareRuneEarth",
+        "RemnantRuneProtective",
+        "RemnantRuneLightning",
+        "RemnantRareRuneLife"
+      ],
+      "level": "Lv70+"
+    },
+    {
+      "reward": "서리불꽃 폭발 (Level 20)",
+      "category": "젬",
+      "runes": [
+        "RemnantRuneCyclonic",
+        "RemnantRuneLightning",
+        "RemnantRuneFire",
+        "RemnantRuneMomentum",
+        "RemnantRareRuneLife"
+      ],
+      "level": "Lv70+"
+    },
+    {
+      "reward": "과거의 조각 (Level 20)",
+      "category": "젬",
+      "runes": [
+        "RemnantRuneCyclonic",
+        "RemnantRuneTempest",
+        "RemnantRuneLightning",
+        "RemnantRuneToxic",
+        "RemnantRareRuneLife"
+      ],
+      "level": "Lv70+"
+    },
+    {
+      "reward": "영원한 행진 (Level 20)",
+      "category": "젬",
+      "runes": [
+        "RemnantRuneCyclonic",
+        "RemnantRunePrismatic",
+        "RemnantRuneProtective",
+        "RemnantRuneRebirth",
+        "RemnantRareRuneLife"
+      ],
+      "level": "Lv70+"
+    },
+    {
+      "reward": "생체 폭발 (Level 20)",
+      "category": "젬",
+      "runes": [
+        "RemnantRuneCyclonic",
+        "RemnantRuneGasp",
+        "RemnantRuneCelestial",
+        "RemnantRuneFire",
+        "RemnantRareRuneLife"
+      ],
+      "level": "Lv70+"
+    },
+    {
+      "reward": "상위 진화의 오브 x3",
+      "category": "화폐",
+      "runes": [
+        "RemnantRuneGasp",
+        "RemnantRuneFire",
+        "RemnantRuneCold",
+        "RemnantRuneAdaptive",
+        "RemnantRareRuneBond"
+      ],
+      "level": "Lv70+",
+      "itemName": "상위 진화의 오브",
+      "quantity": 3
+    },
+    {
+      "reward": "상위 확장의 오브 x3",
+      "category": "화폐",
+      "runes": [
+        "RemnantRuneRebirth",
+        "RemnantRuneArcane",
+        "RemnantRuneElectrocuting",
+        "RemnantRuneAdaptive",
+        "RemnantRareRuneBond"
+      ],
+      "level": "Lv70+",
+      "itemName": "상위 확장의 오브",
+      "quantity": 3
+    },
+    {
+      "reward": "공동화의 수호하는 룬",
+      "category": "룬·핵",
+      "runes": [
+        "RemnantRareRuneWard",
+        "RemnantRuneLightning",
+        "RemnantRareRuneSoul",
+        "RemnantRuneStone",
+        "RemnantRuneArcane"
+      ],
+      "level": "Lv70+"
+    },
+    {
+      "reward": "호위병의 수호하는 룬",
+      "category": "룬·핵",
+      "runes": [
+        "RemnantRareRuneWard",
+        "RemnantRuneProtective",
+        "RemnantRareRuneOath",
+        "RemnantRuneStone",
+        "RemnantRunePrismatic"
+      ],
+      "level": "Lv70+"
+    },
+    {
+      "reward": "지점의 수호하는 룬",
+      "category": "룬·핵",
+      "runes": [
+        "RemnantRareRuneWard",
+        "RemnantRuneTempest",
+        "RemnantRuneProtective",
+        "RemnantRuneStone",
+        "RemnantRuneBloodletting"
+      ],
+      "level": "Lv70+"
+    },
+    {
+      "reward": "집착의 수호하는 룬",
+      "category": "룬·핵",
+      "runes": [
+        "RemnantRareRuneWard",
+        "RemnantRareRuneLife",
+        "RemnantRuneEnrage",
+        "RemnantRuneStone",
+        "RemnantRuneFire"
+      ],
+      "level": "Lv70+"
+    },
+    {
+      "reward": "골조의 수호하는 룬",
+      "category": "룬·핵",
+      "runes": [
+        "RemnantRareRuneWard",
+        "RemnantRuneGasp",
+        "RemnantRareRuneBond",
+        "RemnantRuneStone",
+        "RemnantRuneVision"
+      ],
+      "level": "Lv70+"
+    },
+    {
+      "reward": "무작위 화폐 5개",
+      "category": "화폐",
+      "runes": [
+        "RemnantRuneAdaptive",
+        "RemnantRuneOpulent",
+        "RemnantRareRuneDeath",
+        "RemnantRuneTempest",
+        "RemnantRuneTidal"
+      ],
+      "level": "Lv70+"
+    },
+    {
+      "reward": "미가공 스킬 젬 (19레벨)",
+      "category": "젬",
+      "runes": [
+        "RemnantRuneMomentum",
+        "RemnantRuneFire",
+        "RemnantRuneElectrocuting",
+        "RemnantRuneCold",
+        "RemnantRunePrismatic"
+      ],
+      "level": "Lv70+"
+    },
+    {
+      "reward": "미가공 정신력 젬 (19레벨)",
+      "category": "젬",
+      "runes": [
+        "RemnantRuneMomentum",
+        "RemnantRuneArcane",
+        "RemnantRunePrismatic",
+        "RemnantRareRuneLife",
+        "RemnantRuneTidal"
+      ],
+      "level": "Lv70+"
+    },
+    {
+      "reward": "신성한 오브",
+      "category": "화폐",
+      "runes": [
+        "RemnantRareRuneDeath",
+        "RemnantRareRuneSoul",
+        "RemnantRareRunePower",
+        "RemnantRareRuneLife"
+      ],
+      "level": "Lv65-74"
+    },
+    {
+      "reward": "상위 카오스 오브",
+      "category": "화폐",
+      "runes": [
+        "RemnantRareRuneOath",
+        "RemnantRuneElectrocuting",
+        "RemnantRuneEnrage",
+        "RemnantRuneGasp"
+      ],
+      "level": "Lv65-74"
+    },
+    {
+      "reward": "상위 엑잘티드 오브",
+      "category": "화폐",
+      "runes": [
+        "RemnantRareRuneOath",
+        "RemnantRuneArcane",
+        "RemnantRareRuneBond",
+        "RemnantRunePrismatic"
+      ],
+      "level": "Lv65-74"
+    },
+    {
+      "reward": "상위 제왕의 오브",
+      "category": "화폐",
+      "runes": [
+        "RemnantRareRuneOath",
+        "RemnantRuneCyclonic",
+        "RemnantRareRuneLife",
+        "RemnantRuneMoon"
+      ],
+      "level": "Lv65-74"
+    },
+    {
+      "reward": "고유",
+      "category": "고유",
+      "runes": [
+        "RemnantRuneCelestial",
+        "RemnantRareRuneSky",
+        "RemnantRuneCold",
+        "RemnantRuneWisdom"
+      ],
+      "level": "Lv65-74"
+    },
+    {
+      "reward": "고유",
+      "category": "고유",
+      "runes": [
+        "RemnantRuneCelestial",
+        "RemnantRareRuneBond",
+        "RemnantRareRuneWard",
+        "RemnantRuneWisdom"
+      ],
+      "level": "Lv65-74"
+    },
+    {
+      "reward": "고유",
+      "category": "고유",
+      "runes": [
+        "RemnantRuneCelestial",
+        "RemnantRuneCold",
+        "RemnantRuneFire",
+        "RemnantRuneWisdom"
+      ],
+      "level": "Lv65-74"
+    },
+    {
+      "reward": "마술의 고대 룬",
+      "category": "룬·핵",
+      "runes": [
+        "RemnantRuneArcane",
+        "RemnantRuneBloodletting",
+        "RemnantRuneCelestial",
+        "RemnantRuneOpulent"
+      ],
+      "level": "Lv65-74"
+    },
+    {
+      "reward": "부패의 고대 룬",
+      "category": "룬·핵",
+      "runes": [
+        "RemnantRuneToxic",
+        "RemnantRuneAdaptive",
+        "RemnantRuneArcane",
+        "RemnantRuneOpulent"
+      ],
+      "level": "Lv65-74"
+    },
+    {
+      "reward": "발견의 고대 룬",
+      "category": "룬·핵",
+      "runes": [
+        "RemnantRuneToxic",
+        "RemnantRuneCelestial",
+        "RemnantRareRuneSky",
+        "RemnantRuneOpulent"
+      ],
+      "level": "Lv65-74"
+    },
+    {
+      "reward": "통제의 고대 룬",
+      "category": "룬·핵",
+      "runes": [
+        "RemnantRareRuneEarth",
+        "RemnantRuneAdaptive",
+        "RemnantRuneMoon",
+        "RemnantRuneOpulent"
+      ],
+      "level": "Lv65-74"
+    },
+    {
+      "reward": "기량의 고대 룬",
+      "category": "룬·핵",
+      "runes": [
+        "RemnantRareRuneSky",
+        "RemnantRuneMomentum",
+        "RemnantRuneArcane",
+        "RemnantRuneOpulent"
+      ],
+      "level": "Lv65-74"
+    },
+    {
+      "reward": "산산조각의 고대 룬",
+      "category": "룬·핵",
+      "runes": [
+        "RemnantRuneToxic",
+        "RemnantRuneTidal",
+        "RemnantRuneLightning",
+        "RemnantRuneOpulent"
+      ],
+      "level": "Lv65-74"
+    },
+    {
+      "reward": "거신의 고대 룬",
+      "category": "룬·핵",
+      "runes": [
+        "RemnantRuneToxic",
+        "RemnantRuneBloodletting",
+        "RemnantRuneEnrage",
+        "RemnantRuneOpulent"
+      ],
+      "level": "Lv65-74"
+    },
+    {
+      "reward": "대적의 룬",
+      "category": "룬·핵",
+      "runes": [
+        "RemnantRareRuneSky",
+        "RemnantRuneTidal",
+        "RemnantRuneElectrocuting",
+        "RemnantRuneTempest"
+      ],
+      "level": "Lv65-74"
+    },
+    {
+      "reward": "활력 불길의 룬",
+      "category": "룬·핵",
+      "runes": [
+        "RemnantRuneGasp",
+        "RemnantRuneLightning",
+        "RemnantRareRuneEarth",
+        "RemnantRuneTempest"
+      ],
+      "level": "Lv65-74"
+    },
+    {
+      "reward": "기계 장치의 고대 룬",
+      "category": "룬·핵",
+      "runes": [
+        "RemnantRuneToxic",
+        "RemnantRuneLightning",
+        "RemnantRuneFire",
+        "RemnantRuneArcane"
+      ],
+      "level": "Lv65-74"
+    },
+    {
+      "reward": "칼날의 고대 룬",
+      "category": "룬·핵",
+      "runes": [
+        "RemnantRuneGasp",
+        "RemnantRuneCyclonic",
+        "RemnantRuneStone",
+        "RemnantRuneEnrage"
+      ],
+      "level": "Lv65-74"
+    },
+    {
+      "reward": "추출의 고대 룬",
+      "category": "룬·핵",
+      "runes": [
+        "RemnantRuneGasp",
+        "RemnantRuneBloodletting",
+        "RemnantRareRuneWard",
+        "RemnantRareRuneEarth"
+      ],
+      "level": "Lv65-74"
+    },
+    {
+      "reward": "결투의 고대 룬",
+      "category": "룬·핵",
+      "runes": [
+        "RemnantRuneGasp",
+        "RemnantRareRuneEarth",
+        "RemnantRuneStone",
+        "RemnantRuneOpulent"
+      ],
+      "level": "Lv65-74"
+    },
+    {
+      "reward": "보복의 고대 룬",
+      "category": "룬·핵",
+      "runes": [
+        "RemnantRuneGasp",
+        "RemnantRareRuneSky",
+        "RemnantRuneMomentum",
+        "RemnantRuneOpulent"
+      ],
+      "level": "Lv65-74"
+    },
+    {
+      "reward": "기폭의 고대 룬",
+      "category": "룬·핵",
+      "runes": [
+        "RemnantRuneToxic",
+        "RemnantRuneAdaptive",
+        "RemnantRuneTempest",
+        "RemnantRuneOpulent"
+      ],
+      "level": "Lv65-74"
+    },
+    {
+      "reward": "적대감의 고대 룬",
+      "category": "룬·핵",
+      "runes": [
+        "RemnantRuneGasp",
+        "RemnantRuneMomentum",
+        "RemnantRuneEnrage",
+        "RemnantRuneOpulent"
+      ],
+      "level": "Lv65-74"
+    },
+    {
+      "reward": "떼의 고대 룬",
+      "category": "룬·핵",
+      "runes": [
+        "RemnantRuneGasp",
+        "RemnantRuneBloodletting",
+        "RemnantRuneMomentum",
+        "RemnantRuneOpulent"
+      ],
+      "level": "Lv65-74"
+    },
+    {
+      "reward": "파편의 고대 룬",
+      "category": "룬·핵",
+      "runes": [
+        "RemnantRuneMoon",
+        "RemnantRuneTempest",
+        "RemnantRuneLightning",
+        "RemnantRuneOpulent"
+      ],
+      "level": "Lv65-74"
+    },
+    {
+      "reward": "범위의 룬",
+      "category": "룬·핵",
+      "runes": [
+        "RemnantRuneArcane",
+        "RemnantRuneMomentum",
+        "RemnantRuneLightning",
+        "RemnantRuneVision"
+      ],
+      "level": "Lv65-74"
+    },
+    {
+      "reward": "일관성의 룬",
+      "category": "룬·핵",
+      "runes": [
+        "RemnantRareRuneSky",
+        "RemnantRuneCyclonic",
+        "RemnantRuneMomentum",
+        "RemnantRuneVision"
+      ],
+      "level": "Lv65-74"
+    },
+    {
+      "reward": "만개의 룬",
+      "category": "룬·핵",
+      "runes": [
+        "RemnantRuneMoon",
+        "RemnantRuneCyclonic",
+        "RemnantRuneLightning",
+        "RemnantRuneProtective"
+      ],
+      "level": "Lv65-74"
+    },
+    {
+      "reward": "분광기의 룬",
+      "category": "룬·핵",
+      "runes": [
+        "RemnantRareRuneSky",
+        "RemnantRuneElectrocuting",
+        "RemnantRuneFire",
+        "RemnantRuneProtective"
+      ],
+      "level": "Lv65-74"
+    },
+    {
+      "reward": "기초의 룬",
+      "category": "룬·핵",
+      "runes": [
+        "RemnantRuneArcane",
+        "RemnantRuneCyclonic",
+        "RemnantRuneFire",
+        "RemnantRuneProtective"
+      ],
+      "level": "Lv65-74"
+    },
+    {
+      "reward": "축적의 룬",
+      "category": "룬·핵",
+      "runes": [
+        "RemnantRareRuneEarth",
+        "RemnantRuneCyclonic",
+        "RemnantRuneFire",
+        "RemnantRuneMoon"
+      ],
+      "level": "Lv65-74"
+    },
+    {
+      "reward": "명성의 룬",
+      "category": "룬·핵",
+      "runes": [
+        "RemnantRuneArcane",
+        "RemnantRuneElectrocuting",
+        "RemnantRuneFire",
+        "RemnantRareRuneLife"
+      ],
+      "level": "Lv65-74"
+    },
+    {
+      "reward": "고조의 룬",
+      "category": "룬·핵",
+      "runes": [
+        "RemnantRuneMoon",
+        "RemnantRunePrismatic",
+        "RemnantRuneCold",
+        "RemnantRareRuneLife"
+      ],
+      "level": "Lv65-74"
+    },
+    {
+      "reward": "해방의 룬",
+      "category": "룬·핵",
+      "runes": [
+        "RemnantRareRuneEarth",
+        "RemnantRuneCyclonic",
+        "RemnantRuneCold",
+        "RemnantRareRuneLife"
+      ],
+      "level": "Lv65-74"
+    },
+    {
+      "reward": "사냥의 룬",
+      "category": "룬·핵",
+      "runes": [
+        "RemnantRareRuneEarth",
+        "RemnantRuneElectrocuting",
+        "RemnantRuneCold",
+        "RemnantRuneGasp"
+      ],
+      "level": "Lv65-74"
+    },
+    {
+      "reward": "활력의 룬",
+      "category": "룬·핵",
+      "runes": [
+        "RemnantRuneMoon",
+        "RemnantRuneElectrocuting",
+        "RemnantRuneCold",
+        "RemnantRuneAdaptive"
+      ],
+      "level": "Lv65-74"
+    },
+    {
+      "reward": "고유",
+      "category": "고유",
+      "runes": [
+        "RemnantRuneToxic",
+        "RemnantRuneMoon",
+        "RemnantRuneWisdom",
+        "RemnantRuneCyclonic"
+      ],
+      "level": "Lv65-74"
+    },
+    {
+      "reward": "재빠른 합금",
+      "category": "합금",
+      "runes": [
+        "RemnantRuneAdaptive",
+        "RemnantRuneRebirth",
+        "RemnantRareRuneSoul",
+        "RemnantRuneFire"
+      ],
+      "level": "Lv65-74"
+    },
+    {
+      "reward": "상위 쥬얼러 오브",
+      "category": "화폐",
+      "runes": [
+        "RemnantRunePrismatic",
+        "RemnantRareRuneOath",
+        "RemnantRuneAdaptive",
+        "RemnantRuneCyclonic"
+      ],
+      "level": "Lv65-74"
+    },
+    {
+      "reward": "회오리바람 합금",
+      "category": "합금",
+      "runes": [
+        "RemnantRuneEnrage",
+        "RemnantRuneRebirth",
+        "RemnantRuneTidal",
+        "RemnantRuneCyclonic"
+      ],
+      "level": "Lv65-74"
+    },
+    {
+      "reward": "카오스 오브 x2",
+      "category": "화폐",
+      "runes": [
+        "RemnantRuneAdaptive",
+        "RemnantRareRuneOath",
+        "RemnantRuneFire",
+        "RemnantRuneRebirth"
+      ],
+      "level": "Lv65-74",
+      "itemName": "카오스 오브",
+      "quantity": 2
+    },
+    {
+      "reward": "연금술의 오브 x3",
+      "category": "화폐",
+      "runes": [
+        "RemnantRuneAdaptive",
+        "RemnantRuneMoon",
+        "RemnantRuneTidal",
+        "RemnantRuneElectrocuting"
+      ],
+      "level": "Lv65-74",
+      "itemName": "연금술의 오브",
+      "quantity": 3
+    },
+    {
+      "reward": "공생의 수호하는 룬",
+      "category": "룬·핵",
+      "runes": [
+        "RemnantRuneTempest",
+        "RemnantRareRuneWard",
+        "RemnantRareRuneLife",
+        "RemnantRuneStone"
+      ],
+      "level": "Lv65-74"
+    },
+    {
+      "reward": "분해의 수호하는 룬",
+      "category": "룬·핵",
+      "runes": [
+        "RemnantRuneCyclonic",
+        "RemnantRareRuneWard",
+        "RemnantRuneMoon",
+        "RemnantRuneStone"
+      ],
+      "level": "Lv65-74"
+    },
+    {
+      "reward": "전멸의 수호하는 룬",
+      "category": "룬·핵",
+      "runes": [
+        "RemnantRuneVision",
+        "RemnantRareRuneWard",
+        "RemnantRuneElectrocuting",
+        "RemnantRuneStone"
+      ],
+      "level": "Lv65-74"
+    },
+    {
+      "reward": "심장의 수호하는 룬",
+      "category": "룬·핵",
+      "runes": [
+        "RemnantRuneElectrocuting",
+        "RemnantRareRuneWard",
+        "RemnantRuneVision",
+        "RemnantRuneStone"
+      ],
+      "level": "Lv65-74"
+    },
+    {
+      "reward": "튕김의 수호하는 룬",
+      "category": "룬·핵",
+      "runes": [
+        "RemnantRuneTidal",
+        "RemnantRareRuneWard",
+        "RemnantRuneProtective",
+        "RemnantRuneStone"
+      ],
+      "level": "Lv65-74"
+    },
+    {
+      "reward": "안정성의 수호하는 룬",
+      "category": "룬·핵",
+      "runes": [
+        "RemnantRuneCold",
+        "RemnantRareRuneWard",
+        "RemnantRuneArcane",
+        "RemnantRuneStone"
+      ],
+      "level": "Lv65-74"
+    },
+    {
+      "reward": "세공사의 프리즘 x3",
+      "category": "화폐",
+      "runes": [
+        "RemnantRunePrismatic",
+        "RemnantRareRuneSoul",
+        "RemnantRuneVision",
+        "RemnantRuneGasp"
+      ],
+      "level": "Lv65-74",
+      "itemName": "세공사의 프리즘",
+      "quantity": 3
+    },
+    {
+      "reward": "유리직공의 방울 x3",
+      "category": "화폐",
+      "runes": [
+        "RemnantRunePrismatic",
+        "RemnantRuneToxic",
+        "RemnantRuneTidal",
+        "RemnantRuneGasp"
+      ],
+      "level": "Lv65-74",
+      "itemName": "유리직공의 방울",
+      "quantity": 3
+    },
+    {
+      "reward": "엑잘티드 오브 x3",
+      "category": "화폐",
+      "runes": [
+        "RemnantRuneAdaptive",
+        "RemnantRuneMoon",
+        "RemnantRareRuneSoul",
+        "RemnantRuneCyclonic"
+      ],
+      "level": "Lv65-74",
+      "itemName": "엑잘티드 오브",
+      "quantity": 3
+    },
+    {
+      "reward": "고유",
+      "category": "고유",
+      "runes": [
+        "RemnantRuneCelestial",
+        "RemnantRuneEnrage",
+        "RemnantRuneWisdom",
+        "RemnantRuneBloodletting"
+      ],
+      "level": "Lv65-74"
+    },
+    {
+      "reward": "고유",
+      "category": "고유",
+      "runes": [
+        "RemnantRuneCelestial",
+        "RemnantRuneArcane",
+        "RemnantRuneWisdom",
+        "RemnantRuneMomentum"
+      ],
+      "level": "Lv65-74"
+    },
+    {
+      "reward": "고유",
+      "category": "고유",
+      "runes": [
+        "RemnantRuneCelestial",
+        "RemnantRuneEnrage",
+        "RemnantRuneWisdom",
+        "RemnantRuneTidal"
+      ],
+      "level": "Lv65-74"
+    },
+    {
+      "reward": "고유",
+      "category": "고유",
+      "runes": [
+        "RemnantRuneCelestial",
+        "RemnantRuneEnrage",
+        "RemnantRuneWisdom",
+        "RemnantRuneBloodletting"
+      ],
+      "level": "Lv65-74"
+    },
+    {
+      "reward": "고유",
+      "category": "고유",
+      "runes": [
+        "RemnantRuneCelestial",
+        "RemnantRuneArcane",
+        "RemnantRuneWisdom",
+        "RemnantRuneMomentum"
+      ],
+      "level": "Lv65-74"
+    },
+    {
+      "reward": "고유",
+      "category": "고유",
+      "runes": [
+        "RemnantRuneCelestial",
+        "RemnantRuneEnrage",
+        "RemnantRuneWisdom",
+        "RemnantRuneMomentum"
+      ],
+      "level": "Lv65-74"
+    },
+    {
+      "reward": "고유",
+      "category": "고유",
+      "runes": [
+        "RemnantRuneCelestial",
+        "RemnantRuneProtective",
+        "RemnantRuneWisdom",
+        "RemnantRunePrismatic"
+      ],
+      "level": "Lv65-74"
+    },
+    {
+      "reward": "고유",
+      "category": "고유",
+      "runes": [
+        "RemnantRuneCelestial",
+        "RemnantRuneProtective",
+        "RemnantRuneWisdom",
+        "RemnantRuneArcane"
+      ],
+      "level": "Lv65-74"
+    },
+    {
+      "reward": "고유",
+      "category": "고유",
+      "runes": [
+        "RemnantRuneCelestial",
+        "RemnantRuneProtective",
+        "RemnantRuneWisdom",
+        "RemnantRuneEnrage"
+      ],
+      "level": "Lv65-74"
+    },
+    {
+      "reward": "고유",
+      "category": "고유",
+      "runes": [
+        "RemnantRuneCelestial",
+        "RemnantRuneEnrage",
+        "RemnantRuneWisdom",
+        "RemnantRuneAdaptive"
+      ],
+      "level": "Lv65-74"
+    },
+    {
+      "reward": "고유",
+      "category": "고유",
+      "runes": [
+        "RemnantRuneCelestial",
+        "RemnantRuneEnrage",
+        "RemnantRuneWisdom",
+        "RemnantRuneArcane"
+      ],
+      "level": "Lv65-74"
+    },
+    {
+      "reward": "고유",
+      "category": "고유",
+      "runes": [
+        "RemnantRuneCelestial",
+        "RemnantRuneProtective",
+        "RemnantRuneWisdom",
+        "RemnantRuneArcane"
+      ],
+      "level": "Lv65-74"
+    },
+    {
+      "reward": "고유",
+      "category": "고유",
+      "runes": [
+        "RemnantRuneCelestial",
+        "RemnantRuneElectrocuting",
+        "RemnantRuneWisdom",
+        "RemnantRuneMomentum"
+      ],
+      "level": "Lv65-74"
+    },
+    {
+      "reward": "고유",
+      "category": "고유",
+      "runes": [
+        "RemnantRuneCelestial",
+        "RemnantRuneVision",
+        "RemnantRuneWisdom",
+        "RemnantRuneMomentum"
+      ],
+      "level": "Lv65-74"
+    },
+    {
+      "reward": "치유 룬",
+      "category": "젬",
+      "runes": [
+        "RemnantRuneElectrocuting",
+        "RemnantRunePrismatic",
+        "RemnantRuneProtective",
+        "RemnantRareRuneWard"
+      ],
+      "level": "Lv65-74"
+    },
+    {
+      "reward": "하늘 붕괴",
+      "category": "젬",
+      "runes": [
+        "RemnantRuneTempest",
+        "RemnantRuneCelestial",
+        "RemnantRuneProtective",
+        "RemnantRareRuneWard"
+      ],
+      "level": "Lv65-74"
+    },
+    {
+      "reward": "트리스켈리온의 폭포",
+      "category": "젬",
+      "runes": [
+        "RemnantRuneCold",
+        "RemnantRuneCelestial",
+        "RemnantRuneStone",
+        "RemnantRareRuneWard"
+      ],
+      "level": "Lv65-74"
+    },
+    {
+      "reward": "룬의 유예",
+      "category": "젬",
+      "runes": [
+        "RemnantRuneBloodletting",
+        "RemnantRunePrismatic",
+        "RemnantRuneRebirth",
+        "RemnantRareRuneWard"
+      ],
+      "level": "Lv65-74"
+    },
+    {
+      "reward": "지맥",
+      "category": "젬",
+      "runes": [
+        "RemnantRuneLightning",
+        "RemnantRuneCelestial",
+        "RemnantRuneRebirth",
+        "RemnantRareRuneWard"
+      ],
+      "level": "Lv65-74"
+    },
+    {
+      "reward": "아니무스 교환",
+      "category": "젬",
+      "runes": [
+        "RemnantRuneCyclonic",
+        "RemnantRunePrismatic",
+        "RemnantRuneElectrocuting",
+        "RemnantRareRuneWard"
+      ],
+      "level": "Lv65-74"
+    },
+    {
+      "reward": "마석학 유동체 (18레벨)",
+      "category": "화폐",
+      "runes": [
+        "RemnantRareRuneEarth",
+        "RemnantRareRuneWard",
+        "RemnantRuneStone"
+      ],
+      "level": "Lv30-74"
+    },
+    {
+      "reward": "마석학 유동체 (17레벨)",
+      "category": "화폐",
+      "runes": [
+        "RemnantRareRuneEarth",
+        "RemnantRareRuneWard",
+        "RemnantRuneStone"
+      ],
+      "level": "Lv30-74"
+    },
+    {
+      "reward": "마석학 유동체 (16레벨)",
+      "category": "화폐",
+      "runes": [
+        "RemnantRareRuneEarth",
+        "RemnantRareRuneWard",
+        "RemnantRuneStone"
+      ],
+      "level": "Lv30-74"
+    },
+    {
+      "reward": "마석학 유동체 (15레벨)",
+      "category": "화폐",
+      "runes": [
+        "RemnantRareRuneEarth",
+        "RemnantRareRuneWard",
+        "RemnantRuneStone"
+      ],
+      "level": "Lv30-74"
+    },
+    {
+      "reward": "마석학 유동체 (14레벨)",
+      "category": "화폐",
+      "runes": [
+        "RemnantRareRuneEarth",
+        "RemnantRareRuneWard",
+        "RemnantRuneStone"
+      ],
+      "level": "Lv30-74"
+    },
+    {
+      "reward": "마석학 유동체 (13레벨)",
+      "category": "화폐",
+      "runes": [
+        "RemnantRareRuneEarth",
+        "RemnantRareRuneWard",
+        "RemnantRuneStone"
+      ],
+      "level": "Lv30-74"
+    },
+    {
+      "reward": "마석학 유동체 (12레벨)",
+      "category": "화폐",
+      "runes": [
+        "RemnantRareRuneEarth",
+        "RemnantRareRuneWard",
+        "RemnantRuneStone"
+      ],
+      "level": "Lv30-74"
+    },
+    {
+      "reward": "마석학 유동체 (11레벨)",
+      "category": "화폐",
+      "runes": [
+        "RemnantRareRuneEarth",
+        "RemnantRareRuneWard",
+        "RemnantRuneStone"
+      ],
+      "level": "Lv30-74"
+    },
+    {
+      "reward": "마석학 유동체 (10레벨)",
+      "category": "화폐",
+      "runes": [
+        "RemnantRareRuneEarth",
+        "RemnantRareRuneWard",
+        "RemnantRuneStone"
+      ],
+      "level": "Lv30-74"
+    },
+    {
+      "reward": "마석학 유동체 (9레벨)",
+      "category": "화폐",
+      "runes": [
+        "RemnantRareRuneEarth",
+        "RemnantRareRuneWard",
+        "RemnantRuneStone"
+      ],
+      "level": "Lv30-74"
+    },
+    {
+      "reward": "마석학 유동체 (8레벨)",
+      "category": "화폐",
+      "runes": [
+        "RemnantRareRuneEarth",
+        "RemnantRareRuneWard",
+        "RemnantRuneStone"
+      ],
+      "level": "Lv30-74"
+    },
+    {
+      "reward": "마석학 유동체 (7레벨)",
+      "category": "화폐",
+      "runes": [
+        "RemnantRareRuneEarth",
+        "RemnantRareRuneWard",
+        "RemnantRuneStone"
+      ],
+      "level": "Lv30-74"
+    },
+    {
+      "reward": "마석학 유동체 (6레벨)",
+      "category": "화폐",
+      "runes": [
+        "RemnantRareRuneEarth",
+        "RemnantRareRuneWard",
+        "RemnantRuneStone"
+      ],
+      "level": "Lv30-74"
+    },
+    {
+      "reward": "마석학 유동체 (5레벨)",
+      "category": "화폐",
+      "runes": [
+        "RemnantRareRuneEarth",
+        "RemnantRareRuneWard",
+        "RemnantRuneStone"
+      ],
+      "level": "Lv30-74"
+    },
+    {
+      "reward": "연금술의 오브",
+      "category": "화폐",
+      "runes": [
+        "RemnantRuneAdaptive",
+        "RemnantRuneRebirth",
+        "RemnantRunePrismatic"
+      ],
+      "level": "Lv30-74"
+    },
+    {
+      "reward": "자양분의 수호하는 룬",
+      "category": "룬·핵",
+      "runes": [
+        "RemnantRuneRebirth",
+        "RemnantRuneStone",
+        "RemnantRuneElectrocuting"
+      ],
+      "level": "Lv30-74"
+    },
+    {
+      "reward": "용기의 수호하는 룬",
+      "category": "룬·핵",
+      "runes": [
+        "RemnantRuneCold",
+        "RemnantRareRuneWard",
+        "RemnantRuneElectrocuting"
+      ],
+      "level": "Lv30-74"
+    },
+    {
+      "reward": "필사의 수호하는 룬",
+      "category": "룬·핵",
+      "runes": [
+        "RemnantRuneBloodletting",
+        "RemnantRuneStone",
+        "RemnantRuneElectrocuting"
+      ],
+      "level": "Lv30-74"
+    },
+    {
+      "reward": "분해의 수호하는 룬",
+      "category": "룬·핵",
+      "runes": [
+        "RemnantRuneCold",
+        "RemnantRuneStone",
+        "RemnantRuneElectrocuting"
+      ],
+      "level": "Lv30-74"
+    },
+    {
+      "reward": "보호의 수호하는 룬",
+      "category": "룬·핵",
+      "runes": [
+        "RemnantRuneVision",
+        "RemnantRuneProtective",
+        "RemnantRuneElectrocuting"
+      ],
+      "level": "Lv30-74"
+    },
+    {
+      "reward": "보강의 수호하는 룬",
+      "category": "룬·핵",
+      "runes": [
+        "RemnantRuneLightning",
+        "RemnantRareRuneWard",
+        "RemnantRuneElectrocuting"
+      ],
+      "level": "Lv30-74"
+    },
+    {
+      "reward": "베리시움 더미",
+      "category": "기타",
+      "runes": [
+        "RemnantRuneCyclonic",
+        "RemnantRareRuneSky",
+        "RemnantRareRuneWard"
+      ],
+      "level": "Lv30-74"
+    },
+    {
+      "reward": "세공사의 프리즘 x2",
+      "category": "화폐",
+      "runes": [
+        "RemnantRunePrismatic",
+        "RemnantRuneCelestial",
+        "RemnantRareRuneBond"
+      ],
+      "level": "Lv30-74",
+      "itemName": "세공사의 프리즘",
+      "quantity": 2
+    },
+    {
+      "reward": "칼날의 비",
+      "category": "젬",
+      "runes": [
+        "RemnantRuneArcane",
+        "RemnantRareRuneSky",
+        "RemnantRuneTempest"
+      ],
+      "level": "Lv30-74"
+    },
+    {
+      "reward": "룬 주입",
+      "category": "젬",
+      "runes": [
+        "RemnantRuneElectrocuting",
+        "RemnantRareRuneSky",
+        "RemnantRuneTempest"
+      ],
+      "level": "Lv30-74"
+    },
+    {
+      "reward": "룬의 추출",
+      "category": "젬",
+      "runes": [
+        "RemnantRuneRebirth",
+        "RemnantRareRuneSky",
+        "RemnantRuneCyclonic"
+      ],
+      "level": "Lv30-74"
+    },
+    {
+      "reward": "칼구르의 주먹",
+      "category": "젬",
+      "runes": [
+        "RemnantRuneBloodletting",
+        "RemnantRareRuneSky",
+        "RemnantRuneEnrage"
+      ],
+      "level": "Lv30-74"
+    },
+    {
+      "reward": "수호결속 소환수",
+      "category": "젬",
+      "runes": [
+        "RemnantRuneTempest",
+        "RemnantRareRuneSky",
+        "RemnantRuneCyclonic"
+      ],
+      "level": "Lv30-74"
+    },
+    {
+      "reward": "전도성 방어막",
+      "category": "젬",
+      "runes": [
+        "RemnantRareRuneWard",
+        "RemnantRareRuneSky",
+        "RemnantRuneLightning"
+      ],
+      "level": "Lv30-74"
+    },
+    {
+      "reward": "공허의 껍데기",
+      "category": "젬",
+      "runes": [
+        "RemnantRuneArcane",
+        "RemnantRareRuneSky",
+        "RemnantRareRuneEarth"
+      ],
+      "level": "Lv30-74"
+    },
+    {
+      "reward": "폭발성 변형",
+      "category": "젬",
+      "runes": [
+        "RemnantRuneCold",
+        "RemnantRareRuneSky",
+        "RemnantRuneFire"
+      ],
+      "level": "Lv30-74"
+    },
+    {
+      "reward": "아니무스 파편",
+      "category": "젬",
+      "runes": [
+        "RemnantRuneCold",
+        "RemnantRareRuneSky",
+        "RemnantRuneTempest"
+      ],
+      "level": "Lv30-74"
+    },
+    {
+      "reward": "정제의 불길",
+      "category": "젬",
+      "runes": [
+        "RemnantRuneGasp",
+        "RemnantRuneFire",
+        "RemnantRareRuneWard"
+      ],
+      "level": "Lv30-74"
+    },
+    {
+      "reward": "룬벼림 칼날",
+      "category": "젬",
+      "runes": [
+        "RemnantRuneGasp",
+        "RemnantRuneElectrocuting",
+        "RemnantRareRuneWard"
+      ],
+      "level": "Lv30-74"
+    },
+    {
+      "reward": "베리시움 현신",
+      "category": "젬",
+      "runes": [
+        "RemnantRuneRebirth",
+        "RemnantRuneEnrage",
+        "RemnantRareRuneWard"
+      ],
+      "level": "Lv30-74"
+    },
+    {
+      "reward": "베리시움 동력 공급",
+      "category": "젬",
+      "runes": [
+        "RemnantRuneArcane",
+        "RemnantRareRuneEarth",
+        "RemnantRareRuneWard"
+      ],
+      "level": "Lv30-74"
+    },
+    {
+      "reward": "칼구르의 잔류물",
+      "category": "젬",
+      "runes": [
+        "RemnantRareRuneSky",
+        "RemnantRuneTidal",
+        "RemnantRareRuneWard"
+      ],
+      "level": "Lv30-74"
+    },
+    {
+      "reward": "으스스한 기둥",
+      "category": "젬",
+      "runes": [
+        "RemnantRuneGasp",
+        "RemnantRuneCold",
+        "RemnantRareRuneWard"
+      ],
+      "level": "Lv30-74"
+    },
+    {
+      "reward": "원통한 망자",
+      "category": "젬",
+      "runes": [
+        "RemnantRuneRebirth",
+        "RemnantRuneCold",
+        "RemnantRareRuneWard"
+      ],
+      "level": "Lv30-74"
+    },
+    {
+      "reward": "뇌진탕 룬",
+      "category": "젬",
+      "runes": [
+        "RemnantRuneCyclonic",
+        "RemnantRunePrismatic",
+        "RemnantRuneMoon"
+      ],
+      "level": "Lv30-74"
+    },
+    {
+      "reward": "전도성 룬",
+      "category": "젬",
+      "runes": [
+        "RemnantRuneCyclonic",
+        "RemnantRuneLightning",
+        "RemnantRuneVision"
+      ],
+      "level": "Lv30-74"
+    },
+    {
+      "reward": "반발",
+      "category": "젬",
+      "runes": [
+        "RemnantRuneCyclonic",
+        "RemnantRareRuneEarth",
+        "RemnantRuneProtective"
+      ],
+      "level": "Lv30-74"
+    },
+    {
+      "reward": "서리불꽃 폭발",
+      "category": "젬",
+      "runes": [
+        "RemnantRuneCyclonic",
+        "RemnantRuneCold",
+        "RemnantRuneFire"
+      ],
+      "level": "Lv30-74"
+    },
+    {
+      "reward": "과거의 조각",
+      "category": "젬",
+      "runes": [
+        "RemnantRuneCyclonic",
+        "RemnantRuneTidal",
+        "RemnantRuneLightning"
+      ],
+      "level": "Lv30-74"
+    },
+    {
+      "reward": "영원한 행진",
+      "category": "젬",
+      "runes": [
+        "RemnantRuneCyclonic",
+        "RemnantRuneCold",
+        "RemnantRuneProtective"
+      ],
+      "level": "Lv30-74"
+    },
+    {
+      "reward": "생체 폭발",
+      "category": "젬",
+      "runes": [
+        "RemnantRuneCyclonic",
+        "RemnantRuneCold",
+        "RemnantRuneCelestial"
+      ],
+      "level": "Lv30-74"
+    },
+    {
+      "reward": "팽창하는 합금",
+      "category": "합금",
+      "runes": [
+        "RemnantRuneGasp",
+        "RemnantRuneRebirth",
+        "RemnantRuneTidal"
+      ],
+      "level": "Lv30-74"
+    },
+    {
+      "reward": "상위 진화의 오브",
+      "category": "화폐",
+      "runes": [
+        "RemnantRuneMomentum",
+        "RemnantRareRuneLife",
+        "RemnantRuneCold"
+      ],
+      "level": "Lv30-74"
+    },
+    {
+      "reward": "유리직공의 방울 x2",
+      "category": "화폐",
+      "runes": [
+        "RemnantRunePrismatic",
+        "RemnantRuneToxic",
+        "RemnantRuneTidal"
+      ],
+      "level": "Lv30-74",
+      "itemName": "유리직공의 방울",
+      "quantity": 2
+    },
+    {
+      "reward": "상위 확장의 오브",
+      "category": "화폐",
+      "runes": [
+        "RemnantRuneMomentum",
+        "RemnantRareRuneLife",
+        "RemnantRuneTempest"
+      ],
+      "level": "Lv30-74"
+    },
+    {
+      "reward": "대장장이의 숫돌 x6",
+      "category": "화폐",
+      "runes": [
+        "RemnantRuneEnrage",
+        "RemnantRuneAdaptive",
+        "RemnantRuneBloodletting"
+      ],
+      "level": "Lv30-74",
+      "itemName": "대장장이의 숫돌",
+      "quantity": 6
+    },
+    {
+      "reward": "보호의 합금",
+      "category": "합금",
+      "runes": [
+        "RemnantRareRuneSky",
+        "RemnantRuneRebirth",
+        "RemnantRuneBloodletting"
+      ],
+      "level": "Lv30-74"
+    },
+    {
+      "reward": "신비학자의 식각기 x6",
+      "category": "화폐",
+      "runes": [
+        "RemnantRuneTidal",
+        "RemnantRuneAdaptive",
+        "RemnantRuneGasp"
+      ],
+      "level": "Lv30-74",
+      "itemName": "신비학자의 식각기",
+      "quantity": 6
+    },
+    {
+      "reward": "방어구 장인의 고철 x6",
+      "category": "화폐",
+      "runes": [
+        "RemnantRuneMoon",
+        "RemnantRuneAdaptive",
+        "RemnantRuneCold"
+      ],
+      "level": "Lv30-74",
+      "itemName": "방어구 장인의 고철",
+      "quantity": 6
+    },
+    {
+      "reward": "하위 쥬얼러 오브",
+      "category": "화폐",
+      "runes": [
+        "RemnantRunePrismatic",
+        "RemnantRuneArcane",
+        "RemnantRuneCyclonic"
+      ],
+      "level": "Lv30-74"
+    },
+    {
+      "reward": "적응형 합금",
+      "category": "합금",
+      "runes": [
+        "RemnantRareRuneEarth",
+        "RemnantRuneRebirth",
+        "RemnantRuneStone"
+      ],
+      "level": "Lv30-74"
+    },
+    {
+      "reward": "룬 합금 x2",
+      "category": "합금",
+      "runes": [
+        "RemnantRuneVision",
+        "RemnantRuneRebirth",
+        "RemnantRunePrismatic"
+      ],
+      "level": "Lv30-74",
+      "itemName": "룬 합금",
+      "quantity": 2
+    },
+    {
+      "reward": "제왕의 오브 x3",
+      "category": "화폐",
+      "runes": [
+        "RemnantRareRuneEarth",
+        "RemnantRuneArcane",
+        "RemnantRuneTidal"
+      ],
+      "level": "Lv30-74",
+      "itemName": "제왕의 오브",
+      "quantity": 3
+    },
+    {
+      "reward": "카오스 오브",
+      "category": "화폐",
+      "runes": [
+        "RemnantRuneAdaptive",
+        "RemnantRuneTidal",
+        "RemnantRuneBloodletting"
+      ],
+      "level": "Lv30-74"
+    },
+    {
+      "reward": "엑잘티드 오브 x2",
+      "category": "화폐",
+      "runes": [
+        "RemnantRuneAdaptive",
+        "RemnantRuneArcane",
+        "RemnantRuneTidal"
+      ],
+      "level": "Lv30-74",
+      "itemName": "엑잘티드 오브",
+      "quantity": 2
+    },
+    {
+      "reward": "숙련공의 오브 x3",
+      "category": "화폐",
+      "runes": [
+        "RemnantRuneStone",
+        "RemnantRuneVision",
+        "RemnantRunePrismatic"
+      ],
+      "level": "Lv30-74",
+      "itemName": "숙련공의 오브",
+      "quantity": 3
+    },
+    {
+      "reward": "고유",
+      "category": "고유",
+      "runes": [
+        "RemnantRuneCelestial",
+        "RemnantRuneTempest",
+        "RemnantRuneWisdom"
+      ],
+      "level": "Lv30-74"
+    },
+    {
+      "reward": "고유",
+      "category": "고유",
+      "runes": [
+        "RemnantRuneCelestial",
+        "RemnantRuneLightning",
+        "RemnantRuneWisdom"
+      ],
+      "level": "Lv30-74"
+    },
+    {
+      "reward": "고유",
+      "category": "고유",
+      "runes": [
+        "RemnantRuneCelestial",
+        "RemnantRuneLightning",
+        "RemnantRuneWisdom"
+      ],
+      "level": "Lv30-74"
+    },
+    {
+      "reward": "고유",
+      "category": "고유",
+      "runes": [
+        "RemnantRuneCelestial",
+        "RemnantRunePrismatic",
+        "RemnantRuneWisdom"
+      ],
+      "level": "Lv30-74"
+    },
+    {
+      "reward": "상위 충전 룬",
+      "category": "룬·핵",
+      "runes": [
+        "RemnantRuneProtective",
+        "RemnantRareRuneWard",
+        "RemnantRuneFire"
+      ],
+      "level": "Lv30-74"
+    },
+    {
+      "reward": "상위 수호 룬",
+      "category": "룬·핵",
+      "runes": [
+        "RemnantRuneProtective",
+        "RemnantRareRuneWard",
+        "RemnantRuneLightning"
+      ],
+      "level": "Lv30-74"
+    },
+    {
+      "reward": "상위 돌 룬",
+      "category": "룬·핵",
+      "runes": [
+        "RemnantRuneProtective",
+        "RemnantRuneTidal",
+        "RemnantRuneCelestial"
+      ],
+      "level": "Lv30-74"
+    },
+    {
+      "reward": "상위 왕성 룬",
+      "category": "룬·핵",
+      "runes": [
+        "RemnantRuneEnrage",
+        "RemnantRuneVision",
+        "RemnantRuneEnrage"
+      ],
+      "level": "Lv30-74"
+    },
+    {
+      "reward": "상위 영감 룬",
+      "category": "룬·핵",
+      "runes": [
+        "RemnantRuneElectrocuting",
+        "RemnantRuneProtective",
+        "RemnantRuneRebirth"
+      ],
+      "level": "Lv30-74"
+    },
+    {
+      "reward": "상위 정신 룬",
+      "category": "룬·핵",
+      "runes": [
+        "RemnantRuneGasp",
+        "RemnantRuneFire",
+        "RemnantRuneRebirth"
+      ],
+      "level": "Lv30-74"
+    },
+    {
+      "reward": "상위 폭풍 룬",
+      "category": "룬·핵",
+      "runes": [
+        "RemnantRuneTidal",
+        "RemnantRuneCyclonic",
+        "RemnantRuneVision"
+      ],
+      "level": "Lv30-74"
+    },
+    {
+      "reward": "상위 부활 룬",
+      "category": "룬·핵",
+      "runes": [
+        "RemnantRuneVision",
+        "RemnantRuneProtective",
+        "RemnantRuneRebirth"
+      ],
+      "level": "Lv30-74"
+    },
+    {
+      "reward": "상위 육신 룬",
+      "category": "룬·핵",
+      "runes": [
+        "RemnantRuneProtective",
+        "RemnantRuneGasp",
+        "RemnantRuneStone"
+      ],
+      "level": "Lv30-74"
+    },
+    {
+      "reward": "상위 투지 룬",
+      "category": "룬·핵",
+      "runes": [
+        "RemnantRuneTidal",
+        "RemnantRuneVision",
+        "RemnantRareRuneEarth"
+      ],
+      "level": "Lv30-74"
+    },
+    {
+      "reward": "상위 사막 룬",
+      "category": "룬·핵",
+      "runes": [
+        "RemnantRuneEnrage",
+        "RemnantRuneCyclonic",
+        "RemnantRareRuneEarth"
+      ],
+      "level": "Lv30-74"
+    },
+    {
+      "reward": "상위 철 룬",
+      "category": "룬·핵",
+      "runes": [
+        "RemnantRuneProtective",
+        "RemnantRuneCyclonic",
+        "RemnantRuneCelestial"
+      ],
+      "level": "Lv30-74"
+    },
+    {
+      "reward": "상위 숙달 룬",
+      "category": "룬·핵",
+      "runes": [
+        "RemnantRuneMoon",
+        "RemnantRuneVision",
+        "RemnantRuneLightning"
+      ],
+      "level": "Lv30-74"
+    },
+    {
+      "reward": "상위 빙하 룬",
+      "category": "룬·핵",
+      "runes": [
+        "RemnantRuneMoon",
+        "RemnantRuneCyclonic",
+        "RemnantRuneEnrage"
+      ],
+      "level": "Lv30-74"
+    },
+    {
+      "reward": "상위 환영 룬",
+      "category": "룬·핵",
+      "runes": [
+        "RemnantRuneVision",
+        "RemnantRuneProtective",
+        "RemnantRuneCold"
+      ],
+      "level": "Lv30-74"
+    },
+    {
+      "reward": "충전 룬",
+      "category": "룬·핵",
+      "runes": [
+        "RemnantRareRuneSky",
+        "RemnantRuneTidal",
+        "RemnantRuneStone"
+      ],
+      "level": "Lv30-74"
+    },
+    {
+      "reward": "대장장이의 숫돌 x4",
+      "category": "화폐",
+      "runes": [
+        "RemnantRuneEnrage",
+        "RemnantRuneAdaptive"
+      ],
+      "level": "Lv15-16",
+      "itemName": "대장장이의 숫돌",
+      "quantity": 4
+    },
+    {
+      "reward": "신비학자의 식각기 x4",
+      "category": "화폐",
+      "runes": [
+        "RemnantRuneTidal",
+        "RemnantRuneAdaptive"
+      ],
+      "level": "Lv15-16",
+      "itemName": "신비학자의 식각기",
+      "quantity": 4
+    },
+    {
+      "reward": "방어구 장인의 고철 x4",
+      "category": "화폐",
+      "runes": [
+        "RemnantRuneMoon",
+        "RemnantRuneAdaptive"
+      ],
+      "level": "Lv15-16",
+      "itemName": "방어구 장인의 고철",
+      "quantity": 4
+    },
+    {
+      "reward": "제왕의 오브 x2",
+      "category": "화폐",
+      "runes": [
+        "RemnantRuneCyclonic",
+        "RemnantRuneCelestial"
+      ],
+      "level": "Lv15-16",
+      "itemName": "제왕의 오브",
+      "quantity": 2
+    },
+    {
+      "reward": "세공사의 프리즘",
+      "category": "화폐",
+      "runes": [
+        "RemnantRareRuneSky",
+        "RemnantRuneCelestial"
+      ],
+      "level": "Lv15-16"
+    },
+    {
+      "reward": "유리직공의 방울",
+      "category": "화폐",
+      "runes": [
+        "RemnantRareRuneEarth",
+        "RemnantRuneCelestial"
+      ],
+      "level": "Lv15-16"
+    },
+    {
+      "reward": "미가공 정신력 젬",
+      "category": "젬",
+      "runes": [
+        "RemnantRunePrismatic",
+        "RemnantRuneCelestial"
+      ],
+      "level": "Lv15-16"
+    },
+    {
+      "reward": "룬 합금",
+      "category": "합금",
+      "runes": [
+        "RemnantRuneAdaptive",
+        "RemnantRuneRebirth"
+      ],
+      "level": "Lv15-16"
+    },
+    {
+      "reward": "진화의 오브 x2",
+      "category": "화폐",
+      "runes": [
+        "RemnantRunePrismatic",
+        "RemnantRuneMoon"
+      ],
+      "level": "Lv15-16",
+      "itemName": "진화의 오브",
+      "quantity": 2
+    },
+    {
+      "reward": "확장의 오브 x2",
+      "category": "화폐",
+      "runes": [
+        "RemnantRunePrismatic",
+        "RemnantRuneTidal"
+      ],
+      "level": "Lv15-16",
+      "itemName": "확장의 오브",
+      "quantity": 2
+    },
+    {
+      "reward": "숙련공의 오브 x2",
+      "category": "화폐",
+      "runes": [
+        "RemnantRuneGasp",
+        "RemnantRuneVision"
+      ],
+      "level": "Lv15-16",
+      "itemName": "숙련공의 오브",
+      "quantity": 2
+    },
+    {
+      "reward": "수호 룬",
+      "category": "룬·핵",
+      "runes": [
+        "RemnantRuneGasp",
+        "RemnantRuneFire"
+      ],
+      "level": "Lv15-16"
+    },
+    {
+      "reward": "돌 룬",
+      "category": "룬·핵",
+      "runes": [
+        "RemnantRuneProtective",
+        "RemnantRuneTidal"
+      ],
+      "level": "Lv15-16"
+    },
+    {
+      "reward": "왕성한 룬",
+      "category": "룬·핵",
+      "runes": [
+        "RemnantRuneEnrage",
+        "RemnantRuneVision"
+      ],
+      "level": "Lv15-16"
+    },
+    {
+      "reward": "영감 룬",
+      "category": "룬·핵",
+      "runes": [
+        "RemnantRuneElectrocuting",
+        "RemnantRuneProtective"
+      ],
+      "level": "Lv15-16"
+    },
+    {
+      "reward": "정신 룬",
+      "category": "룬·핵",
+      "runes": [
+        "RemnantRuneGasp",
+        "RemnantRuneFire"
+      ],
+      "level": "Lv15-16"
+    },
+    {
+      "reward": "폭풍 룬",
+      "category": "룬·핵",
+      "runes": [
+        "RemnantRuneTidal",
+        "RemnantRuneCyclonic"
+      ],
+      "level": "Lv15-16"
+    },
+    {
+      "reward": "부활 룬",
+      "category": "룬·핵",
+      "runes": [
+        "RemnantRuneVision",
+        "RemnantRuneProtective"
+      ],
+      "level": "Lv15-16"
+    },
+    {
+      "reward": "육신 룬",
+      "category": "룬·핵",
+      "runes": [
+        "RemnantRuneProtective",
+        "RemnantRuneGasp"
+      ],
+      "level": "Lv15-16"
+    },
+    {
+      "reward": "투지 룬",
+      "category": "룬·핵",
+      "runes": [
+        "RemnantRuneTidal",
+        "RemnantRuneVision"
+      ],
+      "level": "Lv15-16"
+    },
+    {
+      "reward": "사막 룬",
+      "category": "룬·핵",
+      "runes": [
+        "RemnantRuneEnrage",
+        "RemnantRuneCyclonic"
+      ],
+      "level": "Lv15-16"
+    },
+    {
+      "reward": "철 룬",
+      "category": "룬·핵",
+      "runes": [
+        "RemnantRuneProtective",
+        "RemnantRuneCyclonic"
+      ],
+      "level": "Lv15-16"
+    },
+    {
+      "reward": "숙달 룬",
+      "category": "룬·핵",
+      "runes": [
+        "RemnantRuneMoon",
+        "RemnantRuneVision"
+      ],
+      "level": "Lv15-16"
+    },
+    {
+      "reward": "빙하 룬",
+      "category": "룬·핵",
+      "runes": [
+        "RemnantRuneMoon",
+        "RemnantRuneCyclonic"
+      ],
+      "level": "Lv15-16"
+    },
+    {
+      "reward": "환영 룬",
+      "category": "룬·핵",
+      "runes": [
+        "RemnantRuneVision",
+        "RemnantRuneProtective"
+      ],
+      "level": "Lv15-16"
+    },
+    {
+      "reward": "하위 충전 룬",
+      "category": "룬·핵",
+      "runes": [
+        "RemnantRuneCyclonic",
+        "RemnantRuneTidal"
+      ],
+      "level": "Lv15-16"
+    },
+    {
+      "reward": "하위 수호 룬",
+      "category": "룬·핵",
+      "runes": [
+        "RemnantRuneArcane",
+        "RemnantRuneMoon"
+      ],
+      "level": "Lv15-16"
+    },
+    {
+      "reward": "하위 정신 룬",
+      "category": "룬·핵",
+      "runes": [
+        "RemnantRuneArcane",
+        "RemnantRuneElectrocuting"
+      ],
+      "level": "Lv15-16"
+    },
+    {
+      "reward": "하위 육신 룬",
+      "category": "룬·핵",
+      "runes": [
+        "RemnantRuneStone",
+        "RemnantRuneElectrocuting"
+      ],
+      "level": "Lv15-16"
+    },
+    {
+      "reward": "하위 돌 룬",
+      "category": "룬·핵",
+      "runes": [
+        "RemnantRuneStone",
+        "RemnantRuneCold"
+      ],
+      "level": "Lv15-16"
+    },
+    {
+      "reward": "하위 왕성 룬",
+      "category": "룬·핵",
+      "runes": [
+        "RemnantRuneFire",
+        "RemnantRuneTempest"
+      ],
+      "level": "Lv15-16"
+    },
+    {
+      "reward": "하위 영감 룬",
+      "category": "룬·핵",
+      "runes": [
+        "RemnantRuneRebirth",
+        "RemnantRuneCold"
+      ],
+      "level": "Lv15-16"
+    },
+    {
+      "reward": "하위 폭풍 룬",
+      "category": "룬·핵",
+      "runes": [
+        "RemnantRuneLightning",
+        "RemnantRuneMomentum"
+      ],
+      "level": "Lv15-16"
+    },
+    {
+      "reward": "하위 부활 룬",
+      "category": "룬·핵",
+      "runes": [
+        "RemnantRuneRebirth",
+        "RemnantRuneMoon"
+      ],
+      "level": "Lv15-16"
+    },
+    {
+      "reward": "하위 투지 룬",
+      "category": "룬·핵",
+      "runes": [
+        "RemnantRuneLightning",
+        "RemnantRuneTempest"
+      ],
+      "level": "Lv15-16"
+    },
+    {
+      "reward": "하위 사막 룬",
+      "category": "룬·핵",
+      "runes": [
+        "RemnantRuneFire",
+        "RemnantRuneMomentum"
+      ],
+      "level": "Lv15-16"
+    },
+    {
+      "reward": "하위 철 룬",
+      "category": "룬·핵",
+      "runes": [
+        "RemnantRuneStone",
+        "RemnantRuneMomentum"
+      ],
+      "level": "Lv15-16"
+    },
+    {
+      "reward": "하위 숙달 룬",
+      "category": "룬·핵",
+      "runes": [
+        "RemnantRuneCold",
+        "RemnantRuneTempest"
+      ],
+      "level": "Lv15-16"
+    },
+    {
+      "reward": "하위 빙하 룬",
+      "category": "룬·핵",
+      "runes": [
+        "RemnantRuneCold",
+        "RemnantRuneMomentum"
+      ],
+      "level": "Lv15-16"
+    },
+    {
+      "reward": "하위 환영 룬",
+      "category": "룬·핵",
+      "runes": [
+        "RemnantRuneRebirth",
+        "RemnantRuneElectrocuting"
+      ],
+      "level": "Lv15-16"
+    },
+    {
+      "reward": "대장장이의 숫돌 x2",
+      "category": "화폐",
+      "runes": [
+        "RemnantRuneFire",
+        "RemnantRuneStone"
+      ],
+      "level": "Lv15-16",
+      "itemName": "대장장이의 숫돌",
+      "quantity": 2
+    },
+    {
+      "reward": "제왕의 오브",
+      "category": "화폐",
+      "runes": [
+        "RemnantRuneAdaptive",
+        "RemnantRuneMoon"
+      ],
+      "level": "Lv15-16"
+    },
+    {
+      "reward": "신비학자의 식각기 x2",
+      "category": "화폐",
+      "runes": [
+        "RemnantRuneLightning",
+        "RemnantRuneArcane"
+      ],
+      "level": "Lv15-16",
+      "itemName": "신비학자의 식각기",
+      "quantity": 2
+    },
+    {
+      "reward": "방어구 장인의 고철 x2",
+      "category": "화폐",
+      "runes": [
+        "RemnantRuneCold",
+        "RemnantRuneStone"
+      ],
+      "level": "Lv15-16",
+      "itemName": "방어구 장인의 고철",
+      "quantity": 2
+    },
+    {
+      "reward": "엑잘티드 오브",
+      "category": "화폐",
+      "runes": [
+        "RemnantRuneAdaptive",
+        "RemnantRuneProtective"
+      ],
+      "level": "Lv15-16"
+    },
+    {
+      "reward": "숙련공의 오브",
+      "category": "화폐",
+      "runes": [
+        "RemnantRuneArcane",
+        "RemnantRuneTempest"
+      ],
+      "level": "Lv15-16"
+    },
+    {
+      "reward": "미가공 보조 젬",
+      "category": "젬",
+      "runes": [
+        "RemnantRuneMomentum",
+        "RemnantRuneStone"
+      ],
+      "level": "Lv15-16"
+    },
+    {
+      "reward": "미가공 스킬 젬",
+      "category": "젬",
+      "runes": [
+        "RemnantRuneMomentum",
+        "RemnantRuneFire"
+      ],
+      "level": "Lv15-16"
+    },
+    {
+      "reward": "진화의 오브",
+      "category": "화폐",
+      "runes": [
+        "RemnantRuneTempest",
+        "RemnantRuneCold"
+      ],
+      "level": "Lv15-16"
+    },
+    {
+      "reward": "확장의 오브",
+      "category": "화폐",
+      "runes": [
+        "RemnantRuneTempest",
+        "RemnantRuneLightning"
+      ],
+      "level": "Lv15-16"
+    }
+  ]
+}
