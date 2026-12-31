@@ -648,7 +648,23 @@ public sealed partial class MainViewModel : ObservableObject
         ShouldActivateRuneshapeHotkey(ForegroundInfo.Current().Game, isRuneshapeWindowOpen: false);
 
     [RelayCommand]
-    public void OpenRuneshape()
+    public void OpenRuneshape() => OpenRuneshapeWithScan(null, null);
+
+    public void OpenRuneshapeFromGame(IntPtr gameHwnd)
+    {
+        RuneshapeScanResult? scan = null;
+        if (gameHwnd != IntPtr.Zero)
+        {
+            try { scan = RuneshapeScreenScanner.ScanWindow(gameHwnd); }
+            catch (Exception ex) { Log.Warn("룬형태 화면 인식 실패: " + ex.Message); }
+        }
+        Func<RuneshapeScanResult>? rescan = gameHwnd != IntPtr.Zero
+            ? () => RuneshapeScreenScanner.ScanWindow(gameHwnd)
+            : null;
+        OpenRuneshapeWithScan(scan, rescan);
+    }
+
+    private void OpenRuneshapeWithScan(RuneshapeScanResult? scan, Func<RuneshapeScanResult>? rescan)
     {
         var poe2League = SelectedServer.Game == GameVersion.Poe2 && SelectedLeague is not null
             ? SelectedLeague.Id
@@ -660,7 +676,7 @@ public sealed partial class MainViewModel : ObservableObject
         var hint = string.IsNullOrEmpty(RuneshapeHotkeyText)
             ? "Esc 닫기 · 고정 ON 시 바깥 클릭 유지"
             : $"{RuneshapeHotkeyText} 토글 · Esc 닫기 · 고정 ON 시 유지";
-        RuneshapeRequested?.Invoke(new RuneshapeViewModel(RuneshapeCatalog.BuiltIn, currencies, rates, hint));
+        RuneshapeRequested?.Invoke(new RuneshapeViewModel(RuneshapeCatalog.BuiltIn, currencies, rates, hint, scan, rescan));
     }
 
     /// <summary>지도 탐색기에서 서버를 바꿨다: 메인 창 서버도 바꾸고, 그 서버에서 저장해 둔 리그를 고른다.</summary>

@@ -279,7 +279,10 @@ public partial class MainWindow : Window
                     return;
                 }
                 if (_vm.ShouldHandleRuneshapeHotkey())
-                    _vm.OpenRuneshapeCommand.Execute(null);
+                {
+                    var fg = NativeMethods.GetForegroundWindow();
+                    _vm.OpenRuneshapeFromGame(_foregroundGame == Core.Parsing.GameVersion.Poe2 ? fg : IntPtr.Zero);
+                }
             };
             return true;
         }

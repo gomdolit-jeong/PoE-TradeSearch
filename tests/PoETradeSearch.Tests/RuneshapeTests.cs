@@ -18,6 +18,45 @@ public class RuneshapeTests
         Assert.All(catalog.Recipes, r => Assert.All(r.Runes, id => Assert.True(catalog.RuneById.ContainsKey(id))));
         Assert.Contains(catalog.Recipes, r => r.Reward == "알두르의 유산");
         Assert.Contains(catalog.Recipes, r => r.Reward == "칼란드라의 거울");
+        Assert.Contains(catalog.Recipes, r => r.Reward == "고유 투구");
+        Assert.Contains(catalog.Recipes, r => r.Reward == "고유 장갑");
+        Assert.Contains(catalog.Recipes, r => r.Reward == "고유 장화");
+        Assert.Contains(catalog.Recipes, r => r.Reward == "고유 갑옷");
+        Assert.Contains(catalog.Recipes, r => r.Reward == "아주 희귀한 고유 아이템");
+    }
+
+    [Fact]
+    public void Scan_result_auto_selects_active_runes_and_ranks_craftable_then_one_missing()
+    {
+        var scan = new RuneshapeScanResult(
+            ["RemnantRuneCelestial", "RemnantRuneTempest", "RemnantRuneLightning", "RemnantRunePrismatic"],
+            ["RemnantRuneWisdom"],
+            []);
+        var vm = new RuneshapeViewModel(RuneshapeCatalog.BuiltIn, CurrencyCatalog.Empty, initialScan: scan);
+
+        Assert.True(vm.HasScannedRunes);
+        Assert.True(vm.AllowOneMissing);
+        Assert.Contains("4개 인식", vm.ScanStatusText);
+        // '바로 가능'(0개 부족)이 먼저 오고, 그다음 '1개 부족'(고유 투구 등)이 와야 한다.
+        Assert.NotEmpty(vm.Recipes);
+        Assert.Contains(vm.Recipes, r => r.MissingCount == 0);
+        Assert.Contains(vm.Recipes, r => r.Reward == "고유 투구" && r.MissingCount == 1);
+        Assert.True(vm.Recipes[0].MissingCount <= vm.Recipes[^1].MissingCount);
+    }
+
+    [Fact]
+    public void Optional_real_screenshot_scan_recognizes_left_panel_runes()
+    {
+        var path = Environment.GetEnvironmentVariable("POE_RUNE_SCREENSHOT");
+        if (string.IsNullOrWhiteSpace(path) || !File.Exists(path))
+            return;
+
+        var scan = RuneshapeScreenScanner.ScanImageFile(path);
+        Assert.Equal(4, scan.Rows.Count);
+        Assert.Equal(
+            ["RemnantRuneCelestial", "RemnantRuneTempest", "RemnantRuneLightning", "RemnantRunePrismatic"],
+            scan.ActiveRunes);
+        Assert.Equal(["RemnantRuneWisdom"], scan.InactiveRunes);
     }
 
     [Fact]

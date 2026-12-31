@@ -134,6 +134,130 @@ internal static partial class NativeMethods
         public int Y;
     }
 
+    [StructLayout(LayoutKind.Sequential)]
+    public struct RECT
+    {
+        public int Left;
+        public int Top;
+        public int Right;
+        public int Bottom;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct BITMAPINFOHEADER
+    {
+        public uint biSize;
+        public int biWidth;
+        public int biHeight;
+        public ushort biPlanes;
+        public ushort biBitCount;
+        public uint biCompression;
+        public uint biSizeImage;
+        public int biXPelsPerMeter;
+        public int biYPelsPerMeter;
+        public uint biClrUsed;
+        public uint biClrImportant;
+    }
+
+    private const uint SRCCOPY = 0x00CC0020;
+
+    [LibraryImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    public static partial bool GetClientRect(IntPtr hWnd, out RECT rect);
+
+    [LibraryImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    public static partial bool ClientToScreen(IntPtr hWnd, ref POINT point);
+
+    [LibraryImport("user32.dll")]
+    private static partial IntPtr GetDC(IntPtr hWnd);
+
+    [LibraryImport("user32.dll")]
+    private static partial int ReleaseDC(IntPtr hWnd, IntPtr hDC);
+
+    [LibraryImport("gdi32.dll")]
+    private static partial IntPtr CreateCompatibleDC(IntPtr hdc);
+
+    [LibraryImport("gdi32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static partial bool DeleteDC(IntPtr hdc);
+
+    [LibraryImport("gdi32.dll")]
+    private static partial IntPtr CreateCompatibleBitmap(IntPtr hdc, int cx, int cy);
+
+    [LibraryImport("gdi32.dll")]
+    private static partial IntPtr SelectObject(IntPtr hdc, IntPtr h);
+
+    [LibraryImport("gdi32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static partial bool DeleteObject(IntPtr ho);
+
+    [LibraryImport("gdi32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static partial bool BitBlt(IntPtr hdc, int x, int y, int cx, int cy, IntPtr hdcSrc, int x1, int y1, uint rop);
+
+    [LibraryImport("gdi32.dll")]
+    private static partial int GetDIBits(IntPtr hdc, IntPtr hbm, uint start, uint cLines, [Out] byte[] lpvBits, ref BITMAPINFOHEADER lpbmi, uint usage);
+
+    /// <summary>화면의 지정된 사각형 영역을 Top-Down BGRA 바이트 배열로 캡처한다.</summary>
+    public static byte[]? CaptureScreenBgra(int screenX, int screenY, int width, int height)
+    {
+        if (width <= 0 || height <= 0)
+            return null;
+        var screenDc = GetDC(IntPtr.Zero);
+        if (screenDc == IntPtr.Zero)
+            return null;
+        try
+        {
+            var memDc = CreateCompatibleDC(screenDc);
+            if (memDc == IntPtr.Zero)
+                return null;
+            try
+            {
+                var hBmp = CreateCompatibleBitmap(screenDc, width, height);
+                if (hBmp == IntPtr.Zero)
+                    return null;
+                try
+                {
+                    var old = SelectObject(memDc, hBmp);
+                    try
+                    {
+                        if (!BitBlt(memDc, 0, 0, width, height, screenDc, screenX, screenY, SRCCOPY))
+                            return null;
+                    }
+                    finally
+                    {
+                        SelectObject(memDc, old);
+                    }
+
+                    var bmi = new BITMAPINFOHEADER
+                    {
+                        biSize = (uint)Marshal.SizeOf<BITMAPINFOHEADER>(),
+                        biWidth = width,
+                        biHeight = -height, // top-down
+                        biPlanes = 1,
+                        biBitCount = 32,
+                        biCompression = 0, // BI_RGB
+                    };
+                    var buffer = new byte[width * height * 4];
+                    return GetDIBits(memDc, hBmp, 0, (uint)height, buffer, ref bmi, 0) > 0 ? buffer : null;
+                }
+                finally
+                {
+                    DeleteObject(hBmp);
+                }
+            }
+            finally
+            {
+                DeleteDC(memDc);
+            }
+        }
+        finally
+        {
+            ReleaseDC(IntPtr.Zero, screenDc);
+        }
+    }
+
     [LibraryImport("user32.dll", SetLastError = true)]
     private static partial uint SendInput(uint nInputs, [In] INPUT[] pInputs, int cbSize);
 

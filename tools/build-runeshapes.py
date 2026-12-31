@@ -81,15 +81,19 @@ def main() -> None:
         top = col[:top_end] if top_end > 0 else col[:600]
         body = col[top_end:] if top_end > 0 else col
 
-        sp = re.search(r"<span>(.*?)</span>", top, re.S)
-        reward = re.sub(r"<[^>]+>", "", sp.group(1)).strip() if sp else ""
+        # 첫 번째 <div> 안에서 <span class="default small"> 앞까지의 텍스트 전체를 보상으로 읽는다.
+        # ("<span>아주 희귀한 <span class='KeywordPopups'>고유</span> 아이템</span>"처럼 중첩 span이 있음)
+        first_div = re.search(r'<div class="d-flex justify-content-between">\s*<div>(.*?)</div>', top, re.S)
+        reward_html = first_div.group(1) if first_div else top
+        lm = re.search(r'<span class="default small">([^<]+)</span>', reward_html)
+        level = lm.group(1).strip() if lm else ""
+        if lm:
+            reward_html = reward_html[: lm.start()]
+        reward = re.sub(r"<[^>]+>", "", reward_html).strip()
         reward = html_lib.unescape(re.sub(r"\s+", " ", reward)).strip()
 
         cm = re.search(r'<a[^>]*class="([^"]+)"', top)
         css_class = cm.group(1) if cm else ""
-
-        lm = re.search(r'class="default small">([^<]+)</span>', top)
-        level = lm.group(1).strip() if lm else ""
 
         # 수량 표시 분리("완벽한 카오스 오브 x3" -> lookupName="완벽한 카오스 오브", qty=3)
         qm = re.match(r"^(.+?)\s*x(\d+)$", reward)

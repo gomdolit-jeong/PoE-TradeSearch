@@ -393,7 +393,7 @@
       "quantity": 3
     },
     {
-      "reward": "아주 희귀한 고유",
+      "reward": "아주 희귀한 고유 아이템",
       "category": "고유",
       "runes": [
         "RemnantRuneCelestial",
@@ -1548,7 +1548,7 @@
       "level": "Lv70+"
     },
     {
-      "reward": "희귀한 고유",
+      "reward": "희귀한 고유 아이템",
       "category": "고유",
       "runes": [
         "RemnantRuneCelestial",
@@ -1872,7 +1872,7 @@
       "level": "Lv65-74"
     },
     {
-      "reward": "고유",
+      "reward": "고유 반지",
       "category": "고유",
       "runes": [
         "RemnantRuneCelestial",
@@ -1883,7 +1883,7 @@
       "level": "Lv65-74"
     },
     {
-      "reward": "고유",
+      "reward": "고유 허리띠",
       "category": "고유",
       "runes": [
         "RemnantRuneCelestial",
@@ -1894,7 +1894,7 @@
       "level": "Lv65-74"
     },
     {
-      "reward": "고유",
+      "reward": "고유 목걸이",
       "category": "고유",
       "runes": [
         "RemnantRuneCelestial",
@@ -2224,7 +2224,7 @@
       "level": "Lv65-74"
     },
     {
-      "reward": "고유",
+      "reward": "고유 장신구",
       "category": "고유",
       "runes": [
         "RemnantRuneToxic",
@@ -2399,7 +2399,7 @@
       "quantity": 3
     },
     {
-      "reward": "고유",
+      "reward": "고유 검",
       "category": "고유",
       "runes": [
         "RemnantRuneCelestial",
@@ -2410,7 +2410,7 @@
       "level": "Lv65-74"
     },
     {
-      "reward": "고유",
+      "reward": "고유 마법봉",
       "category": "고유",
       "runes": [
         "RemnantRuneCelestial",
@@ -2421,7 +2421,7 @@
       "level": "Lv65-74"
     },
     {
-      "reward": "고유",
+      "reward": "고유 양손 철퇴",
       "category": "고유",
       "runes": [
         "RemnantRuneCelestial",
@@ -2432,7 +2432,7 @@
       "level": "Lv65-74"
     },
     {
-      "reward": "고유",
+      "reward": "고유 부적",
       "category": "고유",
       "runes": [
         "RemnantRuneCelestial",
@@ -2443,7 +2443,7 @@
       "level": "Lv65-74"
     },
     {
-      "reward": "고유",
+      "reward": "고유 지팡이",
       "category": "고유",
       "runes": [
         "RemnantRuneCelestial",
@@ -2454,7 +2454,7 @@
       "level": "Lv65-74"
     },
     {
-      "reward": "고유",
+      "reward": "고유 창",
       "category": "고유",
       "runes": [
         "RemnantRuneCelestial",
@@ -2465,7 +2465,7 @@
       "level": "Lv65-74"
     },
     {
-      "reward": "고유",
+      "reward": "고유 방패",
       "category": "고유",
       "runes": [
         "RemnantRuneCelestial",
@@ -2476,7 +2476,7 @@
       "level": "Lv65-74"
     },
     {
-      "reward": "고유",
+      "reward": "고유 셉터",
       "category": "고유",
       "runes": [
         "RemnantRuneCelestial",
@@ -2487,7 +2487,7 @@
       "level": "Lv65-74"
     },
     {
-      "reward": "고유",
+      "reward": "고유 화살통",
       "category": "고유",
       "runes": [
         "RemnantRuneCelestial",
@@ -2498,7 +2498,7 @@
       "level": "Lv65-74"
     },
     {
-      "reward": "고유",
+      "reward": "고유 육척봉",
       "category": "고유",
       "runes": [
         "RemnantRuneCelestial",
@@ -2509,7 +2509,7 @@
       "level": "Lv65-74"
     },
     {
-      "reward": "고유",
+      "reward": "고유 한손 철퇴",
       "category": "고유",
       "runes": [
         "RemnantRuneCelestial",
@@ -2520,7 +2520,7 @@
       "level": "Lv65-74"
     },
     {
-      "reward": "고유",
+      "reward": "고유 집중구",
       "category": "고유",
       "runes": [
         "RemnantRuneCelestial",
@@ -2531,7 +2531,7 @@
       "level": "Lv65-74"
     },
     {
-      "reward": "고유",
+      "reward": "고유 석궁",
       "category": "고유",
       "runes": [
         "RemnantRuneCelestial",
@@ -2542,7 +2542,7 @@
       "level": "Lv65-74"
     },
     {
-      "reward": "고유",
+      "reward": "고유 활",
       "category": "고유",
       "runes": [
         "RemnantRuneCelestial",
@@ -3247,7 +3247,7 @@
       "quantity": 3
     },
     {
-      "reward": "고유",
+      "reward": "고유 투구",
       "category": "고유",
       "runes": [
         "RemnantRuneCelestial",
@@ -3257,7 +3257,7 @@
       "level": "Lv30-74"
     },
     {
-      "reward": "고유",
+      "reward": "고유 장갑",
       "category": "고유",
       "runes": [
         "RemnantRuneCelestial",
@@ -3267,7 +3267,7 @@
       "level": "Lv30-74"
     },
     {
-      "reward": "고유",
+      "reward": "고유 장화",
       "category": "고유",
       "runes": [
         "RemnantRuneCelestial",
@@ -3277,7 +3277,7 @@
       "level": "Lv30-74"
     },
     {
-      "reward": "고유",
+      "reward": "고유 갑옷",
       "category": "고유",
       "runes": [
         "RemnantRuneCelestial",
