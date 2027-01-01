@@ -111,7 +111,11 @@ public sealed partial class ModFilterRow : ObservableObject
 
     public bool HasHint => Hint is not null;
 
-    public static ModFilterRow Create(MatchedMod match, ParsedItem item)
+    /// <param name="sharesStat">
+    /// 아이템의 다른 옵션도 같은 stat인지(단일 물리 피해 % + 복합 물리 피해 %). 거래소는 둘을 더한 값으로
+    /// 거르므로, 한 옵션의 등급 최댓값을 넣으면 이 아이템 자체가 결과에서 빠진다.
+    /// </param>
+    public static ModFilterRow Create(MatchedMod match, ParsedItem item, bool sharesStat = false)
     {
         var value = match.SearchValue is { } v ? Format(v) : "";
         string min = value, max = "";
@@ -126,9 +130,11 @@ public sealed partial class ModFilterRow : ObservableObject
             // 수치가 티어 범위보다 낮을 수 있다(타락 지도 "아이템 희귀도 +9(10-20)%"). 그때도 이 아이템
             // 자체가 결과에서 빠지지 않도록 자기 수치보다 높게 잡지 않는다.
             min = Format(match.SearchValue is { } current ? Math.Min(range.Min, current) : range.Min);
+            // 등급을 아는 옵션은 그 등급의 최댓값까지만 찾는다. 수치가 범위보다 높으면 자기 수치까지.
+            if (match.Source[0].Tier is not null && !sharesStat)
+                max = Format(match.SearchValue is { } own ? Math.Max(range.Max, own) : range.Max);
         }
-        // 그 밖에는 최소 = 아이템 자체 수치. 최대는 비워 둔다: 더 좋은 수치(또는 높은 티어)가
-        // 더 쌀 수도 있어서 잘라내면 안 된다. 위의 변종 개수만 정확한 값으로 찾는다.
+        // 그 밖에는 최소 = 아이템 자체 수치. 등급을 모르는 옵션(일반 복사, 고정, 제작, 고유)의 최대는 비워 둔다.
 
         return new ModFilterRow
         {

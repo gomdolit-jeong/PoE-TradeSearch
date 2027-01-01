@@ -168,7 +168,9 @@ public sealed partial class SearchViewModel : ObservableObject
         // 옵션
         foreach (var m in matches)
         {
-            var row = ModFilterRow.Create(m, item);
+            bool sharesStat = m.Stat is { } stat && matches.Any(o => !ReferenceEquals(o, m) && o.Stat is { } other &&
+                TradeQueryBuilder.AsExplicit(other.Id) == TradeQueryBuilder.AsExplicit(stat.Id));
+            var row = ModFilterRow.Create(m, item, sharesStat);
             row.StartsNewGroup = Mods.Count > 0 && Mods[^1].IsFixedMod && !row.IsFixedMod;
             row.PropertyChanged += (_, e) =>
             {

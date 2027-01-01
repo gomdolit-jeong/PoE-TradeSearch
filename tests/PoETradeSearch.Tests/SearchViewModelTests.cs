@@ -121,7 +121,7 @@ public class SearchViewModelTests
     }
 
     [Fact]
-    public void Mod_min_is_the_tier_bottom_and_max_is_left_open()
+    public void Mod_min_and_max_are_the_tier_range()
     {
         var vm = Create("""
             아이템 종류: 한손 도끼
@@ -137,10 +137,27 @@ public class SearchViewModelTests
 
         var row = Assert.Single(vm.Mods);
         Assert.Equal("85", row.MinText);
-        Assert.Equal("", row.MaxText); // 더 좋은 수치가 더 쌀 수 있다
+        Assert.Equal("109", row.MaxText);
         var filter = Assert.Single(vm.BuildOptions().Stats);
         Assert.Equal(85, filter.Min);
-        Assert.Null(filter.Max);
+        Assert.Equal(109, filter.Max);
+    }
+
+    [Theory]
+    // 수치가 등급 범위보다 높으면 자기 수치까지
+    [InlineData("{ 접두어 속성 부여 \"포악한\" (등급: 5) — 피해 }\n물리 피해 120(85-109)% 증가", "120")]
+    // 등급이 없는 제작 옵션은 비워 둔다
+    [InlineData("{ 대가의 제작 접두어 속성 부여 \"개량된\" (단계: 4) — 피해 }\n물리 피해 97(85-109)% 증가", "")]
+    // 같은 stat이 둘이면 거래소가 더한 값으로 거르므로 비워 둔다
+    [InlineData("{ 접두어 속성 부여 \"포악한\" (등급: 5) — 피해 }\n물리 피해 97(85-109)% 증가\n" +
+                "{ 접두어 속성 부여 \"기사의\" (등급: 4) — 피해 }\n물리 피해 40(35-44)% 증가", "")]
+    public void Mod_max_keeps_the_item_itself_in_the_results(string mods, string expectedMax)
+    {
+        var vm = Create("아이템 종류: 한손 도끼\n아이템 희귀도: 희귀\n휴거 갈증\n악령 도끼\n--------\n아이템 레벨: 57\n--------\n" + mods,
+            new StatMatcher([new("explicit.stat_1509134228", "물리 피해 #% 증가", "explicit")]));
+
+        Assert.NotEmpty(vm.Mods);
+        Assert.All(vm.Mods, row => Assert.Equal(expectedMax, row.MaxText));
     }
 
     [Fact]
